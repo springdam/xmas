@@ -111,7 +111,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
     public void praiseLeader(UUID actorId, UUID targetId) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        int gain = boosts.gain(properties.getPraiseBonus(), target.getPopularityBoostCount(), actorId);
+        int gain = boosts.gainFor(target, properties.getPraiseBonus(), actorId);
         target.setPopularity(Popularity.clamp(target.getPopularity() + gain));
         target.setPopularityBoostCount(target.getPopularityBoostCount() + 1);
         playerRepository.save(target);

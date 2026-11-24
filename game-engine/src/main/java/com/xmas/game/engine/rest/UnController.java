@@ -43,7 +43,8 @@ public class UnController implements UnApi {
                                                           UnProposalRequest request) {
         UUID playerId = sessionIdentity.requirePlayer(xSessionToken, gameId);
         UnService.ProposalView view = unService.propose(gameId, playerId,
-                UnResolutionType.valueOf(request.getType().name()), request.getTargetPlayerId());
+                UnResolutionType.valueOf(request.getType().name()), request.getTargetPlayerId(),
+                request.getRepealProposalId());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(UnMapper.toProposal(view, gameService.getGame(gameId).getCurrentTick()));
     }

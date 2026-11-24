@@ -21,6 +21,7 @@ import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.research.ResearchModifierService;
 import com.xmas.game.newsfeed.service.NewsService;
 import com.xmas.game.engine.palace.PalaceService;
+import com.xmas.game.engine.un.UnService;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -58,8 +59,10 @@ class JpaDiplomacyResolverTest {
         when(modifiers.paradePraiseDecay(any(), anyDouble())).thenAnswer(inv -> inv.getArgument(1));
 
         PopularityProperties properties = new PopularityProperties();
+        UnService unService = mock(UnService.class);
+        when(unService.boostFactor(any())).thenReturn(1.0);
         resolver = new JpaDiplomacyResolver(playerRepository, relationRepository, gameRepository,
-                properties, mock(NewsService.class), new PopularityBoostService(properties, modifiers), mock(PalaceService.class));
+                properties, mock(NewsService.class), new PopularityBoostService(properties, modifiers, unService), mock(PalaceService.class));
     }
 
     @Test

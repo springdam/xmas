@@ -3,6 +3,7 @@ package com.xmas.game.engine.diplomacy;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.research.ResearchModifierService;
+import com.xmas.game.engine.un.UnService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ public class PopularityBoostService {
 
     private final PopularityProperties properties;
     private final ResearchModifierService researchModifierService;
+    private final UnService unService;
 
     /** A boost of {@code baseBonus} after {@code boostCount} earlier ones, at {@code decayOwner}'s decay. */
     public int gain(int baseBonus, int boostCount, UUID decayOwner) {
@@ -25,9 +27,15 @@ public class PopularityBoostService {
         return (int) Math.round(baseBonus * Math.pow(decay, boostCount));
     }
 
+    /** A boost lifting {@code beneficiary}, weakened while a UN Asset Freeze is on them. */
+    public int gainFor(PlayerEntity beneficiary, int baseBonus, UUID decayOwner) {
+        return (int) Math.round(gain(baseBonus, beneficiary.getPopularityBoostCount(), decayOwner)
+                * unService.boostFactor(beneficiary));
+    }
+
     /** What the player's next parade would add to their popularity. */
     public int nextParadeGain(PlayerEntity player) {
-        return gain(properties.getParadeBonus(), player.getPopularityBoostCount(), player.getId());
+        return gainFor(player, properties.getParadeBonus(), player.getId());
     }
 
     /** The first tick the player may hold a parade again (0 if they never held one). */

@@ -23,6 +23,7 @@ public final class UnMapper {
                 .label(info.type().getLabel())
                 .description(info.description())
                 .targeted(info.type().isTargeted())
+                .targetsResolution(info.type().targetsResolution())
                 .durationTicks(info.durationTicks());
     }
 
@@ -53,6 +54,7 @@ public final class UnMapper {
                 .effectiveUntilTick(p.getEffectiveUntilTick())
                 .inForce(p.inForce(currentTick))
                 .vetoedByPlayerId(p.getVetoedByPlayerId())
+                .repealsProposalId(p.getRepealsProposalId())
                 .yesVotes(count(votes, com.xmas.game.engine.domain.UnVoteChoice.YES))
                 .noVotes(count(votes, com.xmas.game.engine.domain.UnVoteChoice.NO))
                 .abstentions(count(votes, com.xmas.game.engine.domain.UnVoteChoice.ABSTAIN))

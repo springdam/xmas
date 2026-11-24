@@ -1,5 +1,7 @@
 package com.xmas.game.engine.un;
 
+import com.xmas.game.actions.domain.ActionCategory;
+import com.xmas.game.actions.domain.ActionType;
 import com.xmas.game.common.error.BadRequestException;
 import com.xmas.game.common.error.NotFoundException;
 import com.xmas.game.engine.config.UnProperties;
@@ -21,13 +23,12 @@ import com.xmas.game.newsfeed.domain.NewsVisibility;
 import com.xmas.game.newsfeed.service.NewsService;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,16 @@ public class UnService {
 
     /** Closed proposals kept in the overview, after the open ones. */
     private static final int CLOSED_SHOWN = 20;
+
+    /** Every way of striking another nation: what ceasefires and peacekeepers stop. */
+    private static final Set<ActionType> STRIKES = Set.of(
+            ActionType.ATTACK, ActionType.SPECIAL_WEAPON_ATTACK, ActionType.DECAPITATION_STRIKE);
+    private static final Set<ActionType> NUCLEAR = Set.of(
+            ActionType.BUILD_NUKE, ActionType.RESEARCH_NUCLEAR_PROGRAM, ActionType.RESEARCH_MIRV);
+    /** Covert operations against other nations; gathering intelligence stays allowed. */
+    private static final Set<ActionType> COVERT_OPS = Set.of(
+            ActionType.PERFORM_CYBER_ATTACK, ActionType.PERFORM_SABOTAGE, ActionType.PERFORM_HEIST,
+            ActionType.STEAL_TECHNOLOGY, ActionType.ASSASSINATE_LEADER, ActionType.VANDALIZE_PALACE);
 
     private final UnProposalRepository proposalRepository;
     private final UnVoteRepository voteRepository;
@@ -72,22 +83,32 @@ public class UnService {
     }
 
     @Transactional
-    public ProposalView propose(UUID gameId, UUID proposerId, UnResolutionType type, UUID targetId) {
+    public ProposalView propose(UUID gameId, UUID proposerId, UnResolutionType type, UUID targetId,
+                                UUID repealsProposalId) {
         GameEntity game = sitting(gameId);
         PlayerEntity proposer = member(proposerId, game, "propose resolutions");
-        PlayerEntity target = null;
         if (type.isTargeted()) {
             if (targetId == null) {
                 throw new BadRequestException(type.getLabel() + " must name a nation");
             }
-            target = playerRepository.findById(targetId)
+            PlayerEntity target = playerRepository.findById(targetId)
                     .filter(p -> p.getGameId().equals(gameId) && !p.isAdmin() && !p.isEliminated())
                     .orElseThrow(() -> new BadRequestException("The target must be a standing nation in this game"));
             if (target.getId().equals(proposerId)) {
                 throw new BadRequestException("You cannot bring a resolution against yourself");
             }
         } else if (targetId != null) {
-            throw new BadRequestException(type.getLabel() + " applies to every nation and cannot name one");
+            throw new BadRequestException(type.getLabel() + " cannot name a nation");
+        }
+        if (type.targetsResolution()) {
+            if (repealsProposalId == null) {
+                throw new BadRequestException("A repeal must name the resolution to lift");
+            }
+            proposalRepository.findById(repealsProposalId)
+                    .filter(p -> p.getGameId().equals(gameId) && p.inForce(game.getCurrentTick()))
+                    .orElseThrow(() -> new BadRequestException("Only a resolution in force can be repealed"));
+        } else if (repealsProposalId != null) {
+            throw new BadRequestException(type.getLabel() + " cannot name a resolution");
         }
 
         List<UnProposalEntity> open = proposalRepository.findByGameIdAndStatus(gameId, UnProposalStatus.OPEN);
@@ -95,11 +116,10 @@ public class UnService {
             throw new BadRequestException("The UN already has %d proposals on the floor; wait for a vote to close"
                     .formatted(open.size()));
         }
-        if (open.stream().anyMatch(p -> sameResolution(p, type, targetId))) {
+        if (open.stream().anyMatch(p -> sameResolution(p, type, targetId, repealsProposalId))) {
             throw new BadRequestException("That resolution is already before the UN");
         }
-        if (proposalRepository.findByGameIdAndStatus(gameId, UnProposalStatus.PASSED).stream()
-                .anyMatch(p -> sameResolution(p, type, targetId) && p.inForce(game.getCurrentTick()))) {
+        if (inForce(game).anyMatch(p -> sameResolution(p, type, targetId, repealsProposalId))) {
             throw new BadRequestException("That resolution is already in force");
         }
         if (open.stream().anyMatch(p -> p.getProposerPlayerId().equals(proposerId))) {
@@ -122,13 +142,14 @@ public class UnService {
                 .proposerPlayerId(proposerId)
                 .type(type)
                 .targetPlayerId(targetId)
+                .repealsProposalId(repealsProposalId)
                 .status(UnProposalStatus.OPEN)
                 .openedTick(game.getCurrentTick())
                 .closesTick(game.getCurrentTick() + properties.getVotingTicks())
                 .build());
         newsService.record(gameId, NewsType.UN, NewsVisibility.PUBLIC, proposerId, targetId,
                 "%s calls a UN vote on %s. Nations have %s to vote.".formatted(proposer.getNation(),
-                        title(proposal, target), duration(game, properties.getVotingTicks())),
+                        title(proposal), duration(game, properties.getVotingTicks())),
                 game.getGameTime());
         log.info("UN proposal {} ({}) filed by {} in game {}", proposal.getId(), type, proposerId, gameId);
         return new ProposalView(proposal, List.of());
@@ -200,18 +221,47 @@ public class UnService {
     /** Income multiplier for a nation under sanctions (1.0 otherwise). */
     @Transactional(readOnly = true)
     public double incomeFactor(GameEntity game, UUID playerId) {
-        return inForce(game, UnResolutionType.ECONOMIC_SANCTIONS)
-                .anyMatch(p -> playerId.equals(p.getTargetPlayerId()))
+        return inForceOn(game, UnResolutionType.ECONOMIC_SANCTIONS, playerId)
                 ? properties.getSanctionsIncomeFactor()
                 : 1.0;
     }
 
-    /** The tick a global ceasefire runs until, if one is in force. */
+    /** Multiplier for parades and praise lifting this nation (halved under an asset freeze). */
     @Transactional(readOnly = true)
-    public Optional<Long> ceasefireUntil(GameEntity game) {
-        return inForce(game, UnResolutionType.GLOBAL_CEASEFIRE)
-                .map(UnProposalEntity::getEffectiveUntilTick)
-                .max(Comparator.naturalOrder());
+    public double boostFactor(PlayerEntity player) {
+        return gameRepository.findById(player.getGameId())
+                .filter(game -> inForceOn(game, UnResolutionType.ASSET_FREEZE, player.getId()))
+                .map(game -> properties.getAssetFreezeBoostFactor())
+                .orElse(1.0);
+    }
+
+    /**
+     * Why a resolution in force forbids this action, if one does: a ceasefire stops all strikes; the
+     * targeted resolutions bind the nation they name (and peacekeepers or a freeze also shield it).
+     */
+    @Transactional(readOnly = true)
+    public Optional<String> forbids(GameEntity game, UUID actorId, ActionType type, UUID targetId) {
+        return inForce(game)
+                .filter(p -> forbids(p, actorId, type, targetId))
+                .findFirst()
+                .map(p -> "Forbidden by the UN %s (%s left)".formatted(name(p),
+                        duration(game, p.getEffectiveUntilTick() - game.getCurrentTick())));
+    }
+
+    private static boolean forbids(UnProposalEntity resolution, UUID actorId, ActionType type, UUID targetId) {
+        boolean onActor = actorId.equals(resolution.getTargetPlayerId());
+        boolean onTarget = targetId != null && targetId.equals(resolution.getTargetPlayerId());
+        return switch (resolution.getType()) {
+            case GLOBAL_CEASEFIRE -> STRIKES.contains(type);
+            case ARMS_EMBARGO -> onActor && type.getCategory() == ActionCategory.ARMY
+                    && type != ActionType.DECAPITATION_STRIKE;
+            case NUCLEAR_NON_PROLIFERATION -> onActor && NUCLEAR.contains(type);
+            case PEACEKEEPING_MISSION -> (onActor || onTarget) && STRIKES.contains(type);
+            case ASSET_FREEZE -> (onActor || onTarget) && type == ActionType.SEND_MONEY;
+            case ESPIONAGE_CONVENTION -> onActor && COVERT_OPS.contains(type);
+            case SPACE_MORATORIUM -> onActor && type.getCategory() == ActionCategory.SPACE;
+            case CONDEMNATION, ECONOMIC_SANCTIONS, AID_PACKAGE, REPEAL -> false;
+        };
     }
 
     /** "4:12" - how long a number of ticks lasts in this game. */
@@ -240,20 +290,19 @@ public class UnService {
         playerRepository.save(voter);
         newsService.record(game.getId(), NewsType.UN, NewsVisibility.PUBLIC, voter.getId(), proposal.getTargetPlayerId(),
                 "%s vetoes %s at the UN. World opinion sours on %s.".formatted(voter.getNation(),
-                        title(proposal, target(proposal)), voter.getNation()),
+                        title(proposal), voter.getNation()),
                 game.getGameTime());
     }
 
     private void close(GameEntity game, UnProposalEntity proposal, List<UnVoteEntity> votes) {
         long tick = game.getCurrentTick();
         proposal.setClosedTick(tick);
-        PlayerEntity target = target(proposal);
-        if (target != null && target.isEliminated()) {
+        String moot = moot(proposal, tick);
+        if (moot != null) {
             proposal.setStatus(UnProposalStatus.FAILED);
             proposalRepository.save(proposal);
-            newsService.record(game.getId(), NewsType.UN, NewsVisibility.PUBLIC, null, target.getId(),
-                    "The UN drops %s: that government has already fallen.".formatted(title(proposal, target)),
-                    game.getGameTime());
+            newsService.record(game.getId(), NewsType.UN, NewsVisibility.PUBLIC, null, proposal.getTargetPlayerId(),
+                    "The UN drops %s: %s.".formatted(title(proposal), moot), game.getGameTime());
             return;
         }
         Set<UUID> standing = standingIds(game.getId());
@@ -272,37 +321,96 @@ public class UnService {
                     proposal.getTargetPlayerId(),
                     (cast < quorum
                             ? "The UN vote on %s fails: only %d of %d nations voted (%s)."
-                                    .formatted(title(proposal, target), cast, standing.size(), record)
-                            : "The UN rejects %s (%s).".formatted(title(proposal, target), record)),
+                                    .formatted(title(proposal), cast, standing.size(), record)
+                            : "The UN rejects %s (%s).".formatted(title(proposal), record)),
                     game.getGameTime());
             return;
         }
         proposal.setStatus(UnProposalStatus.PASSED);
         proposal.setEffectiveUntilTick(tick + durationTicks(proposal.getType()));
         proposalRepository.save(proposal);
-        String effect = switch (proposal.getType()) {
-            case CONDEMNATION -> {
-                target.setPopularity(Popularity.clamp(
-                        target.getPopularity() - properties.getCondemnationPopularityPenalty()));
-                playerRepository.save(target);
-                yield "%s's people turn against their leader.".formatted(target.getNation());
-            }
-            case ECONOMIC_SANCTIONS -> "%s's income is cut by %d%% for %s.".formatted(target.getNation(),
-                    Math.round((1 - properties.getSanctionsIncomeFactor()) * 100),
-                    duration(game, properties.getSanctionsTicks()));
-            case GLOBAL_CEASEFIRE -> "No nation may attack or strike for %s."
-                    .formatted(duration(game, properties.getCeasefireTicks()));
-        };
         newsService.record(game.getId(), NewsType.UN, NewsVisibility.PUBLIC, proposal.getProposerPlayerId(),
                 proposal.getTargetPlayerId(),
-                "The UN adopts %s (%s). %s".formatted(title(proposal, target), record, effect),
+                "The UN adopts %s (%s). %s".formatted(title(proposal), record, apply(game, proposal)),
                 game.getGameTime());
         log.info("UN proposal {} ({}) passed in game {}", proposal.getId(), proposal.getType(), game.getId());
     }
 
-    private Stream<UnProposalEntity> inForce(GameEntity game, UnResolutionType type) {
+    /** Why a proposal no longer makes sense (its target fell, or the resolution to repeal ran out), or null. */
+    private String moot(UnProposalEntity proposal, long tick) {
+        PlayerEntity target = target(proposal);
+        if (target != null && target.isEliminated()) {
+            return "that government has already fallen";
+        }
+        if (proposal.getRepealsProposalId() != null
+                && proposalRepository.findById(proposal.getRepealsProposalId()).filter(p -> p.inForce(tick)).isEmpty()) {
+            return "that resolution is no longer in force";
+        }
+        return null;
+    }
+
+    /** Carries out a passed resolution's one-off effect and says what it does. */
+    private String apply(GameEntity game, UnProposalEntity proposal) {
+        PlayerEntity target = target(proposal);
+        String nation = target == null ? null : String.valueOf(target.getNation());
+        return switch (proposal.getType()) {
+            case CONDEMNATION -> {
+                target.setPopularity(Popularity.clamp(
+                        target.getPopularity() - properties.getCondemnationPopularityPenalty()));
+                playerRepository.save(target);
+                yield "%s's people turn against their leader.".formatted(nation);
+            }
+            case ECONOMIC_SANCTIONS -> "%s's income is cut by %d%% for %s.".formatted(nation,
+                    percent(1 - properties.getSanctionsIncomeFactor()), duration(game, properties.getSanctionsTicks()));
+            case GLOBAL_CEASEFIRE -> "No nation may attack or strike for %s."
+                    .formatted(duration(game, properties.getCeasefireTicks()));
+            case ARMS_EMBARGO -> "%s may not raise troops or build weapons for %s."
+                    .formatted(nation, duration(game, properties.getArmsEmbargoTicks()));
+            case NUCLEAR_NON_PROLIFERATION -> "%s may not build nukes or pursue nuclear research for %s."
+                    .formatted(nation, duration(game, properties.getNonProliferationTicks()));
+            case AID_PACKAGE -> "The nations of the world send %s $%d in aid."
+                    .formatted(nation, collectAid(game, target));
+            case PEACEKEEPING_MISSION -> "Blue helmets guard %s: no one may strike it, nor it anyone, for %s."
+                    .formatted(nation, duration(game, properties.getPeacekeepingTicks()));
+            case ASSET_FREEZE -> "%s may not send or receive money, and its rallies ring hollow, for %s."
+                    .formatted(nation, duration(game, properties.getAssetFreezeTicks()));
+            case ESPIONAGE_CONVENTION -> "%s must call off its covert operations for %s."
+                    .formatted(nation, duration(game, properties.getEspionageConventionTicks()));
+            case SPACE_MORATORIUM -> "%s's space program is grounded for %s."
+                    .formatted(nation, duration(game, properties.getSpaceMoratoriumTicks()));
+            case REPEAL -> {
+                UnProposalEntity repealed = proposal(proposal.getRepealsProposalId());
+                repealed.setEffectiveUntilTick(game.getCurrentTick());
+                proposalRepository.save(repealed);
+                yield "Lifted: the %s.".formatted(name(repealed));
+            }
+        };
+    }
+
+    /** Every other standing nation pays its share of cash to the target; returns the total. */
+    private long collectAid(GameEntity game, PlayerEntity target) {
+        long total = 0;
+        for (PlayerEntity donor : standing(game.getId())) {
+            if (donor.getId().equals(target.getId())) {
+                continue;
+            }
+            long share = (long) Math.floor(donor.getCash() * properties.getAidShare());
+            donor.setCash(donor.getCash() - share);
+            playerRepository.save(donor);
+            total += share;
+        }
+        target.setCash(target.getCash() + total);
+        playerRepository.save(target);
+        return total;
+    }
+
+    private Stream<UnProposalEntity> inForce(GameEntity game) {
         return proposalRepository.findByGameIdAndStatus(game.getId(), UnProposalStatus.PASSED).stream()
-                .filter(p -> p.getType() == type && p.inForce(game.getCurrentTick()));
+                .filter(p -> p.inForce(game.getCurrentTick()));
+    }
+
+    private boolean inForceOn(GameEntity game, UnResolutionType type, UUID playerId) {
+        return inForce(game).anyMatch(p -> p.getType() == type && playerId.equals(p.getTargetPlayerId()));
     }
 
     /** When the player may file again, or null if now: one open proposal at a time, then a cooldown. */
@@ -323,15 +431,23 @@ public class UnService {
         return player.getNation() != null && properties.getVetoNations().contains(player.getNation());
     }
 
-    private static boolean sameResolution(UnProposalEntity p, UnResolutionType type, UUID targetId) {
-        return p.getType() == type && Objects.equals(p.getTargetPlayerId(), targetId);
+    private static boolean sameResolution(UnProposalEntity p, UnResolutionType type, UUID targetId,
+                                          UUID repealsProposalId) {
+        return p.getType() == type && Objects.equals(p.getTargetPlayerId(), targetId)
+                && Objects.equals(p.getRepealsProposalId(), repealsProposalId);
     }
 
     private long durationTicks(UnResolutionType type) {
         return switch (type) {
-            case CONDEMNATION -> 0;
+            case CONDEMNATION, AID_PACKAGE, REPEAL -> 0;
             case ECONOMIC_SANCTIONS -> properties.getSanctionsTicks();
             case GLOBAL_CEASEFIRE -> properties.getCeasefireTicks();
+            case ARMS_EMBARGO -> properties.getArmsEmbargoTicks();
+            case NUCLEAR_NON_PROLIFERATION -> properties.getNonProliferationTicks();
+            case PEACEKEEPING_MISSION -> properties.getPeacekeepingTicks();
+            case ASSET_FREEZE -> properties.getAssetFreezeTicks();
+            case ESPIONAGE_CONVENTION -> properties.getEspionageConventionTicks();
+            case SPACE_MORATORIUM -> properties.getSpaceMoratoriumTicks();
         };
     }
 
@@ -340,16 +456,43 @@ public class UnService {
             case CONDEMNATION -> "The world condemns a nation: its leader loses %d popularity at once."
                     .formatted(properties.getCondemnationPopularityPenalty());
             case ECONOMIC_SANCTIONS -> "A nation's income is cut by %d%% while the sanctions last."
-                    .formatted(Math.round((1 - properties.getSanctionsIncomeFactor()) * 100));
+                    .formatted(percent(1 - properties.getSanctionsIncomeFactor()));
             case GLOBAL_CEASEFIRE -> "No nation may launch an attack, nuclear strike or decapitation strike.";
+            case ARMS_EMBARGO -> "A nation may not recruit troops or build army weapons.";
+            case NUCLEAR_NON_PROLIFERATION -> "A nation may not build nukes or research its nuclear program or MIRVs."
+                    + " Warheads it already has stay.";
+            case AID_PACKAGE -> "Every other nation sends %d%% of its cash to a nation in need, at once."
+                    .formatted(percent(properties.getAidShare()));
+            case PEACEKEEPING_MISSION -> "No one may attack, nuke or decapitate a nation, and it may strike no one.";
+            case ASSET_FREEZE -> "A nation may not send or receive money, and parades and praise lift it only %d%%."
+                    .formatted(percent(properties.getAssetFreezeBoostFactor()));
+            case ESPIONAGE_CONVENTION -> "A nation may not run covert operations (gathering intelligence is allowed).";
+            case SPACE_MORATORIUM -> "A nation may not build spaceship parts or launch for Mars.";
+            case REPEAL -> "Lifts a resolution in force before it runs out.";
         };
     }
 
-    /** "Economic Sanctions against IRAN" or "a Global Ceasefire". */
-    private static String title(UnProposalEntity proposal, PlayerEntity target) {
+    private static long percent(double share) {
+        return Math.round(share * 100);
+    }
+
+    /** "Economic Sanctions against IRAN", "UN Aid Package for IRAN", "a Global Ceasefire" or "a Repeal of the Arms Embargo against IRAN". */
+    private String title(UnProposalEntity proposal) {
+        if (proposal.getRepealsProposalId() != null) {
+            return "a Repeal of " + proposalRepository.findById(proposal.getRepealsProposalId())
+                    .map(repealed -> "the " + name(repealed))
+                    .orElse("a resolution");
+        }
+        PlayerEntity target = target(proposal);
         return target == null
                 ? "a " + proposal.getType().getLabel()
-                : "%s against %s".formatted(proposal.getType().getLabel(), target.getNation());
+                : "%s %s %s".formatted(proposal.getType().getLabel(), proposal.getType().preposition(),
+                        target.getNation());
+    }
+
+    /** The title without its article: "Global Ceasefire", "Arms Embargo against IRAN". */
+    private String name(UnProposalEntity proposal) {
+        return title(proposal).replaceFirst("^a ", "");
     }
 
     private PlayerEntity target(UnProposalEntity proposal) {

@@ -13,6 +13,12 @@ game:
     proposal-cooldown-ticks: 2
     sanctions-ticks: 24
     ceasefire-ticks: 12
+    arms-embargo-ticks: 24
+    non-proliferation-ticks: 24
+    peacekeeping-ticks: 12
+    asset-freeze-ticks: 24
+    espionage-convention-ticks: 24
+    space-moratorium-ticks: 24
   actions:
     definitions:
       vandalize-palace:

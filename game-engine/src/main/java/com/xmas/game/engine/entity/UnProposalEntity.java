@@ -59,6 +59,10 @@ public class UnProposalEntity {
     @Column(name = "effective_until_tick")
     private Long effectiveUntilTick;
 
+    /** For a repeal: the resolution it would lift. */
+    @Column(name = "repeals_proposal_id")
+    private UUID repealsProposalId;
+
     @Column(name = "vetoed_by_player_id")
     private UUID vetoedByPlayerId;
 

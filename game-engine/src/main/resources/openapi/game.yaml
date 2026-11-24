@@ -761,6 +761,14 @@ components:
         - CONDEMNATION
         - ECONOMIC_SANCTIONS
         - GLOBAL_CEASEFIRE
+        - ARMS_EMBARGO
+        - NUCLEAR_NON_PROLIFERATION
+        - AID_PACKAGE
+        - PEACEKEEPING_MISSION
+        - ASSET_FREEZE
+        - ESPIONAGE_CONVENTION
+        - SPACE_MORATORIUM
+        - REPEAL
     UnVoteChoice:
       type: string
       enum:
@@ -782,6 +790,7 @@ components:
         - label
         - description
         - targeted
+        - targetsResolution
         - durationTicks
       properties:
         type:
@@ -793,6 +802,9 @@ components:
         targeted:
           type: boolean
           description: Whether the resolution names one nation.
+        targetsResolution:
+          type: boolean
+          description: Whether the proposal names a resolution in force (a repeal) - send repealProposalId.
         durationTicks:
           type: integer
           format: int64
@@ -807,6 +819,10 @@ components:
         targetPlayerId:
           type: string
           format: uuid
+        repealProposalId:
+          type: string
+          format: uuid
+          description: For a REPEAL - the passed proposal (in force) to lift.
     UnVoteRequest:
       type: object
       required:
@@ -872,6 +888,10 @@ components:
         vetoedByPlayerId:
           type: string
           format: uuid
+        repealsProposalId:
+          type: string
+          format: uuid
+          description: For a repeal - the resolution it would lift.
         yesVotes:
           type: integer
           format: int32

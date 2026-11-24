@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 022-un-proposal-repeals
+      author: xmas
+      changes:
+        - addColumn:
+            tableName: un_proposal
+            columns:
+              - column: { name: repeals_proposal_id, type: UUID }

@@ -74,6 +74,14 @@ game:
     sanctions-income-factor: 0.7
     sanctions-ticks: 360            # 30 minutes
     ceasefire-ticks: 120            # 10 minutes
+    arms-embargo-ticks: 240         # 20 minutes
+    non-proliferation-ticks: 360    # 30 minutes
+    aid-share: 0.02                 # every other nation gives 2% of its cash
+    peacekeeping-ticks: 120         # 10 minutes
+    asset-freeze-ticks: 240         # 20 minutes
+    asset-freeze-boost-factor: 0.5
+    espionage-convention-ticks: 180 # 15 minutes
+    space-moratorium-ticks: 180     # 15 minutes
   nations:
     # Every nation starts with the same assets; the nation is only a flag and a name.
     start: { starting-cash: 350000, farms: 8, factories: 7, robot-factories: 2, banks: 4, land: 40 }

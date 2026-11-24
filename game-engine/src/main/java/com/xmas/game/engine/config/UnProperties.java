@@ -32,4 +32,14 @@ public class UnProperties {
     private double sanctionsIncomeFactor = 0.7;
     private long sanctionsTicks = 360;
     private long ceasefireTicks = 120;
+    private long armsEmbargoTicks = 240;
+    private long nonProliferationTicks = 360;
+    /** Share of its cash every other standing nation pays into an aid package. */
+    private double aidShare = 0.02;
+    private long peacekeepingTicks = 120;
+    private long assetFreezeTicks = 240;
+    /** Parades and praise for a frozen nation are scaled by this. */
+    private double assetFreezeBoostFactor = 0.5;
+    private long espionageConventionTicks = 180;
+    private long spaceMoratoriumTicks = 180;
 }

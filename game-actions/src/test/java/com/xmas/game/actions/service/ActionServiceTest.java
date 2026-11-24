@@ -42,7 +42,7 @@ class ActionServiceTest {
         catalog.load();
         ActionHandlerRegistry registry = new ActionHandlerRegistry(
                 List.of(new BuildFarmHandler(state), new DemolishFarmHandler(state)));
-        return new ActionService(catalog, registry, queue, state, new AllResearchGateway(), (actor, type) -> { });
+        return new ActionService(catalog, registry, queue, state, new AllResearchGateway(), (actor, type, target) -> { });
     }
 
     private ActionProperties.Definition definition(long cost, long durationMillis, boolean targeted) {

@@ -39,7 +39,7 @@ public class ActionService {
         ActionDefinition definition = catalog.getDefinition(type);
         playerStateGateway.assertNotFrozen(actorPlayerId, isMilitary(type, definition));
         requireResearch(definition, actorPlayerId);
-        unRestrictionGateway.assertAllowed(actorPlayerId, type);
+        unRestrictionGateway.assertAllowed(actorPlayerId, type, targetPlayerId);
         validateTargeting(definition, actorPlayerId, targetPlayerId);
 
         ActionContext ctx = ActionContext.builder()
