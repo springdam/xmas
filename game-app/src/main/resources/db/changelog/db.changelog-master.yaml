@@ -39,3 +39,5 @@ databaseChangeLog:
       file: db/changelog/changes/019-game-winner.yaml
   - include:
       file: db/changelog/changes/020-account-avatar.yaml
+  - include:
+      file: db/changelog/changes/021-un.yaml

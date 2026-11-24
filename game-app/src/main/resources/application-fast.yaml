@@ -8,6 +8,11 @@ game:
     war-strain-recovery-ticks: 2
     parade-cooldown-ticks: 2
     boost-recovery-ticks: 4
+  un:
+    voting-ticks: 12
+    proposal-cooldown-ticks: 2
+    sanctions-ticks: 24
+    ceasefire-ticks: 12
   actions:
     definitions:
       vandalize-palace:

@@ -9,6 +9,7 @@ import com.xmas.game.actions.handler.ActionHandler;
 import com.xmas.game.actions.queue.PendingActionQueue;
 import com.xmas.game.actions.research.ResearchGateway;
 import com.xmas.game.actions.state.PlayerStateGateway;
+import com.xmas.game.actions.un.UnRestrictionGateway;
 import com.xmas.game.common.error.BadRequestException;
 import java.time.Instant;
 import java.util.List;
@@ -27,6 +28,7 @@ public class ActionService {
     private final PendingActionQueue pendingActionQueue;
     private final PlayerStateGateway playerStateGateway;
     private final ResearchGateway researchGateway;
+    private final UnRestrictionGateway unRestrictionGateway;
 
     public List<ActionDefinition> listDefinitions() {
         return catalog.all();
@@ -37,6 +39,7 @@ public class ActionService {
         ActionDefinition definition = catalog.getDefinition(type);
         playerStateGateway.assertNotFrozen(actorPlayerId, isMilitary(type, definition));
         requireResearch(definition, actorPlayerId);
+        unRestrictionGateway.assertAllowed(actorPlayerId, type);
         validateTargeting(definition, actorPlayerId, targetPlayerId);
 
         ActionContext ctx = ActionContext.builder()

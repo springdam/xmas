@@ -63,6 +63,17 @@ game:
     parade-cooldown-ticks: 36       # 3 minutes between parades
     boost-recovery-ticks: 120       # parades/praise regain one step of strength every 10 minutes
     election-freeze-ticks: 60
+  un:
+    voting-ticks: 120               # 10 minutes to vote
+    filing-fee: 10000
+    proposal-cooldown-ticks: 60     # 5 minutes between a nation's proposals
+    max-open-proposals: 3
+    quorum: 0.5
+    veto-popularity-cost: 5
+    condemnation-popularity-penalty: 15
+    sanctions-income-factor: 0.7
+    sanctions-ticks: 360            # 30 minutes
+    ceasefire-ticks: 120            # 10 minutes
   nations:
     # Every nation starts with the same assets; the nation is only a flag and a name.
     start: { starting-cash: 350000, farms: 8, factories: 7, robot-factories: 2, banks: 4, land: 40 }

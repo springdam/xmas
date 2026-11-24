@@ -52,6 +52,7 @@ components:
         - ATTACK
         - ESPIONAGE
         - DIPLOMACY
+        - UN
     NewsVisibility:
       type: string
       enum:

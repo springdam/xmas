@@ -4,5 +4,6 @@ public enum NewsType {
     GAME_STARTED,
     ATTACK,
     ESPIONAGE,
-    DIPLOMACY
+    DIPLOMACY,
+    UN
 }

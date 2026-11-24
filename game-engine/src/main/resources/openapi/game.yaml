@@ -8,6 +8,8 @@ servers:
 tags:
   - name: game
     description: Game lifecycle and player state
+  - name: un
+    description: The United Nations - proposals, votes and vetoes
 paths:
   /games:
     get:
@@ -224,6 +226,92 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PalaceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /un/resolution-types:
+    get:
+      tags:
+        - un
+      operationId: listUnResolutionTypes
+      summary: What the UN can vote on (fetch once, cache)
+      responses:
+        '200':
+          description: Resolution types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UnResolutionTypeInfo'
+  /games/{gameId}/un:
+    get:
+      tags:
+        - un
+      operationId: getUn
+      summary: The game's UN - open and past proposals, who holds a veto, and when you may propose again
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The UN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnOverview'
+        '404':
+          $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/un/proposals:
+    post:
+      tags:
+        - un
+      operationId: proposeUnResolution
+      summary: Put a resolution to the vote (costs the filing fee)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnProposalRequest'
+      responses:
+        '201':
+          description: The proposal, open for votes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnProposal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /un/proposals/{proposalId}/votes:
+    post:
+      tags:
+        - un
+      operationId: voteOnUnProposal
+      summary: Vote on an open proposal (changeable until it closes); permanent members may VETO
+      parameters:
+        - name: proposalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/SessionToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnVoteRequest'
+      responses:
+        '200':
+          description: The proposal after your vote
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnProposal'
         '400':
           $ref: '#/components/responses/BadRequest'
 components:
@@ -667,3 +755,168 @@ components:
           format: int32
         message:
           type: string
+    UnResolutionType:
+      type: string
+      enum:
+        - CONDEMNATION
+        - ECONOMIC_SANCTIONS
+        - GLOBAL_CEASEFIRE
+    UnVoteChoice:
+      type: string
+      enum:
+        - 'YES'
+        - 'NO'
+        - ABSTAIN
+        - VETO
+    UnProposalStatus:
+      type: string
+      enum:
+        - OPEN
+        - PASSED
+        - FAILED
+        - VETOED
+    UnResolutionTypeInfo:
+      type: object
+      required:
+        - type
+        - label
+        - description
+        - targeted
+        - durationTicks
+      properties:
+        type:
+          $ref: '#/components/schemas/UnResolutionType'
+        label:
+          type: string
+        description:
+          type: string
+        targeted:
+          type: boolean
+          description: Whether the resolution names one nation.
+        durationTicks:
+          type: integer
+          format: int64
+          description: How long it stays in force once passed; 0 for a one-off effect.
+    UnProposalRequest:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          $ref: '#/components/schemas/UnResolutionType'
+        targetPlayerId:
+          type: string
+          format: uuid
+    UnVoteRequest:
+      type: object
+      required:
+        - vote
+      properties:
+        vote:
+          $ref: '#/components/schemas/UnVoteChoice'
+    UnVote:
+      type: object
+      required:
+        - playerId
+        - vote
+      properties:
+        playerId:
+          type: string
+          format: uuid
+        vote:
+          $ref: '#/components/schemas/UnVoteChoice'
+    UnProposal:
+      type: object
+      required:
+        - id
+        - type
+        - proposerPlayerId
+        - status
+        - openedTick
+        - closesTick
+        - inForce
+        - yesVotes
+        - noVotes
+        - abstentions
+        - votes
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/UnResolutionType'
+        proposerPlayerId:
+          type: string
+          format: uuid
+        targetPlayerId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/UnProposalStatus'
+        openedTick:
+          type: integer
+          format: int64
+        closesTick:
+          type: integer
+          format: int64
+          description: The tick the vote closes (it may close earlier once every nation has voted).
+        closedTick:
+          type: integer
+          format: int64
+        effectiveUntilTick:
+          type: integer
+          format: int64
+          description: Set once passed - the resolution is in force until this tick.
+        inForce:
+          type: boolean
+        vetoedByPlayerId:
+          type: string
+          format: uuid
+        yesVotes:
+          type: integer
+          format: int32
+        noVotes:
+          type: integer
+          format: int32
+        abstentions:
+          type: integer
+          format: int32
+        votes:
+          type: array
+          description: The public voting record.
+          items:
+            $ref: '#/components/schemas/UnVote'
+    UnOverview:
+      type: object
+      required:
+        - currentTick
+        - proposals
+        - vetoPlayerIds
+        - filingFee
+        - quorum
+      properties:
+        currentTick:
+          type: integer
+          format: int64
+        proposals:
+          type: array
+          description: Open proposals first, then closed ones, newest first.
+          items:
+            $ref: '#/components/schemas/UnProposal'
+        vetoPlayerIds:
+          type: array
+          description: Standing players whose nation holds a veto.
+          items:
+            type: string
+            format: uuid
+        filingFee:
+          type: integer
+          format: int64
+        quorum:
+          type: integer
+          format: int32
+          description: Votes needed (abstaining counts) for a proposal to pass.
+        nextProposalTick:
+          type: integer
+          format: int64
+          description: First tick you may file another proposal (absent if you may now).

@@ -1601,7 +1601,7 @@ const news = {
   signature: "",
 };
 
-const NEWS_TAGS = { ATTACK: ["ATTACK", "bad"], ESPIONAGE: ["SPY", "warn"], DIPLOMACY: ["DIPLO", ""], GAME_STARTED: ["GAME", "accent"] };
+const NEWS_TAGS = { ATTACK: ["ATTACK", "bad"], ESPIONAGE: ["SPY", "warn"], DIPLOMACY: ["DIPLO", ""], UN: ["UN", "accent"], GAME_STARTED: ["GAME", "accent"] };
 const INTEL_RE = /^INTEL on (.+?) \((\d+)% confidence\) — Army: (.+?)\. Economy: (.+?)\. Tech detected: (.+?)\.$/s;
 const evTime = (ev) => Date.parse(ev.gameTime);
 /** Unread = newer than the last look, not counting echoes of your own public moves. */
@@ -1626,7 +1626,7 @@ const NEWS_FILTERS = {
   me: involvesMe,
   war: (ev) => ev.type === "ATTACK" || /nuclear|warhead/i.test(ev.headline),
   spy: (ev) => ev.type === "ESPIONAGE",
-  diplo: (ev) => ev.type === "DIPLOMACY",
+  diplo: (ev) => ev.type === "DIPLOMACY" || ev.type === "UN",
 };
 
 /** Makes server text read nicely: nation and research codes, dollar amounts. */

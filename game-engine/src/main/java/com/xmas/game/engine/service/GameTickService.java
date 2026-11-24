@@ -32,6 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.xmas.game.engine.palace.PalaceService;
+import com.xmas.game.engine.un.UnService;
 
 @Slf4j
 @Service
@@ -52,6 +53,7 @@ public class GameTickService {
     private final PlayerMilitaryRepository militaryRepository;
     private final UpkeepService upkeepService;
     private final PalaceService palaceService;
+    private final UnService unService;
 
     @Transactional
     public void tick() {
@@ -62,6 +64,7 @@ public class GameTickService {
         for (GameEntity game : running) {
             advance(game);
             processPlayers(game);
+            unService.onTick(game);
         }
         resolveDueActions();
     }
@@ -96,7 +99,8 @@ public class GameTickService {
             if (economy == null) {
                 continue;
             }
-            player.setCash(player.getCash() + incomeService.perTick(player.getId(), economy, player.getPopularity()));
+            long income = incomeService.perTick(player.getId(), economy, player.getPopularity());
+            player.setCash(player.getCash() + Math.round(income * unService.incomeFactor(game, player.getId())));
             payUpkeep(game, player);
             playerRepository.save(player);
         }

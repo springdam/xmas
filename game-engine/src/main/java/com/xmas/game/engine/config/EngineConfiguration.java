@@ -20,7 +20,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         PopularityProperties.class,
         SpecialForcesProperties.class,
         UpkeepProperties.class,
-        PalaceProperties.class
+        PalaceProperties.class,
+        UnProperties.class
 })
 public class EngineConfiguration {
 }

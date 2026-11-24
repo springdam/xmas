@@ -36,6 +36,7 @@ import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.research.ResearchModifierService;
 import com.xmas.game.newsfeed.service.NewsService;
 import com.xmas.game.engine.palace.PalaceService;
+import com.xmas.game.engine.un.UnService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -55,6 +56,7 @@ class GameTickServiceTest {
     private ResearchModifierService researchModifierService;
     private NewsService newsService;
     private PlayerMilitaryRepository militaryRepository;
+    private UnService unService;
     private GameTickService tickService;
 
     @BeforeEach
@@ -75,13 +77,15 @@ class GameTickServiceTest {
         when(researchModifierService.bankIncomeMultiplier(any())).thenReturn(1.0);
         when(researchModifierService.warEconomyMultiplier(any(), org.mockito.ArgumentMatchers.anyBoolean()))
                 .thenReturn(1.0);
+        unService = mock(UnService.class);
+        when(unService.incomeFactor(any(), any())).thenReturn(1.0);
         RandomSource random = () -> 0.0; // coup roll always fires when a player is vulnerable
         IncomeService incomeService = new IncomeService(new EconomyProperties(), researchModifierService,
                 new PopularityProperties(), relationRepository);
         tickService = new GameTickService(gameRepository, playerRepository, economyRepository,
                 pendingActionRepository, incomeService, handlerRegistry,
                 definitionCatalog, researchModifierService, new PopularityProperties(), random, newsService,
-                militaryRepository, new UpkeepService(new UpkeepProperties()), mock(PalaceService.class));
+                militaryRepository, new UpkeepService(new UpkeepProperties()), mock(PalaceService.class), unService);
     }
 
     @Test
