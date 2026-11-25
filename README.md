@@ -34,6 +34,13 @@ testing add the `fast` profile (`SPRING_PROFILES_ACTIVE=develop,fast`): builds a
 become instant, strikes and spy ops take 5 seconds, and election/war-strain timers are short.
 Data lives in memory either way and is lost when the server stops.
 
+## The UN
+
+Nations can file resolutions (sanctions, embargoes, ceasefires, aid, repeals and more) and vote on them
+for 10 minutes; whoever holds the USA, UK, France, China or Russia can veto. Rules, API and every
+resolution's effect: [frontend guide §9](docs/frontend-implementation-guide.md#9-the-united-nations-un-tab).
+Tuning lives under `game.un` in `application.yaml`.
+
 Then:
 
 ```bash

@@ -121,6 +121,37 @@ class GameTickServiceTest {
     }
 
     @Test
+    void tick_cutsSanctionedIncomeAndClosesDueUnVotes() {
+        UUID gameId = UUID.randomUUID();
+        UUID playerId = UUID.randomUUID();
+        GameEntity game = GameEntity.builder()
+                .id(gameId).status(GameStatus.RUNNING)
+                .currentTick(4).gameTime(Instant.parse("2026-01-01T00:00:00Z"))
+                .tickDurationMillis(5000).createdAt(Instant.now())
+                .build();
+        PlayerEntity player = PlayerEntity.builder()
+                .id(playerId).gameId(gameId).accountId(UUID.randomUUID())
+                .cash(100).popularity(50).admin(false).joinedAt(Instant.now())
+                .build();
+        PlayerEconomyEntity economy = PlayerEconomyEntity.builder()
+                .playerId(playerId).farms(2).factories(1).robotFactories(0).banks(0)
+                .build();
+        when(gameRepository.findByStatus(GameStatus.RUNNING)).thenReturn(List.of(game));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(player));
+        when(economyRepository.findById(playerId)).thenReturn(Optional.of(economy));
+        when(pendingActionRepository
+                .findByStatusAndCompletesAtLessThanEqualOrderByCompletesAt(eq(PendingActionStatus.PENDING), any()))
+                .thenReturn(List.of());
+        when(unService.incomeFactor(game, playerId)).thenReturn(0.7);
+
+        tickService.tick();
+
+        // 435 income x 0.7 = 304.5, rounded
+        assertThat(player.getCash()).isEqualTo(100 + 305);
+        verify(unService).onTick(game);
+    }
+
+    @Test
     void tick_overthrowsPlayerBelowCoupThreshold() {
         UUID gameId = UUID.randomUUID();
         UUID playerId = UUID.randomUUID();

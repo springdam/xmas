@@ -48,6 +48,10 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 | Action catalog | `GET /actions` | no | → `ActionDefinition[]` (fetch once, cache) |
 | Submit action | `POST /actions` | yes | `{gameId, actionType, targetPlayerId?, quantity?}` → `ActionResult` (you act as your player in `gameId`) |
 | News feed | `GET /players/{playerId}/news?limit=50` | yes | → `NewsEvent[]` filtered for that player; you may only read **your own** (403 otherwise) |
+| UN resolution types | `GET /un/resolution-types` | no | → `UnResolutionTypeInfo[]` (fetch once, cache) |
+| UN overview | `GET /games/{gameId}/un` | yes | → `UnOverview`: open proposals, then the last 20 closed; veto holders; your cooldown |
+| Propose | `POST /games/{gameId}/un/proposals` | yes | `{type, targetPlayerId?, repealProposalId?}` → `UnProposal` (201); costs the filing fee |
+| Vote | `POST /un/proposals/{proposalId}/votes` | yes | `{vote: YES\|NO\|ABSTAIN\|VETO}` → `UnProposal`; change your vote any time until it closes |
 
 ### Response shapes
 
@@ -81,7 +85,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
   "completesAt":"2026-01-01T00:00:05Z", "message":"Completed" }
 
 // NewsEvent
-{ "id":"uuid", "gameId":"uuid", "type":"ATTACK|ESPIONAGE|DIPLOMACY|GAME_STARTED",
+{ "id":"uuid", "gameId":"uuid", "type":"ATTACK|ESPIONAGE|DIPLOMACY|UN|GAME_STARTED",
   "visibility":"PUBLIC|INVOLVED_ONLY|ACTOR_ONLY", "actorPlayerId":"uuid",
   "targetPlayerId":"uuid", "headline":"...", "gameTime":"..." }
 ```
@@ -251,7 +255,52 @@ Games are found through `GET /games` (an open lobby); there are no join codes.
 
 ---
 
-## 9. Errors, security, and edge cases
+## 9. The United Nations (UN tab)
+
+Any standing nation can put a resolution to a public vote. Poll `GET /games/{gameId}/un` with the rest of the game state.
+
+**Rules (the server enforces them all):**
+- **Filing:** costs `filingFee` ($10k). You may have one open proposal at a time, then wait a cooldown after it closes (`nextProposalTick` tells you when). At most 3 proposals can be open per game. You can't target yourself, and you can't file a resolution that is already open or in force.
+- **Voting:** every standing nation votes `YES`, `NO` or `ABSTAIN` and may change its vote. The vote closes at `closesTick` (10 minutes of game time; a pause stops the clock) or as soon as every standing nation has voted. Filing a proposal does not cast a vote.
+- **Passing:** at least `quorum` votes cast (abstaining counts), and more yes than no.
+- **Veto:** only players in `vetoPlayerIds` (whoever holds USA, UK, France, China or Russia) may vote `VETO`. It ends the vote at once as `VETOED` and costs the vetoing nation 5 popularity.
+- **Recess:** the UN only sits while the game is `RUNNING`. Proposals and votes are refused otherwise.
+- **Effects:** a passed proposal is in force while `inForce` is true, until `effectiveUntilTick`. One-off resolutions (condemnation, aid, repeal) are never `inForce`.
+
+| Type | Targets | Effect | Default length |
+|---|---|---|---|
+| `CONDEMNATION` | a nation | −15 popularity | instant |
+| `ECONOMIC_SANCTIONS` | a nation | income ×0.7 | 30 min |
+| `GLOBAL_CEASEFIRE` | everyone | no `ATTACK`, `SPECIAL_WEAPON_ATTACK` or `DECAPITATION_STRIKE` | 10 min |
+| `ARMS_EMBARGO` | a nation | no ARMY-category builds (decapitation strikes still allowed) | 20 min |
+| `NUCLEAR_NON_PROLIFERATION` | a nation | no `BUILD_NUKE`, `RESEARCH_NUCLEAR_PROGRAM`, `RESEARCH_MIRV` | 30 min |
+| `AID_PACKAGE` | a nation | every other standing nation pays it 2% of its cash | instant |
+| `PEACEKEEPING_MISSION` | a nation | no strikes on it, and it may strike no one | 10 min |
+| `ASSET_FREEZE` | a nation | no `SEND_MONEY` to or from it; parades and praise for it are halved | 20 min |
+| `ESPIONAGE_CONVENTION` | a nation | no covert ops (heist, sabotage, cyber attack, steal technology, assassination, vandalism); intel gathering is allowed | 15 min |
+| `SPACE_MORATORIUM` | a nation | no SPACE-category actions (parts or launch) | 15 min |
+| `REPEAL` | a resolution in force | lifts it early; send `repealProposalId` | instant |
+
+All numbers live under `game.un` in `application.yaml`; the `fast` profile shortens the timers.
+
+When a resolution forbids an action, `POST /actions` returns 400 with a message such as `Forbidden by the UN Arms Embargo against IRAN (3:20 left)`. The client may dim those actions ahead of time from the overview. UN events arrive in the news feed with `type: "UN"`.
+
+```jsonc
+// UnProposal
+{ "id":"uuid", "type":"ECONOMIC_SANCTIONS", "proposerPlayerId":"uuid", "targetPlayerId":"uuid",
+  "repealsProposalId":null, "status":"OPEN|PASSED|FAILED|VETOED",
+  "openedTick":100, "closesTick":220, "closedTick":null, "effectiveUntilTick":null, "inForce":false,
+  "vetoedByPlayerId":null, "yesVotes":2, "noVotes":1, "abstentions":0,
+  "votes":[ { "playerId":"uuid", "vote":"YES" } ] }
+
+// UnOverview
+{ "currentTick":130, "proposals":[ /* UnProposal, open first */ ], "vetoPlayerIds":["uuid"],
+  "filingFee":10000, "quorum":2, "nextProposalTick":160 }
+```
+
+---
+
+## 10. Errors, security, and edge cases
 
 - **401** on any call → token missing/expired → clear state and return to the auth screen.
 - **400** → the body's `message` is human-readable ("Insufficient funds…", "…requires researching…", "The admin does not control a nation…"). Show it as a toast; don't crash. Bean-validation failures (e.g. username < 3 chars, password < 4) come back in Spring's default shape *without* `message` — fall back to a generic text.
@@ -262,7 +311,7 @@ Games are found through `GET /games` (an open lobby); there are no join codes.
 
 ---
 
-## 10. Suggested files
+## 11. Suggested files
 
 The UI lives in `game-app/src/main/resources/static/` and is served by Spring on the same origin as the API (no CORS). Under the `develop` profile, static files are served straight from that source folder (run from the repo root), so edits show on refresh without a rebuild.
 
@@ -307,7 +356,7 @@ game-app/src/main/resources/static/
 
 ---
 
-## 11. Build order (suggested)
+## 12. Build order (suggested)
 
 1. `api()` helper + auth screen (register → login → token stored).
 2. Lobby: create game (admin) / join by id; detect `RUNNING`.

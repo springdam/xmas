@@ -54,6 +54,25 @@ class ActionServiceTest {
     }
 
     @Test
+    void submit_refusesWhatAUnResolutionForbidsBeforeCharging() {
+        ActionProperties properties = new ActionProperties();
+        properties.getDefinitions().put(ActionType.BUILD_FARM, definition(10_000, 0, false));
+        ActionDefinitionCatalog catalog = new ActionDefinitionCatalog(properties);
+        catalog.load();
+        ActionService embargoed = new ActionService(catalog,
+                new ActionHandlerRegistry(List.of(new BuildFarmHandler(state))), queue, state,
+                new AllResearchGateway(), (actor, type, target) -> {
+                    throw new BadRequestException("Forbidden by the UN Arms Embargo against IRAN (3:20 left)");
+                });
+        long before = state.getCash(player);
+
+        assertThatThrownBy(() -> embargoed.submit(ActionType.BUILD_FARM, player, null, 1))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Arms Embargo");
+        assertThat(state.getCash(player)).isEqualTo(before);
+        assertThat(state.getAssetCount(player, ActionType.BUILD_FARM)).isZero();
+    }
+
+    @Test
     void demolishFarm_removesStandingFarmsForFree() {
         actionService.submit(ActionType.BUILD_FARM, player, null, 3);
         long before = state.getCash(player);

@@ -353,6 +353,83 @@ class UnServiceTest {
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("Only a resolution in force");
     }
 
+    @Test
+    void fallenNationsNeitherVoteNorCountTowardsTheQuorum() {
+        UUID id = service.propose(gameId, denmark.getId(), UnResolutionType.CONDEMNATION, iran.getId(), null)
+                .proposal().getId();
+        service.vote(id, india.getId(), UnVoteChoice.NO);
+        india.setEliminated(true);   // a coup: its vote no longer counts, and it cannot vote again
+
+        assertThatThrownBy(() -> service.vote(id, india.getId(), UnVoteChoice.YES))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Only a standing nation");
+        service.vote(id, denmark.getId(), UnVoteChoice.YES);
+        service.vote(id, usa.getId(), UnVoteChoice.YES);
+        service.vote(id, iran.getId(), UnVoteChoice.NO);   // every standing nation has now voted
+
+        assertThat(proposals.get(id).getStatus()).isEqualTo(UnProposalStatus.PASSED);
+        verify(newsService).record(any(), eq(NewsType.UN), any(), any(), any(),
+                eq("The UN adopts Formal Condemnation against IRAN (2 for, 1 against). "
+                        + "IRAN's people turn against their leader."), any());
+    }
+
+    @Test
+    void aProposalAgainstAFallenGovernmentIsDropped() {
+        UUID id = service.propose(gameId, denmark.getId(), UnResolutionType.ECONOMIC_SANCTIONS, iran.getId(), null)
+                .proposal().getId();
+        service.vote(id, denmark.getId(), UnVoteChoice.YES);
+        service.vote(id, usa.getId(), UnVoteChoice.YES);
+        iran.setEliminated(true);
+
+        game.setCurrentTick(220);
+        service.onTick(game);
+
+        assertThat(proposals.get(id).getStatus()).isEqualTo(UnProposalStatus.FAILED);
+        verify(newsService).record(any(), eq(NewsType.UN), any(), any(), any(),
+                eq("The UN drops Economic Sanctions against IRAN: that government has already fallen."), any());
+    }
+
+    @Test
+    void votesAreRefusedWhileTheGameIsPaused() {
+        UUID id = service.propose(gameId, denmark.getId(), UnResolutionType.GLOBAL_CEASEFIRE, null, null)
+                .proposal().getId();
+        game.setStatus(GameStatus.PAUSED);
+
+        assertThatThrownBy(() -> service.vote(id, usa.getId(), UnVoteChoice.YES))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("only sits while the game is running");
+    }
+
+    @Test
+    void theFloorHoldsThreeProposalsAndFilingNeedsTheFee() {
+        service.propose(gameId, denmark.getId(), UnResolutionType.GLOBAL_CEASEFIRE, null, null);
+        service.propose(gameId, usa.getId(), UnResolutionType.CONDEMNATION, iran.getId(), null);
+        service.propose(gameId, iran.getId(), UnResolutionType.ARMS_EMBARGO, usa.getId(), null);
+
+        assertThatThrownBy(() -> service.propose(gameId, india.getId(), UnResolutionType.AID_PACKAGE, iran.getId(), null))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("3 proposals on the floor");
+
+        properties.setMaxOpenProposals(4);
+        india.setCash(9_999);
+        assertThatThrownBy(() -> service.propose(gameId, india.getId(), UnResolutionType.AID_PACKAGE, iran.getId(), null))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Insufficient funds");
+    }
+
+    @Test
+    void aFallenPermanentMemberLosesItsVetoAndAidSkipsTheFallen() {
+        usa.setEliminated(true);
+
+        assertThat(service.overview(gameId, denmark.getId()).vetoPlayerIds()).isEmpty();
+
+        UUID id = service.propose(gameId, denmark.getId(), UnResolutionType.AID_PACKAGE, iran.getId(), null)
+                .proposal().getId();
+        for (PlayerEntity nation : List.of(denmark, india, iran)) {
+            service.vote(id, nation.getId(), UnVoteChoice.YES);
+        }
+
+        // Denmark paid the $10k fee first: 2% of $90k, plus 2% of India's $100k. The fallen USA pays nothing.
+        assertThat(usa.getCash()).isEqualTo(100_000);
+        assertThat(iran.getCash()).isEqualTo(100_000 + 1_800 + 2_000);
+    }
+
     /** Files a resolution through a nation that has not proposed yet and passes it unanimously. */
     private UUID pass(UnResolutionType type, PlayerEntity target) {
         PlayerEntity proposer = players.values().stream()
