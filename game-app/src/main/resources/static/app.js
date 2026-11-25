@@ -594,7 +594,7 @@ function initLobby() {
 // Game screen
 // ---------------------------------------------------------------------
 
-const VULNERABLE_BELOW = 20;
+const VULNERABLE_BELOW = 35;
 /** At 0% popularity the government falls outright; warn from here down. */
 const TOPPLE_WARNING_AT = 5;
 const TAB_KEY = "xmas.tab";
@@ -1083,10 +1083,10 @@ const FOOD_RULE = "Each farm feeds 3 factories or robot factories. Any beyond th
 
 /** Extra warnings shown in the dialog, from the game rules. */
 const WARNINGS = {
-  ASSASSINATE_LEADER: "Only succeeds if the target's popularity is below 20%. You pay either way.",
+  ASSASSINATE_LEADER: `Only succeeds if the target's popularity is below ${VULNERABLE_BELOW}% (less if they research Continuity of Government). You pay either way.`,
   SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all.",
   ATTACK: "Everyone sees it coming: the attack lands after a delay. One attack per nation at a time.",
-  DECAPITATION_STRIKE: "Only succeeds if the target's popularity is below 20%. You pay either way. One strike per nation at a time.",
+  DECAPITATION_STRIKE: `Only succeeds if the target's popularity is below ${VULNERABLE_BELOW}% (less if they research Continuity of Government). You pay either way. One strike per nation at a time.`,
   DECLARE_WAR: "Declaring war costs you popularity.",
   DECLARE_PEACE: "Only possible with a nation you are at war with. Making peace raises your popularity.",
   SEND_MONEY: "Gifts of $10,000 or more raise your popularity, less each time (like parades).",

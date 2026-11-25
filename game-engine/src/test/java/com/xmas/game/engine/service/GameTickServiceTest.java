@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -31,7 +32,6 @@ import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PendingActionRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
 import com.xmas.game.engine.repository.PlayerMilitaryRepository;
-import com.xmas.game.combat.random.RandomSource;
 import com.xmas.game.engine.repository.PlayerRelationRepository;
 import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.research.ResearchModifierService;
@@ -73,19 +73,17 @@ class GameTickServiceTest {
         newsService = mock(NewsService.class);
         militaryRepository = mock(PlayerMilitaryRepository.class);
         when(researchModifierService.economyMultiplier(any())).thenReturn(1.0);
-        when(researchModifierService.coupChanceMultiplier(any())).thenReturn(1.0);
         when(researchModifierService.factoryIncomeMultiplier(any())).thenReturn(1.0);
         when(researchModifierService.bankIncomeMultiplier(any())).thenReturn(1.0);
         when(researchModifierService.warEconomyMultiplier(any(), org.mockito.ArgumentMatchers.anyBoolean()))
                 .thenReturn(1.0);
         unService = mock(UnService.class);
         when(unService.incomeFactor(any(), any())).thenReturn(1.0);
-        RandomSource random = () -> 0.0; // coup roll always fires when a player is vulnerable
         IncomeService incomeService = new IncomeService(new EconomyProperties(), researchModifierService,
                 new PopularityProperties(), relationRepository);
         tickService = new GameTickService(gameRepository, playerRepository, economyRepository,
                 pendingActionRepository, incomeService, handlerRegistry,
-                definitionCatalog, researchModifierService, new PopularityProperties(), random, newsService,
+                definitionCatalog, researchModifierService, new PopularityProperties(), newsService,
                 militaryRepository, new UpkeepService(new UpkeepProperties()), mock(PalaceService.class), unService);
     }
 
@@ -153,7 +151,7 @@ class GameTickServiceTest {
     }
 
     @Test
-    void tick_overthrowsPlayerBelowCoupThreshold() {
+    void tick_lowPopularityAloneNoLongerTopplesAnyone() {
         UUID gameId = UUID.randomUUID();
         UUID playerId = UUID.randomUUID();
         GameEntity game = GameEntity.builder()
@@ -173,13 +171,12 @@ class GameTickServiceTest {
 
         tickService.tick();
 
-        assertThat(player.isEliminated()).isTrue();
-        assertThat(player.getCash()).isEqualTo(100); // no income paid to an overthrown player
-        verify(newsService).record(eq(gameId), any(), any(), eq(playerId), isNull(), any(), any());
+        assertThat(player.isEliminated()).isFalse();   // 10% is dangerous (assassins), but there are no coups
+        verify(newsService, never()).record(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
-    void tick_zeroPopularityTopplesTheGovernmentWhateverTheCoupOdds() {
+    void tick_zeroPopularityTopplesTheGovernment() {
         UUID gameId = UUID.randomUUID();
         UUID playerId = UUID.randomUUID();
         GameEntity game = GameEntity.builder()
@@ -190,7 +187,6 @@ class GameTickServiceTest {
                 .id(playerId).gameId(gameId).accountId(UUID.randomUUID()).nation(Nation.IRAN)
                 .cash(100).popularity(0).admin(false).eliminated(false).joinedAt(Instant.now())
                 .build();
-        when(researchModifierService.coupChanceMultiplier(playerId)).thenReturn(0.0);   // a guard that stops every coup
         when(gameRepository.findByStatus(GameStatus.RUNNING)).thenReturn(List.of(game));
         when(playerRepository.findByGameId(gameId)).thenReturn(List.of(player));
         when(pendingActionRepository

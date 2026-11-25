@@ -205,7 +205,7 @@ function renderDashboard(me) {
 }
 ```
 
-Popularity is the key stat to surface prominently (it drives income and vulnerability). A colored bar (green ≥ 50, amber 20–49, red < 20) reads well on a phone.
+Popularity is the key stat to surface prominently (it drives income and vulnerability). A colored bar (green ≥ 50, amber 35–49, red < 35) reads well on a phone. Below 35% a leader can be assassinated or killed in a decapitation strike; at 0% the government falls.
 
 ---
 
@@ -305,7 +305,7 @@ When a resolution forbids an action, `POST /actions` returns 400 with a message 
 - **401** on any call → token missing/expired → clear state and return to the auth screen.
 - **400** → the body's `message` is human-readable ("Insufficient funds…", "…requires researching…", "The admin does not control a nation…"). Show it as a toast; don't crash. Bean-validation failures (e.g. username < 3 chars, password < 4) come back in Spring's default shape *without* `message` — fall back to a generic text.
 - **Admin has no nation** — if `player.nation` is null and `player.admin` is true, render an *admin console* (game status + Start/Pause/Resume) instead of a nation dashboard; the admin can't take nation actions.
-- **Eliminated** — `player.eliminated === true` → show a defeated state; the server rejects further actions. A nation falls to a coup (a chance each tick while popularity is under 20%) or, for certain, on the first tick its popularity is 0%.
+- **Eliminated** — `player.eliminated === true` → show a defeated state; the server rejects further actions. A nation falls when its popularity hits 0% (on the next tick), or when its leader is killed by an assassination or decapitation strike (possible only below 35% popularity).
 - **Election freeze** — while `frozenUntilTick > currentTick`, only military actions succeed; others return 400. You can pre-dim non-military actions when frozen.
 - **403** on the news feed → you requested a feed that isn't yours; always poll with your own `playerId`.
 

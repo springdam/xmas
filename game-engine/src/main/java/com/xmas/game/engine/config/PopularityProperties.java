@@ -48,9 +48,9 @@ public class PopularityProperties {
     private double minIncomeFactor = 0.5;
     private double maxIncomeFactor = 1.5;
 
-    /** Below this popularity a leader becomes vulnerable to assassination, decapitation and coup. */
-    private int vulnerabilityThreshold = 20;
-
-    /** Per-tick probability that a vulnerable (popularity &lt; threshold) leader is overthrown in a coup. */
-    private double coupChancePerTick = 0.03;
+    /**
+     * Below this popularity a leader can be assassinated or killed in a decapitation strike
+     * (Continuity of Government lowers it for its owner). At 0 the government falls outright.
+     */
+    private int vulnerabilityThreshold = 35;
 }

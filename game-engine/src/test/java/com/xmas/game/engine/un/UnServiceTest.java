@@ -358,7 +358,7 @@ class UnServiceTest {
         UUID id = service.propose(gameId, denmark.getId(), UnResolutionType.CONDEMNATION, iran.getId(), null)
                 .proposal().getId();
         service.vote(id, india.getId(), UnVoteChoice.NO);
-        india.setEliminated(true);   // a coup: its vote no longer counts, and it cannot vote again
+        india.setEliminated(true);   // toppled: its vote no longer counts, and it cannot vote again
 
         assertThatThrownBy(() -> service.vote(id, india.getId(), UnVoteChoice.YES))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("Only a standing nation");

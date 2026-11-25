@@ -45,8 +45,7 @@ game:
     desertion-fraction: 0.1
   popularity:
     starting-popularity: 50
-    vulnerability-threshold: 20
-    coup-chance-per-tick: 0.03
+    vulnerability-threshold: 35     # below this, leaders can be assassinated or decapitated
     nuke-victim-penalty: 15
     nuke-global-drop: 3
     nuke-attacker-penalty: 10
@@ -332,7 +331,7 @@ game:
         duration-millis: 480000
         targeted: false
         public-visibility: false
-        description: "Greatly reduce the chance of a coup while your popularity is low."
+        description: "Harder to kill your leader: lowers the popularity below which assassins and decapitation strikes can reach you (35% to 30%, 27%, 25% by level)."
       research-satellite-network:
         cost-cash: 150000
         duration-millis: 600000

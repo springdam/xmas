@@ -51,7 +51,7 @@ class ResearchModifierServiceTest {
         researched(ActionType.RESEARCH_MIRV, 2);
 
         assertThat(service.popularityDamageMultiplier(player)).isEqualTo(0.30);
-        assertThat(service.coupChanceMultiplier(player)).isEqualTo(0.4);
+        assertThat(service.vulnerabilityThreshold(player, 35)).isEqualTo(27);
         assertThat(service.warheadMultiplier(player)).isEqualTo(3);
     }
 }
