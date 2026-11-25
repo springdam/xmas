@@ -44,6 +44,7 @@ class JpaCombatResolverTest {
     private final ProtectionService protectionService = mock(ProtectionService.class);
     private final LeaderKillService leaderKillService = mock(LeaderKillService.class);
     private final PlayerEconomyRepository economyRepository = mock(PlayerEconomyRepository.class);
+    private final NewsService newsService = mock(NewsService.class);
     private final PlayerEconomyEntity defenderEco = PlayerEconomyEntity.builder()
             .playerId(defenderId).farms(5).factories(5).robotFactories(5).banks(5).build();
 
@@ -79,13 +80,13 @@ class JpaCombatResolverTest {
         return new JpaCombatResolver(playerRepository, militaryRepository, gameRepository,
                 new CombatCalculator(new CombatProperties(), random), modifiers, protectionService,
                 leaderKillService, new PopularityProperties(), new SpecialForcesProperties(),
-                mock(NewsService.class), economyRepository,
+                newsService, economyRepository,
                 new BuildingDamageService(new EconomyProperties(), () -> buildingRoll), new EconomyProperties(),
                 mock(PalaceService.class));
     }
 
     @Test
-    void repeatedDefeats_costLessPopularityEachTime() {
+    void repeatedDefeats_costLessPopularityEachTimeButNeverUnderTheMinimum() {
         JpaCombatResolver resolver = resolver(0.5, 50);
 
         resolver.resolveAttack(attackerId, defenderId, 1);
@@ -94,7 +95,30 @@ class JpaCombatResolverTest {
         assertThat(defender.getPopularity()).isEqualTo(41);   // -5*0.7 = -3.5 -> -4
         resolver.resolveAttack(attackerId, defenderId, 1);
         assertThat(defender.getPopularity()).isEqualTo(39);   // -5*0.49 = -2.45 -> -2
-        assertThat(defender.getWarStrain()).isEqualTo(3);
+        resolver.resolveAttack(attackerId, defenderId, 1);
+        assertThat(defender.getPopularity()).isEqualTo(37);   // -5*0.343 = -1.7, raised to the minimum -2
+        resolver.resolveAttack(attackerId, defenderId, 1);
+        assertThat(defender.getPopularity()).isEqualTo(35);   // still -2
+        assertThat(defender.getWarStrain()).isEqualTo(5);
+    }
+
+    @Test
+    void theBattleNewsSaysHowMuchPopularityTheDefenderLost() {
+        resolver(0.5, 50).resolveAttack(attackerId, defenderId, 1);
+
+        verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
+                org.mockito.ArgumentMatchers.endsWith(" DENMARK's people lose faith in their leader (-5 popularity)."),
+                any());
+    }
+
+    @Test
+    void aRepelledAttackCostsTheDefenderNothingAndSaysNothingOfIt() {
+        resolver(0.5, 1, 100, 0.99).resolveAttack(attackerId, defenderId, 1);
+
+        assertThat(defender.getPopularity()).isEqualTo(50);
+        verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
+                org.mockito.ArgumentMatchers.argThat(h -> h.contains("was repelled") && !h.contains("lose faith")),
+                any());
     }
 
     @Test

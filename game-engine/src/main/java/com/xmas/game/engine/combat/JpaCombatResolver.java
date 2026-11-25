@@ -82,17 +82,21 @@ public class JpaCombatResolver implements CombatResolver {
         militaryRepository.save(attackerMil);
         militaryRepository.save(defenderMil);
         BuildingDamageService.Losses buildingsLost = null;
+        int popularityLost = 0;
         if (outcome.isAttackerVictory()) {
             // A beaten defender's economy takes damage in proportion to how badly they lost.
             PlayerEconomyEntity economy = economy(defenderPlayerId);
             buildingsLost = buildingDamageService.strike(economy,
                     outcome.getDefenderLossFraction() * economyProperties.getBattleDamageScale());
             economyRepository.save(economy);
-            // Repeated defeats hurt less: the public is already braced for bad news.
-            int penalty = (int) Math.round(popularityProperties.getAttackVictimPenalty()
-                    * Math.pow(popularityProperties.getAttackPenaltyDecay(), defender.getWarStrain())
-                    * researchModifierService.popularityDamageMultiplier(defenderPlayerId));
-            defender.setPopularity(Popularity.clamp(defender.getPopularity() - penalty));
+            // Repeated defeats hurt less (the public is braced for bad news), but never below the minimum.
+            double decayed = Math.max(popularityProperties.getAttackVictimMinPenalty(),
+                    popularityProperties.getAttackVictimPenalty()
+                            * Math.pow(popularityProperties.getAttackPenaltyDecay(), defender.getWarStrain()));
+            int before = defender.getPopularity();
+            defender.setPopularity(Popularity.clamp(before - (int) Math.round(
+                    decayed * researchModifierService.popularityDamageMultiplier(defenderPlayerId))));
+            popularityLost = before - defender.getPopularity();
             defender.setWarStrain(defender.getWarStrain() + 1);
             palaceService.recordAttackVictory(attackerPlayerId);
             palaceService.onBattleLost(defenderPlayerId, outcome.getDefenderLossFraction(), attacker.getNation());
@@ -100,7 +104,7 @@ public class JpaCombatResolver implements CombatResolver {
         }
 
         newsService.record(attacker.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC,
-                attackerPlayerId, defenderPlayerId, headline(attacker, defender, outcome, buildingsLost),
+                attackerPlayerId, defenderPlayerId, headline(attacker, defender, outcome, buildingsLost, popularityLost),
                 gameTime(attacker));
         log.info("Attack {} -> {} resolved (attackerVictory={})",
                 attackerPlayerId, defenderPlayerId, outcome.isAttackerVictory());
@@ -155,9 +159,11 @@ public class JpaCombatResolver implements CombatResolver {
     }
 
     private String headline(PlayerEntity attacker, PlayerEntity defender, CombatOutcome outcome,
-                            BuildingDamageService.Losses buildingsLost) {
+                            BuildingDamageService.Losses buildingsLost, int popularityLost) {
         String ruins = buildingsLost == null || !buildingsLost.any() ? ""
                 : " Destroyed in %s: %s.".formatted(defender.getNation(), BuildingDamageService.describe(buildingsLost));
+        String morale = popularityLost <= 0 ? ""
+                : " %s's people lose faith in their leader (-%d popularity).".formatted(defender.getNation(), popularityLost);
         return "%s attacked %s%s. Defender lost %d inf / %d tanks / %d bombers / %d ops; attacker lost %d inf / %d tanks / %d bombers / %d ops."
                 .formatted(
                         attacker.getNation(), defender.getNation(),
@@ -166,7 +172,7 @@ public class JpaCombatResolver implements CombatResolver {
                         outcome.defenderLost(UnitType.STEALTH_BOMBER), outcome.defenderLost(UnitType.SPECIAL_OPS),
                         outcome.attackerLost(UnitType.INFANTRY), outcome.attackerLost(UnitType.TANK),
                         outcome.attackerLost(UnitType.STEALTH_BOMBER), outcome.attackerLost(UnitType.SPECIAL_OPS))
-                + ruins;
+                + ruins + morale;
     }
 
     private CombatForce force(PlayerMilitaryEntity mil) {

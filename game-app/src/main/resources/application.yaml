@@ -52,6 +52,7 @@ game:
     nuke-attacker-penalty: 10
     attack-victim-penalty: 5
     attack-penalty-decay: 0.7
+    attack-victim-min-penalty: 2    # repeated defeats never cost less than this
     war-strain-recovery-ticks: 60
     sabotage-victim-penalty: 6
     cyber-victim-penalty: 6
