@@ -14,6 +14,7 @@ import com.xmas.game.actions.domain.ActionType;
 import com.xmas.game.actions.handler.ActionHandler;
 import com.xmas.game.actions.service.ActionDefinitionCatalog;
 import com.xmas.game.actions.service.ActionHandlerRegistry;
+import com.xmas.game.common.domain.Nation;
 import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.config.UpkeepProperties;
 import com.xmas.game.engine.economy.IncomeService;
@@ -175,6 +176,32 @@ class GameTickServiceTest {
         assertThat(player.isEliminated()).isTrue();
         assertThat(player.getCash()).isEqualTo(100); // no income paid to an overthrown player
         verify(newsService).record(eq(gameId), any(), any(), eq(playerId), isNull(), any(), any());
+    }
+
+    @Test
+    void tick_zeroPopularityTopplesTheGovernmentWhateverTheCoupOdds() {
+        UUID gameId = UUID.randomUUID();
+        UUID playerId = UUID.randomUUID();
+        GameEntity game = GameEntity.builder()
+                .id(gameId).status(GameStatus.RUNNING).currentTick(1)
+                .gameTime(Instant.parse("2026-01-01T00:00:00Z")).tickDurationMillis(5000).createdAt(Instant.now())
+                .build();
+        PlayerEntity player = PlayerEntity.builder()
+                .id(playerId).gameId(gameId).accountId(UUID.randomUUID()).nation(Nation.IRAN)
+                .cash(100).popularity(0).admin(false).eliminated(false).joinedAt(Instant.now())
+                .build();
+        when(researchModifierService.coupChanceMultiplier(playerId)).thenReturn(0.0);   // a guard that stops every coup
+        when(gameRepository.findByStatus(GameStatus.RUNNING)).thenReturn(List.of(game));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(player));
+        when(pendingActionRepository
+                .findByStatusAndCompletesAtLessThanEqualOrderByCompletesAt(eq(PendingActionStatus.PENDING), any()))
+                .thenReturn(List.of());
+
+        tickService.tick();
+
+        assertThat(player.isEliminated()).isTrue();
+        verify(newsService).record(eq(gameId), any(), any(), eq(playerId), isNull(),
+                eq("IRAN's people rose up and toppled their leader: popularity hit zero."), any());
     }
 
     @Test

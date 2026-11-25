@@ -9,6 +9,7 @@ import com.xmas.game.combat.random.RandomSource;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.domain.GameStatus;
 import com.xmas.game.engine.domain.PendingActionStatus;
+import com.xmas.game.engine.domain.Popularity;
 import com.xmas.game.engine.entity.GameEntity;
 import com.xmas.game.engine.entity.PendingActionEntity;
 import com.xmas.game.engine.economy.IncomeService;
@@ -80,10 +81,15 @@ public class GameTickService {
             if (player.isAdmin() || player.isEliminated()) {
                 continue;
             }
+            if (player.getPopularity() <= Popularity.MIN) {
+                // No one left to support the leader: no roll, no guard can stop it.
+                overthrow(game, player, "%s's people rose up and toppled their leader: popularity hit zero.");
+                continue;
+            }
             if (player.getPopularity() < popularityProperties.getVulnerabilityThreshold()
                     && random.nextDouble() < popularityProperties.getCoupChancePerTick()
                             * researchModifierService.coupChanceMultiplier(player.getId())) {
-                overthrow(game, player);
+                overthrow(game, player, "%s's government was overthrown in a coup after collapsing popular support.");
                 continue;
             }
             palaceService.onTick(game, player);
@@ -129,13 +135,12 @@ public class GameTickService {
         }
     }
 
-    private void overthrow(GameEntity game, PlayerEntity player) {
+    /** Ends the player's game; {@code headline} has one %s for the nation. */
+    private void overthrow(GameEntity game, PlayerEntity player, String headline) {
         player.setEliminated(true);
         playerRepository.save(player);
         newsService.record(game.getId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, player.getId(), null,
-                "%s's government was overthrown in a coup after collapsing popular support.".formatted(
-                        player.getNation()),
-                game.getGameTime());
+                headline.formatted(player.getNation()), game.getGameTime());
         log.info("Player {} ({}) overthrown by coup at popularity {}",
                 player.getId(), player.getNation(), player.getPopularity());
     }

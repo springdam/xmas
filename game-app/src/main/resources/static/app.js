@@ -595,6 +595,8 @@ function initLobby() {
 // ---------------------------------------------------------------------
 
 const VULNERABLE_BELOW = 20;
+/** At 0% popularity the government falls outright; warn from here down. */
+const TOPPLE_WARNING_AT = 5;
 const TAB_KEY = "xmas.tab";
 
 /** Latest server data for the game screen. */
@@ -961,6 +963,9 @@ function renderBanners(info, p, adminView) {
   } else if (!adminView && p.frozenUntilTick > info.currentTick) {
     const left = p.frozenUntilTick - info.currentTick;
     banners.push(["warn", `ELECTION: ONLY MILITARY ACTIONS FOR ${left} ${left === 1 ? "TICK" : "TICKS"}`]);
+  }
+  if (!adminView && !p.eliminated && p.popularity <= TOPPLE_WARNING_AT) {
+    banners.push(["bad", `POPULARITY ${p.popularity}%: AT 0% YOUR PEOPLE TOPPLE YOU`]);
   }
   if (!adminView && !p.eliminated) banners.push(...unBanners());
   $("banners").replaceChildren(...banners.map(([kind, text]) => {

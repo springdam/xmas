@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "game.popularity")
 public class PopularityProperties {
 
-    /** Popularity runs 1..100; players begin here. */
+    /** Popularity runs 0..100 (0 topples the government); players begin here. */
     private int startingPopularity = 50;
 
     private int declareWarPenalty = 10;
