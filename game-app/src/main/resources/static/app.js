@@ -625,12 +625,14 @@ async function enterGame(info) {
   $("adminRoster").replaceChildren();
   resetNews();
   resetWorld();
+  resetUn();
   show("game");
   selectTab(savedTab());
   // Admin view until we know better; the first poll sorts it out.
   applyRole(state.isAdmin);
   loadPending();
   loadCatalog();
+  loadUnTypes();
   gamePoller.start();
   pendingTicker.start();
 }
@@ -651,13 +653,14 @@ async function loadCatalog() {
 }
 
 async function pollGame() {
-  let info, me, roster, feed;
+  let info, me, roster, feed, unOverview;
   try {
-    [info, me, roster, feed] = await Promise.all([
+    [info, me, roster, feed, unOverview] = await Promise.all([
       api("GET", `/games/${state.gameId}`),
       api("GET", `/players/${state.playerId}`),
       api("GET", `/games/${state.gameId}/players`),
       state.isAdmin ? null : api("GET", `/players/${state.playerId}/news?limit=${NEWS_LIMIT}`),
+      state.isAdmin ? null : api("GET", `/games/${state.gameId}/un`),
     ]);
   } catch (e) {
     if (e.status === 404) {
@@ -673,10 +676,12 @@ async function pollGame() {
 
   const adminView = me.player.admin && !me.player.nation;
   applyRole(adminView);
+  if (unOverview && !adminView) un.overview = unOverview;   // before rendering: it dims UN-banned actions
   if (adminView) renderAdmin(info, roster);
   else renderPlayer(me, info);
   if (feed) receiveNews(feed);
   if (!adminView) receiveRoster(roster);
+  if (unOverview && !adminView) receiveUn(unOverview);
   renderBanners(info, me.player, adminView);
   if (info.status === "ENDED" && info.winnerPlayerId) showFinale(info, roster);
 }
@@ -695,9 +700,9 @@ function applyRole(adminView) {
   $("adminPanel").hidden = !adminView;
   document.body.classList.toggle("tabbed", !adminView);
   if (adminView) {
-    for (const t of ["nation", "act", "world", "news"]) $(`tab-${t}`).hidden = true;
+    for (const t of ["nation", "act", "world", "news", "un"]) $(`tab-${t}`).hidden = true;
     $("screenTitle").textContent = "XMAS-GAME · ADMIN";
-  } else if ($("tab-nation").hidden && $("tab-act").hidden && $("tab-world").hidden && $("tab-news").hidden) {
+  } else if (["nation", "act", "world", "news", "un"].every((t) => $(`tab-${t}`).hidden)) {
     selectTab(savedTab());
   }
 }
@@ -957,6 +962,7 @@ function renderBanners(info, p, adminView) {
     const left = p.frozenUntilTick - info.currentTick;
     banners.push(["warn", `ELECTION: ONLY MILITARY ACTIONS FOR ${left} ${left === 1 ? "TICK" : "TICKS"}`]);
   }
+  if (!adminView && !p.eliminated) banners.push(...unBanners());
   $("banners").replaceChildren(...banners.map(([kind, text]) => {
     const b = el("div", `banner ${kind}`, text);
     b.setAttribute("role", "status");
@@ -1185,6 +1191,8 @@ function blockReason(def, me, info) {
     if (!(me.military?.specialOps > 0)) return "Needs spies or special ops";
   }
   if (p.frozenUntilTick > info.currentTick && !isMilitary(def)) return "Frozen by the election";
+  const banned = unBan(def.actionType);
+  if (banned) return banned;
   if (usesLand(def) && freeLand(me) === 0) return "No free land";
   if (isDemolish(def) && ownedCount(me, def.actionType) === 0) return "Nothing to demolish";
   if (def.actionType !== "SEND_MONEY" && p.cash < def.costCash) return "Not enough cash";
@@ -1787,6 +1795,369 @@ function initNews() {
 }
 
 // ---------------------------------------------------------------------
+// United Nations
+// ---------------------------------------------------------------------
+
+/** Short tags for a resolution in force on a nation (World cards). */
+const UN_TAGS = {
+  ECONOMIC_SANCTIONS: "SANCTIONED", ARMS_EMBARGO: "EMBARGO", NUCLEAR_NON_PROLIFERATION: "NO NUKES",
+  PEACEKEEPING_MISSION: "PEACEKEPT", ASSET_FREEZE: "FROZEN", ESPIONAGE_CONVENTION: "NO SPIES",
+  SPACE_MORATORIUM: "GROUNDED",
+};
+const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK", "DECAPITATION_STRIKE"]);
+const UN_NUCLEAR = new Set(["BUILD_NUKE", "RESEARCH_NUCLEAR_PROGRAM", "RESEARCH_MIRV"]);
+const UN_COVERT = new Set(["PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
+  "ASSASSINATE_LEADER", "VANDALIZE_PALACE"]);
+const UN_RECORD_SHOWN = 10;
+
+const un = {
+  overview: null,        // UnOverview from the last poll
+  types: [],             // UnResolutionTypeInfo[], fetched once
+  form: { type: null, targetId: null },
+  formOpen: false,
+  signature: "",
+  formSig: "",
+};
+
+const unType = (type) => un.types.find((t) => t.type === type);
+const unLabel = (type) => unType(type)?.label || titleCase(type.replaceAll("_", " "));
+const nationOf = (id) => formatNation(rosterEntry(id)?.nation) || "A NATION";
+const ticksMs = (ticks) => Math.max(0, ticks) * (game.info?.tickDurationMillis || 5000);
+const unTick = () => un.overview?.currentTick ?? game.info?.currentTick ?? 0;
+const unInForce = () => (un.overview?.proposals || []).filter((p) => p.inForce);
+const unOn = (id) => unInForce().filter((p) => p.targetPlayerId === id);
+const myUnVote = (p) => p.votes.find((v) => v.playerId === state.playerId)?.vote || null;
+const canVeto = () => (un.overview?.vetoPlayerIds || []).includes(state.playerId);
+const iStand = () => !!game.me && !game.me.player.eliminated;
+
+/** "7:30" */
+function fmtClock(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** "ECONOMIC SANCTIONS ON IRAN", "GLOBAL CEASEFIRE", "REPEAL: ARMS EMBARGO ON USA" */
+function unTitle(p) {
+  if (p.type === "REPEAL") {
+    const repealed = (un.overview?.proposals || []).find((x) => x.id === p.repealsProposalId);
+    return `REPEAL: ${repealed ? unTitle(repealed) : "A RESOLUTION"}`;
+  }
+  const label = unLabel(p.type).toUpperCase();
+  if (!p.targetPlayerId) return label;
+  const prep = p.type === "AID_PACKAGE" || p.type === "PEACEKEEPING_MISSION" ? "FOR" : "ON";
+  return `${label} ${prep} ${nationOf(p.targetPlayerId)}`;
+}
+
+/** Why a UN resolution in force stops you taking this action, or null (the server has the final word). */
+function unBan(type, targetId = null) {
+  for (const r of unInForce()) {
+    const onMe = r.targetPlayerId === state.playerId;
+    const onTarget = targetId && r.targetPlayerId === targetId;
+    const def = state.actions.find((d) => d.actionType === type);
+    const hit = r.type === "GLOBAL_CEASEFIRE" ? UN_STRIKES.has(type)
+      : r.type === "ARMS_EMBARGO" ? onMe && def?.category === "ARMY" && type !== "DECAPITATION_STRIKE"
+      : r.type === "NUCLEAR_NON_PROLIFERATION" ? onMe && UN_NUCLEAR.has(type)
+      : r.type === "PEACEKEEPING_MISSION" ? (onMe || onTarget) && UN_STRIKES.has(type)
+      : r.type === "ASSET_FREEZE" ? (onMe || onTarget) && type === "SEND_MONEY"
+      : r.type === "ESPIONAGE_CONVENTION" ? onMe && UN_COVERT.has(type)
+      : r.type === "SPACE_MORATORIUM" ? onMe && def?.category === "SPACE"
+      : false;
+    if (hit) return `UN ${unLabel(r.type)} (${fmtClock(ticksMs(r.effectiveUntilTick - unTick()))})`;
+  }
+  return null;
+}
+
+/** Banner lines for resolutions that bind you, and for a ceasefire. */
+function unBanners() {
+  const lines = [];
+  for (const r of unInForce()) {
+    const left = fmtClock(ticksMs(r.effectiveUntilTick - unTick()));
+    if (r.type === "GLOBAL_CEASEFIRE") lines.push(["info", `UN CEASEFIRE: NO STRIKES FOR ${left}`]);
+    else if (r.targetPlayerId === state.playerId) {
+      const help = r.type === "PEACEKEEPING_MISSION";
+      lines.push([help ? "info" : "warn", `UN ${unLabel(r.type).toUpperCase()} ${help ? "GUARDS" : "ON"} YOU: ${left}`]);
+    }
+  }
+  return lines;
+}
+
+async function loadUnTypes() {
+  if (un.types.length) return;
+  try {
+    un.types = await api("GET", "/un/resolution-types");
+    un.signature = ""; un.formSig = "";
+    renderUn();
+  } catch (e) { toastError(e); }
+}
+
+function receiveUn(overview) {
+  un.overview = overview;
+  renderUn();
+}
+
+function resetUn() {
+  Object.assign(un, { overview: null, form: { type: null, targetId: null }, signature: "", formSig: "" });
+  $("unFloor").replaceChildren(el("p", "dim news-empty", "Loading the UN…"));
+  $("unForce").replaceChildren();
+  $("unPropose").replaceChildren();
+  $("unRecord").replaceChildren();
+  $("unBadge").hidden = true;
+}
+
+function renderUn() {
+  const ov = un.overview;
+  if (!ov || !game.me) return;
+  const waiting = iStand() ? ov.proposals.filter((p) => p.status === "OPEN" && !myUnVote(p)).length : 0;
+  $("unBadge").hidden = waiting === 0;
+  $("unBadge").textContent = String(waiting);
+
+  const signature = JSON.stringify([ov, un.types.length, world.roster.length, iStand()]);
+  if (signature !== un.signature) {
+    un.signature = signature;
+    const open = ov.proposals.filter((p) => p.status === "OPEN");
+    $("unFloor").replaceChildren(...(open.length ? open.map(floorCard)
+      : [el("p", "dim news-empty", "Nothing on the floor. Propose something.")]));
+    const force = unInForce();
+    $("unForce").replaceChildren(...(force.length ? force.map(forceCard)
+      : [el("p", "dim news-empty", "No resolutions in force.")]));
+    const closed = ov.proposals.filter((p) => p.status !== "OPEN").slice(0, UN_RECORD_SHOWN);
+    $("unRecord").replaceChildren(...(closed.length ? closed.map(recordCard)
+      : [el("p", "dim news-empty", "No votes held yet.")]));
+  }
+  renderUnForm();
+}
+
+function floorCard(p) {
+  const card = el("article", "un-card");
+  const head = el("div", "un-head");
+  head.append(el("span", "hd un-title", unTitle(p)),
+    el("span", "tag warn", fmtClock(ticksMs(p.closesTick - unTick()))));
+  card.append(head, el("p", "un-by dim", `Proposed by ${nationOf(p.proposerPlayerId)}`));
+  const desc = unType(p.type)?.description;
+  if (desc) card.append(el("p", "un-desc", desc));
+  card.append(tallyLine(p));
+  if (iStand()) card.append(voteButtons(p));
+  card.append(voters(p));
+  return card;
+}
+
+function tallyLine(p) {
+  const line = el("p", "un-tally");
+  const cast = p.yesVotes + p.noVotes + p.abstentions;
+  line.append(el("span", "yes", `YES ${p.yesVotes}`), el("span", "no", `NO ${p.noVotes}`),
+    el("span", "", `ABSTAIN ${p.abstentions}`));
+  if (p.status === "OPEN") {
+    const quorum = un.overview.quorum;
+    line.append(el("span", "dim", cast >= quorum ? "quorum reached" : `${quorum - cast} more to count`));
+  }
+  return line;
+}
+
+function voteButtons(p) {
+  const wrap = el("div", "stack6");
+  const row = el("div", "un-votes");
+  const mine = myUnVote(p);
+  const buttons = [];
+  for (const vote of ["YES", "NO", "ABSTAIN"]) {
+    const btn = el("button", "btn", vote);
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(mine === vote));
+    btn.addEventListener("click", () => castVote(p, vote, buttons));
+    buttons.push(btn);
+    row.append(btn);
+  }
+  wrap.append(row);
+  if (canVeto()) {
+    const veto = el("button", "btn veto", "VETO");
+    veto.type = "button";
+    veto.addEventListener("click", () => {
+      if (confirm(`Veto ${unTitle(p)}? It ends the vote now, and it costs you popularity.`)) castVote(p, "VETO", buttons);
+    });
+    buttons.push(veto);
+    wrap.append(veto);
+  }
+  return wrap;
+}
+
+/** The public voting record, and who still hasn't voted. */
+function voters(p) {
+  const wrap = el("div", "un-voters");
+  for (const v of p.votes) wrap.append(el("span", `chip ${v.vote.toLowerCase()}`, `${nationOf(v.playerId)} ${v.vote}`));
+  if (p.status === "OPEN") {
+    const voted = new Set(p.votes.map((v) => v.playerId));
+    const missing = world.roster.filter((r) => !r.admin && !r.eliminated && !voted.has(r.id));
+    if (missing.length) wrap.append(el("span", "dim small", `Waiting: ${missing.map((r) => formatNation(r.nation)).join(", ")}`));
+  }
+  return wrap;
+}
+
+async function castVote(p, vote, buttons) {
+  await busy(buttons, async () => {
+    try {
+      const updated = await api("POST", `/un/proposals/${p.id}/votes`, { vote });
+      un.overview.proposals = un.overview.proposals.map((x) => (x.id === updated.id ? updated : x));
+      un.signature = "";
+      renderUn();
+      if (vote === "VETO") toast(`You vetoed ${unTitle(updated)}.`);
+      else if (updated.status !== "OPEN") toast(`Vote closed: ${unTitle(updated)} ${updated.status}.`);
+      else toast(`You voted ${vote} on ${unTitle(updated)}.`);
+      gamePoller.now();
+    } catch (e) { toastError(e); }
+  });
+}
+
+function forceCard(p) {
+  const card = el("article", "un-card");
+  const head = el("div", "un-head");
+  head.append(el("span", "hd un-title", unTitle(p)),
+    el("span", "tag accent", fmtClock(ticksMs(p.effectiveUntilTick - unTick()))));
+  card.append(head);
+  const desc = unType(p.type)?.description;
+  if (desc) card.append(el("p", "un-desc", desc));
+  if (iStand()) {
+    const btn = el("button", "btn", "PROPOSE REPEAL");
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      if (confirm(`Put a repeal of ${unTitle(p)} to the vote for ${fmtCash(un.overview.filingFee)}?`)) {
+        fileProposal({ type: "REPEAL", repealProposalId: p.id }, [btn]);
+      }
+    });
+    card.append(btn);
+  }
+  return card;
+}
+
+function recordCard(p) {
+  const card = el("article", "un-card");
+  const head = el("div", "un-head");
+  const kind = p.status === "PASSED" ? "good" : p.status === "VETOED" ? "bad" : "";
+  head.append(el("span", "hd un-title", unTitle(p)), el("span", `tag ${kind}`, p.status));
+  card.append(head);
+  const by = p.vetoedByPlayerId ? `Vetoed by ${nationOf(p.vetoedByPlayerId)}`
+    : `${p.yesVotes} for, ${p.noVotes} against, ${p.abstentions} abstained`;
+  card.append(el("p", "un-by dim", `${by} · proposed by ${nationOf(p.proposerPlayerId)}`));
+  return card;
+}
+
+// ---------- Proposal form ----------
+
+/** Why you can't file a proposal right now, or null. */
+function proposeBlock() {
+  const ov = un.overview;
+  if (!iStand()) return "Fallen nations have no seat at the UN.";
+  if (game.info?.status !== "RUNNING") return "The UN only sits while the game is running.";
+  if (ov.proposals.some((p) => p.status === "OPEN" && p.proposerPlayerId === state.playerId)) {
+    return "Your proposal is on the floor. One at a time.";
+  }
+  if (ov.nextProposalTick != null && ov.nextProposalTick > unTick()) {
+    return `You may propose again in ${fmtClock(ticksMs(ov.nextProposalTick - unTick()))}.`;
+  }
+  if (ov.proposals.filter((p) => p.status === "OPEN").length >= 3) return "The floor is full. Wait for a vote to close.";
+  return null;
+}
+
+function renderUnForm() {
+  const blocked = proposeBlock();
+  const targets = world.roster.filter((p) => p.id !== state.playerId && !p.admin && !p.eliminated)
+    .sort((a, b) => formatNation(a.nation).localeCompare(formatNation(b.nation)));
+  const sig = JSON.stringify([blocked, un.types.length, un.form, un.formOpen, targets.map((p) => p.id)]);
+  if (sig === un.formSig) { updateFileButton(); return; }
+  un.formSig = sig;
+
+  if (blocked) {
+    $("unPropose").replaceChildren(el("p", "dim", blocked));
+    return;
+  }
+  const details = el("details", "more-actions");
+  details.open = un.formOpen;
+  details.addEventListener("toggle", () => { un.formOpen = details.open; });
+  details.append(el("summary", "hd", `CHOOSE A RESOLUTION · ${fmtCash(un.overview.filingFee)} TO FILE`));
+
+  const types = el("div", "targets");
+  for (const t of un.types.filter((x) => !x.targetsResolution)) {
+    const row = el("label", "target un-type");
+    const radio = el("input");
+    radio.type = "radio";
+    radio.name = "unType";
+    radio.value = t.type;
+    radio.checked = un.form.type === t.type;
+    radio.addEventListener("change", () => {
+      un.form = { type: t.type, targetId: t.targeted ? un.form.targetId : null };
+      renderUnForm();
+    });
+    const who = el("span", "who");
+    const span = t.durationTicks ? ` · ${fmtClock(ticksMs(t.durationTicks))}` : "";
+    who.append(el("span", "hd", `${t.label.toUpperCase()}${span}`), el("span", "desc", t.description));
+    row.append(radio, who);
+    types.append(row);
+  }
+  details.append(types);
+
+  const chosen = unType(un.form.type);
+  if (chosen?.targeted) {
+    details.append(el("p", "un-step hd", "WHICH NATION?"));
+    const list = el("div", "targets");
+    for (const p of targets) {
+      const row = el("label", "target");
+      const radio = el("input");
+      radio.type = "radio";
+      radio.name = "unTarget";
+      radio.value = p.id;
+      radio.checked = un.form.targetId === p.id;
+      radio.addEventListener("change", () => { un.form.targetId = p.id; updateFileButton(); });
+      const flag = el("span", "flag");
+      flag.dataset.nation = p.nation;
+      flag.setAttribute("aria-hidden", "true");
+      const who = el("span", "who");
+      who.append(el("span", "hd", formatNation(p.nation)), el("span", "user", p.username));
+      row.append(radio, flag, who);
+      for (const r of unOn(p.id)) if (UN_TAGS[r.type]) row.append(el("span", "tag warn", UN_TAGS[r.type]));
+      list.append(row);
+    }
+    details.append(list);
+  }
+  const file = el("button", "btn pri", "FILE PROPOSAL");
+  file.type = "button";
+  file.id = "unFile";
+  file.addEventListener("click", () => {
+    const body = { type: un.form.type };
+    if (unType(un.form.type)?.targeted) body.targetPlayerId = un.form.targetId;
+    fileProposal(body, [file]);
+  });
+  details.append(file);
+  $("unPropose").replaceChildren(details);
+  updateFileButton();
+}
+
+function updateFileButton() {
+  const file = $("unFile");
+  if (!file) return;
+  const chosen = unType(un.form.type);
+  const poor = (game.me?.player.cash ?? 0) < (un.overview?.filingFee ?? 0);
+  file.disabled = !chosen || (chosen.targeted && !un.form.targetId) || poor;
+  file.textContent = poor ? "NOT ENOUGH CASH"
+    : !chosen ? "CHOOSE A RESOLUTION"
+    : chosen.targeted && !un.form.targetId ? "CHOOSE A NATION"
+    : `FILE PROPOSAL · ${fmtCash(un.overview.filingFee)}`;
+}
+
+async function fileProposal(body, buttons) {
+  await busy(buttons, async () => {
+    try {
+      const proposal = await api("POST", `/games/${state.gameId}/un/proposals`, body);
+      un.overview.proposals = [proposal, ...un.overview.proposals];
+      un.form = { type: null, targetId: null };
+      un.formOpen = false;
+      un.signature = ""; un.formSig = "";
+      renderUn();
+      toast(`${unTitle(proposal)} is on the floor. Voting closes in ${fmtClock(ticksMs(proposal.closesTick - unTick()))}.`);
+      window.scrollTo(0, 0);
+      gamePoller.now();
+    } catch (e) { toastError(e); }
+  });
+}
+
+// ---------------------------------------------------------------------
 // World
 // ---------------------------------------------------------------------
 
@@ -1890,6 +2261,7 @@ function nationHead(p) {
   const rel = relationWith(p.id);
   if (rel) head.append(el("span", `tag ${rel === "WAR" ? "bad" : "good"}`, rel));
   if (p.popularity < VULNERABLE_BELOW) head.append(el("span", "tag bad", "WEAK"));
+  for (const r of unOn(p.id)) if (UN_TAGS[r.type]) head.append(el("span", "tag warn", UN_TAGS[r.type]));
   const bar = el("span", "minibar");
   const fill = el("span", popLevel(p.popularity));
   fill.style.width = `${p.popularity}%`;
@@ -2088,7 +2460,7 @@ function renderWorld() {
   // Rebuild only when something visible changed; cash-dependent button states update in place.
   const signature = JSON.stringify([
     nations.map((p) => [p.id, p.popularity, p.eliminated, relationWith(p.id), p.palaceValue, p.avatarUrl]),
-    world.openId, state.actions.length,
+    world.openId, state.actions.length, unInForce().map((r) => r.id),
     world.openId && latestIntel(world.openId)?.id,
   ]);
   if (signature !== world.signature) {

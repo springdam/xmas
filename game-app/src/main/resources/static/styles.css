@@ -463,7 +463,7 @@ strong { font-weight: normal; color: var(--accent); }
 /* Bottom tab bar */
 .tabbar {
   position: sticky; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
   padding: 6px 6px calc(10px + env(safe-area-inset-bottom));
   background: var(--win); border-top: 2px solid var(--hi);
 }
@@ -743,3 +743,26 @@ body.tabbed #toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }   /* c
 .toast.error .hd { display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
 @keyframes guru { 50% { border-color: #000; } }
 @media (prefers-reduced-motion: reduce) { .toast.error { animation: none; } }
+
+/* ---------- UN ---------- */
+.un-list { padding: 0 10px; }
+.un-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 2px dotted var(--dim); }
+.un-card:last-child { border-bottom: 0; }
+.un-head { display: flex; align-items: flex-start; gap: 8px; }
+.un-title { flex-grow: 1; font-size: 12px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.un-card p { margin: 0; }
+.un-by { font-size: 18px; line-height: 1; }
+.un-desc { font-size: 20px; line-height: 1.05; }
+.un-tally { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 20px; }
+.un-tally .yes { color: var(--good); }
+.un-tally .no { color: var(--bad); }
+.un-votes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.un-votes .btn { padding: 0; }
+.un-votes .btn[aria-pressed="true"] { background: var(--accent); color: var(--accentInk); border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
+.btn.veto { background: var(--bad); color: #000; }
+.un-voters { display: flex; flex-wrap: wrap; gap: 4px; }
+.un-voters .chip.yes { color: var(--good); }
+.un-voters .chip.no, .un-voters .chip.veto { color: var(--bad); }
+.un-type .who .desc { font-size: 18px; line-height: 1; color: var(--dim); white-space: normal; }
+.un-step { margin: 6px 0 0; font-size: 11px; color: var(--dim); }
+
