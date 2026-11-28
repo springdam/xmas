@@ -409,7 +409,7 @@ strong { font-weight: normal; color: var(--accent); }
 .face-guide {
   position: absolute; pointer-events: none;
   left: calc(2px + 21.9%); top: calc(2px + 9.1%); width: 55.2%; height: 76.8%;
-  border: 2px dashed var(--accent); border-radius: 50%; opacity: 0.55;
+  border: 2px dashed #ff4fb8; border-radius: 50%;   /* hot pink: stands out on skin and every theme */
 }
 .overlay-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .overlay-grid .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 4px 2px; font-size: 10px; }
