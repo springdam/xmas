@@ -8,15 +8,12 @@ import com.xmas.game.combat.service.CombatCalculator;
 import com.xmas.game.common.error.NotFoundException;
 import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.config.PopularityProperties;
-import com.xmas.game.engine.config.SpecialForcesProperties;
 import com.xmas.game.engine.domain.Popularity;
 import com.xmas.game.engine.economy.BuildingDamageService;
 import com.xmas.game.engine.entity.GameEntity;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.entity.PlayerMilitaryEntity;
-import com.xmas.game.engine.protection.LeaderKillService;
-import com.xmas.game.engine.protection.ProtectionService;
 import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
 import com.xmas.game.engine.repository.PlayerMilitaryRepository;
@@ -43,10 +40,7 @@ public class JpaCombatResolver implements CombatResolver {
     private final GameRepository gameRepository;
     private final CombatCalculator combatCalculator;
     private final ResearchModifierService researchModifierService;
-    private final ProtectionService protectionService;
-    private final LeaderKillService leaderKillService;
     private final PopularityProperties popularityProperties;
-    private final SpecialForcesProperties specialForcesProperties;
     private final NewsService newsService;
     private final PlayerEconomyRepository economyRepository;
     private final BuildingDamageService buildingDamageService;
@@ -108,44 +102,6 @@ public class JpaCombatResolver implements CombatResolver {
                 gameTime(attacker));
         log.info("Attack {} -> {} resolved (attackerVictory={})",
                 attackerPlayerId, defenderPlayerId, outcome.isAttackerVictory());
-    }
-
-    @Override
-    @Transactional
-    public void resolveDecapitationStrike(UUID attackerPlayerId, UUID targetPlayerId) {
-        PlayerEntity attacker = player(attackerPlayerId);
-        PlayerEntity target = player(targetPlayerId);
-        PlayerMilitaryEntity attackerMil = military(attackerPlayerId);
-        PlayerMilitaryEntity targetMil = military(targetPlayerId);
-
-        int negated = targetMil.getAirDefenseBatteries() * specialForcesProperties.getAirDefenseNegationPerBattery();
-        int effectiveBombers = Math.max(0, attackerMil.getStealthBombers() - negated);
-        // Ground forces help with diminishing returns: a huge army alone can't brute-force the strike.
-        double strikePower = (Math.sqrt(attackerMil.getInfantry() + attackerMil.getTanks())
-                * specialForcesProperties.getGroundDecapWeight()
-                + effectiveBombers * specialForcesProperties.getBomberDecapWeight())
-                * researchModifierService.airSuperiorityMultiplier(attackerPlayerId);
-
-        boolean vulnerable = target.getPopularity() < researchModifierService.vulnerabilityThreshold(
-                targetPlayerId, popularityProperties.getVulnerabilityThreshold());
-        boolean reaches = vulnerable
-                && combatCalculator.resolveDecapitation(strikePower, protectionService.defenseScore(targetPlayerId));
-
-        int bombersLost = Math.min(attackerMil.getStealthBombers(),
-                (int) Math.round(protectionService.bodyguards(targetPlayerId)
-                        * specialForcesProperties.getBomberLossPerBodyguard()));
-        attackerMil.setStealthBombers(attackerMil.getStealthBombers() - bombersLost);
-        militaryRepository.save(attackerMil);
-
-        if (!reaches) {
-            newsService.record(attacker.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC,
-                    attackerPlayerId, targetPlayerId,
-                    "%s's decapitation strike on %s was thwarted (%d bombers lost).".formatted(
-                            attacker.getNation(), target.getNation(), bombersLost),
-                    gameTime(attacker));
-            return;
-        }
-        leaderKillService.attemptKill(attacker, target, NewsType.ATTACK, "decapitation strike");
     }
 
     private void applyLosses(PlayerMilitaryEntity mil, CombatOutcome outcome, boolean attackerSide) {

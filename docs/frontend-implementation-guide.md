@@ -205,7 +205,7 @@ function renderDashboard(me) {
 }
 ```
 
-Popularity is the key stat to surface prominently (it drives income and vulnerability). A colored bar (green ≥ 50, amber 35–49, red < 35) reads well on a phone. Below 35% a leader can be assassinated or killed in a decapitation strike; at 0% the government falls.
+Popularity is the key stat to surface prominently (it drives income and vulnerability). A colored bar (green ≥ 50, amber 35–49, red < 35) reads well on a phone. Below 35% a leader can be assassinated; at 0% the government falls.
 
 ---
 
@@ -229,7 +229,7 @@ Notes that make the UI feel right:
 - **Quantity** — most build/recruit actions accept `quantity` (default 1). `SEND_MONEY` uses `quantity` as the **dollar amount**.
 - **Timed vs immediate** — if `completedImmediately` is false, the effect appears later (watch the news feed / your next poll). Optionally show a local "pending" chip until then.
 - **Disable/annotate** actions the player can't do yet: `requiredResearch` set and not in `me.research` → show "needs {research}". `maxTotal` reached → disable. Insufficient `cash` → dim. (The server enforces all of this too and returns a `message`; the client hints are just UX.)
-- **Don't hide leader-kill actions** on popularity — assassinate/decapitation are always accepted and simply fail if the target is too popular. Let players try.
+- **Don't hide assassination** on popularity — assassination is always accepted and simply fails if the target is too popular. Let players try.
 
 ---
 
@@ -271,8 +271,8 @@ Any standing nation can put a resolution to a public vote. Poll `GET /games/{gam
 |---|---|---|---|
 | `CONDEMNATION` | a nation | −15 popularity | instant |
 | `ECONOMIC_SANCTIONS` | a nation | income ×0.7 | 30 min |
-| `GLOBAL_CEASEFIRE` | everyone | no `ATTACK`, `SPECIAL_WEAPON_ATTACK` or `DECAPITATION_STRIKE` | 10 min |
-| `ARMS_EMBARGO` | a nation | no ARMY-category builds (decapitation strikes still allowed) | 20 min |
+| `GLOBAL_CEASEFIRE` | everyone | no `ATTACK` or `SPECIAL_WEAPON_ATTACK` | 10 min |
+| `ARMS_EMBARGO` | a nation | no ARMY-category builds | 20 min |
 | `NUCLEAR_NON_PROLIFERATION` | a nation | no `BUILD_NUKE`, `RESEARCH_NUCLEAR_PROGRAM`, `RESEARCH_MIRV` | 30 min |
 | `AID_PACKAGE` | a nation | every other standing nation pays it 2% of its cash | instant |
 | `PEACEKEEPING_MISSION` | a nation | no strikes on it, and it may strike no one | 10 min |
@@ -305,7 +305,7 @@ When a resolution forbids an action, `POST /actions` returns 400 with a message 
 - **401** on any call → token missing/expired → clear state and return to the auth screen.
 - **400** → the body's `message` is human-readable ("Insufficient funds…", "…requires researching…", "The admin does not control a nation…"). Show it as a toast; don't crash. Bean-validation failures (e.g. username < 3 chars, password < 4) come back in Spring's default shape *without* `message` — fall back to a generic text.
 - **Admin has no nation** — if `player.nation` is null and `player.admin` is true, render an *admin console* (game status + Start/Pause/Resume) instead of a nation dashboard; the admin can't take nation actions.
-- **Eliminated** — `player.eliminated === true` → show a defeated state; the server rejects further actions. A nation falls when its popularity hits 0% (on the next tick), or when its leader is killed by an assassination or decapitation strike (possible only below 35% popularity).
+- **Eliminated** — `player.eliminated === true` → show a defeated state; the server rejects further actions. A nation falls when its popularity hits 0% (on the next tick), or when its leader is killed by an assassination (possible only below 35% popularity).
 - **Election freeze** — while `frozenUntilTick > currentTick`, only military actions succeed; others return 400. You can pre-dim non-military actions when frozen.
 - **403** on the news feed → you requested a feed that isn't yours; always poll with your own `playerId`.
 

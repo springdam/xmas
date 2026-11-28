@@ -27,9 +27,6 @@ public class CombatProperties {
     /** Scales how many units are destroyed relative to the power balance. */
     private double casualtyScale = 0.6;
 
-    /** Smoothing constant for a decapitation strike's success against leadership protection. */
-    private double decapitationResistance = 5.0;
-
     public double attack(UnitType type) {
         return switch (type) {
             case INFANTRY -> infantryAttack;

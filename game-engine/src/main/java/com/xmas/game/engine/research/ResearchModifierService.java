@@ -33,7 +33,7 @@ public class ResearchModifierService {
         return value(properties.getEspionageMultiplier(), level(playerId, ActionType.RESEARCH_CRYPTOGRAPHY), 1.0);
     }
 
-    /** Popularity below which this leader can be assassinated or decapitated. */
+    /** Popularity below which this leader can be assassinated. */
     @Transactional(readOnly = true)
     public int vulnerabilityThreshold(UUID playerId, int baseThreshold) {
         return baseThreshold - value(properties.getContinuityThresholdReduction(),
