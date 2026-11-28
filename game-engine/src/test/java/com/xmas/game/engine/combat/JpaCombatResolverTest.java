@@ -76,8 +76,6 @@ class JpaCombatResolverTest {
         when(modifiers.combatDefenseMultiplier(any())).thenReturn(1.0);
         when(modifiers.popularityDamageMultiplier(any())).thenReturn(1.0);
         when(modifiers.airSuperiorityMultiplier(any())).thenReturn(1.0);
-        when(modifiers.vulnerabilityThreshold(any(), org.mockito.ArgumentMatchers.anyInt()))
-                .thenAnswer(call -> call.getArgument(1));   // no Continuity of Government
 
         return new JpaCombatResolver(playerRepository, militaryRepository, gameRepository,
                 new CombatCalculator(new CombatProperties(), random), modifiers, protectionService,

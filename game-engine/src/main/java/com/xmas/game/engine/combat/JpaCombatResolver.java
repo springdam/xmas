@@ -126,8 +126,7 @@ public class JpaCombatResolver implements CombatResolver {
                 + effectiveBombers * specialForcesProperties.getBomberDecapWeight())
                 * researchModifierService.airSuperiorityMultiplier(attackerPlayerId);
 
-        boolean vulnerable = target.getPopularity() < researchModifierService.vulnerabilityThreshold(
-                targetPlayerId, popularityProperties.getVulnerabilityThreshold());
+        boolean vulnerable = target.getPopularity() < popularityProperties.getVulnerabilityThreshold();
         boolean reaches = vulnerable
                 && combatCalculator.resolveDecapitation(strikePower, protectionService.defenseScore(targetPlayerId));
 

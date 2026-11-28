@@ -325,13 +325,6 @@ game:
         targeted: false
         public-visibility: false
         description: "Unlock the ability to recruit special ops."
-      research-continuity-of-government:
-        cost-cash: 120000
-        max-level: 3
-        duration-millis: 480000
-        targeted: false
-        public-visibility: false
-        description: "Harder to kill your leader: lowers the popularity below which assassins and decapitation strikes can reach you (35% to 30%, 27%, 25% by level)."
       research-satellite-network:
         cost-cash: 150000
         duration-millis: 600000

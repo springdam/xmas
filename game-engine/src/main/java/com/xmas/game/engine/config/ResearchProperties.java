@@ -23,9 +23,6 @@ public class ResearchProperties {
     /** RESEARCH_CRYPTOGRAPHY: espionage strength multiplier. */
     private List<Double> espionageMultiplier = List.of(1.3, 1.6, 2.0);
 
-    /** RESEARCH_CONTINUITY_OF_GOVERNMENT: points taken off your own vulnerability threshold. */
-    private List<Integer> continuityThresholdReduction = List.of(5, 8, 10);
-
     /** RESEARCH_INDUSTRIAL_AUTOMATION: factory + robot-factory income multiplier. */
     private List<Double> industrialAutomationMultiplier = List.of(1.2, 1.4, 1.7);
     /** RESEARCH_CENTRAL_BANKING: bank income multiplier. */

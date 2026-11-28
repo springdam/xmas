@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 023-drop-continuity-of-government
+      author: xmas
+      comment: RESEARCH_CONTINUITY_OF_GOVERNMENT was removed from the game.
+      changes:
+        - delete:
+            tableName: player_research
+            where: research_type = 'RESEARCH_CONTINUITY_OF_GOVERNMENT'
+        - delete:
+            tableName: pending_action
+            where: action_type = 'RESEARCH_CONTINUITY_OF_GOVERNMENT'

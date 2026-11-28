@@ -219,8 +219,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         int specialOps = attackerMil.getSpecialOps();
         double opsBonus = specialOps * specialForcesProperties.getSpecialOpsAssassinationWeight();
 
-        boolean vulnerable = target.getPopularity() < researchModifierService.vulnerabilityThreshold(
-                targetId, popularityProperties.getVulnerabilityThreshold());
+        boolean vulnerable = target.getPopularity() < popularityProperties.getVulnerabilityThreshold();
         Attempt attempt = attempt(actorId, targetId, protectionService.defenseScore(targetId), opsBonus);
         boolean success = vulnerable && attempt.isSuccess();
 

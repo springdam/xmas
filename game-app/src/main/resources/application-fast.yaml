@@ -71,8 +71,6 @@ game:
         duration-millis: 0
       research-special-forces-training:
         duration-millis: 0
-      research-continuity-of-government:
-        duration-millis: 0
       research-satellite-network:
         duration-millis: 0
       research-industrial-automation:

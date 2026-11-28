@@ -43,3 +43,5 @@ databaseChangeLog:
       file: db/changelog/changes/021-un.yaml
   - include:
       file: db/changelog/changes/022-un-repeal.yaml
+  - include:
+      file: db/changelog/changes/023-drop-continuity-research.yaml
