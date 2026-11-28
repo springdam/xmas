@@ -156,7 +156,7 @@ const PORTRAIT_OVERLAYS = (() => {
  * Sprites are drawn this much bigger than their rows, grown around the middle of the face oval
  * (the sprite x/y above are for scale 1). The helmet frames the whole picture and keeps its size.
  */
-const PORTRAIT_OVERLAY_SCALE = 1.2;
+const PORTRAIT_OVERLAY_SCALE = 1.44;
 const PORTRAIT_FACE_CENTRE = { x: 31.7, y: 30.4 };
 
 /** The sprite at 1 pixel per letter. */
