@@ -28,7 +28,8 @@ public class CombatCalculator {
     public CombatOutcome resolve(CombatForce attacker, CombatForce defender,
                                  double attackerPowerMultiplier, double defenderPowerMultiplier) {
         double attackPower = sidePower(attacker, defender, true) * attackerPowerMultiplier;
-        double defensePower = sidePower(defender, attacker, false) * defenderPowerMultiplier;
+        double defensePower = (sidePower(defender, attacker, false)
+                + defender.getMissileBatteries() * properties.getMissileBatteryDefense()) * defenderPowerMultiplier;
         double total = attackPower + defensePower;
         if (total <= 0) {
             return CombatOutcome.builder()

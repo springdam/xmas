@@ -19,6 +19,8 @@ public class CombatProperties {
     private double tankDefense = 3.0;
     private double stealthBomberDefense = 2.0;
     private double specialOpsDefense = 2.5;
+    /** Defensive power of each missile battery (no counters, no upkeep, never destroyed). */
+    private double missileBatteryDefense = 10.0;
 
     /** Multiplier a unit deals against the type it counters, and against the type that counters it. */
     private double counterBonus = 1.5;

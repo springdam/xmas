@@ -48,6 +48,35 @@ class CombatCalculatorTest {
     }
 
     @Test
+    void missileBatteriesHoldTheLineForTheDefender() {
+        CombatForce tanks = CombatForce.builder().tanks(50).build();
+
+        // 50 tanks (300 power against infantry) overrun 50 infantry (42) on a neutral roll...
+        CombatForce infantry = CombatForce.builder().infantry(50).build();
+        assertThat(calculator(0.5, 0.5).resolve(tanks, infantry).isAttackerVictory()).isTrue();
+
+        // ...but 30 batteries add 300 defense and the same attack is repelled, with no batteries lost.
+        CombatForce dugIn = CombatForce.builder().infantry(50).missileBatteries(30).build();
+        CombatOutcome outcome = calculator(0.5, 0.5).resolve(tanks, dugIn);
+        assertThat(outcome.isAttackerVictory()).isFalse();
+        assertThat(outcome.defenderLost(UnitType.INFANTRY))
+                .isLessThan(calculator(0.5, 0.5).resolve(tanks, infantry).defenderLost(UnitType.INFANTRY));
+    }
+
+    @Test
+    void missileBatteriesNeverHelpAnAttack() {
+        CombatForce infantry = CombatForce.builder().infantry(50).build();
+        CombatForce withBatteries = CombatForce.builder().infantry(50).missileBatteries(100).build();
+        CombatForce tanks = CombatForce.builder().tanks(50).build();
+
+        CombatOutcome plain = calculator(0.5, 0.5).resolve(infantry, tanks);
+        CombatOutcome armed = calculator(0.5, 0.5).resolve(withBatteries, tanks);
+        assertThat(armed.isAttackerVictory()).isEqualTo(plain.isAttackerVictory());
+        assertThat(armed.attackerLost(UnitType.INFANTRY)).isEqualTo(plain.attackerLost(UnitType.INFANTRY));
+        assertThat(armed.defenderLost(UnitType.TANK)).isEqualTo(plain.defenderLost(UnitType.TANK));
+    }
+
+    @Test
     void lossesNeverExceedAvailableUnits() {
         CombatForce attacker = CombatForce.builder().infantry(1).build();
         CombatForce defender = CombatForce.builder().infantry(1000).tanks(1000).build();

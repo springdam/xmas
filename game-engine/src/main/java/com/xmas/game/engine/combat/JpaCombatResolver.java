@@ -138,6 +138,7 @@ public class JpaCombatResolver implements CombatResolver {
                 .tanks(mil.getTanks())
                 .stealthBombers(mil.getStealthBombers())
                 .specialOps(mil.getSpecialOps())
+                .missileBatteries(mil.getMissileBatteries())
                 .build();
     }
 
