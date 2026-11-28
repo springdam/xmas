@@ -403,12 +403,12 @@ strong { font-weight: normal; color: var(--accent); }
   align-self: center; width: 192px; height: 192px; image-rendering: pixelated;
   border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
 }
-/* Where the overlays expect the face: forehead at y 10, chin at y 52 of the 64px picture. Not saved. */
+/* Where the overlays expect the face: forehead at y 6, chin at y 55 of the 64px picture. Not saved. */
 .portrait-frame { position: relative; align-self: center; width: 196px; height: 196px; }
 .portrait-frame .portrait-canvas { display: block; }
 .face-guide {
   position: absolute; pointer-events: none;
-  left: calc(2px + 26.5%); top: calc(2px + 15.5%); width: 46%; height: 64%;
+  left: calc(2px + 21.9%); top: calc(2px + 9.1%); width: 55.2%; height: 76.8%;
   border: 2px dashed var(--accent); border-radius: 50%; opacity: 0.55;
 }
 .overlay-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }

@@ -152,33 +152,59 @@ const PORTRAIT_OVERLAYS = (() => {
   ];
 })();
 
+/**
+ * Sprites are drawn this much bigger than their rows, grown around the middle of the face oval
+ * (the sprite x/y above are for scale 1). The helmet frames the whole picture and keeps its size.
+ */
+const PORTRAIT_OVERLAY_SCALE = 1.2;
+const PORTRAIT_FACE_CENTRE = { x: 31.7, y: 30.4 };
+
+/** The sprite at 1 pixel per letter. */
+function portraitSprite(overlay) {
+  const canvas = document.createElement("canvas");
+  canvas.width = overlay.rows[0].length;
+  canvas.height = overlay.rows.length;
+  const ctx = canvas.getContext("2d");
+  overlay.rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const colour = overlay.palette[row[x]];
+      if (!colour) continue;
+      ctx.fillStyle = colour;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  });
+  return canvas;
+}
+
 /** Draws one overlay onto a 64x64 portrait context, moved by (dx, dy) pixels. */
 function drawPortraitOverlay(ctx, overlay, dx = 0, dy = 0) {
   if (overlay.draw) {
     overlay.draw(ctx, dx, dy);
     return;
   }
-  overlay.rows.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      const colour = overlay.palette[row[x]];
-      if (!colour) continue;
-      ctx.fillStyle = colour;
-      ctx.fillRect(overlay.x + dx + x, overlay.y + dy + y, 1, 1);
-    }
-  });
+  const sprite = portraitSprite(overlay);
+  const width = Math.round(sprite.width * PORTRAIT_OVERLAY_SCALE);
+  const height = Math.round(sprite.height * PORTRAIT_OVERLAY_SCALE);
+  const { x: cx, y: cy } = PORTRAIT_FACE_CENTRE;
+  // Grown hats and medals would poke out of the picture: start them just inside it.
+  const x = Math.max(0, Math.min(64 - width, Math.round(cx + (overlay.x - cx) * PORTRAIT_OVERLAY_SCALE)));
+  const y = Math.max(0, Math.min(64 - height, Math.round(cy + (overlay.y - cy) * PORTRAIT_OVERLAY_SCALE)));
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;   // nearest neighbour: stays blocky pixel art
+  ctx.drawImage(sprite, x + dx, y + dy, width, height);
+  ctx.restore();
 }
 
 /** A small icon canvas of an overlay, for its picker button. */
 function portraitOverlayIcon(overlay) {
+  if (!overlay.draw) {
+    const sprite = portraitSprite(overlay);
+    sprite.className = "overlay-icon";
+    return sprite;
+  }
   const canvas = document.createElement("canvas");
   canvas.className = "overlay-icon";
-  if (overlay.draw) {
-    canvas.width = canvas.height = 64;
-    overlay.draw(canvas.getContext("2d"), 0, 0);
-    return canvas;
-  }
-  canvas.width = overlay.rows[0].length;
-  canvas.height = overlay.rows.length;
-  drawPortraitOverlay(canvas.getContext("2d"), { ...overlay, x: 0, y: 0 });
+  canvas.width = canvas.height = 64;
+  overlay.draw(canvas.getContext("2d"), 0, 0);
   return canvas;
 }
