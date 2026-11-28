@@ -142,7 +142,7 @@ game:
         description: "Tear down a bank to free its land for something else. No refund."
       recruit-infantry:
         cost-cash: 2000
-        duration-millis: 0
+        duration-millis: 10000
         targeted: false
         public-visibility: false
         description: "Recruit an infantry unit."
@@ -153,7 +153,7 @@ game:
         public-visibility: false
         description: "Recruit a tank unit."
       build-missile-battery:
-        cost-cash: 45000
+        cost-cash: 35000
         duration-millis: 60000
         targeted: false
         public-visibility: false
