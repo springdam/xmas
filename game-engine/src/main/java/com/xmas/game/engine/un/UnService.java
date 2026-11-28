@@ -51,9 +51,10 @@ public class UnService {
 
     /** Every way of striking another nation: what ceasefires and peacekeepers stop. */
     private static final Set<ActionType> STRIKES = Set.of(
-            ActionType.ATTACK, ActionType.SPECIAL_WEAPON_ATTACK);
+            ActionType.ATTACK, ActionType.SPECIAL_WEAPON_ATTACK, ActionType.THERMONUCLEAR_STRIKE);
     private static final Set<ActionType> NUCLEAR = Set.of(
-            ActionType.BUILD_NUKE, ActionType.RESEARCH_NUCLEAR_PROGRAM, ActionType.RESEARCH_MIRV);
+            ActionType.BUILD_NUKE, ActionType.BUILD_FUSION_NUKE, ActionType.RESEARCH_NUCLEAR_PROGRAM,
+            ActionType.RESEARCH_THERMONUCLEAR_PROGRAM, ActionType.RESEARCH_MIRV);
     /** Covert operations against other nations; gathering intelligence stays allowed. */
     private static final Set<ActionType> COVERT_OPS = Set.of(
             ActionType.PERFORM_CYBER_ATTACK, ActionType.PERFORM_SABOTAGE, ActionType.PERFORM_HEIST,
@@ -458,7 +459,8 @@ public class UnService {
                     .formatted(percent(1 - properties.getSanctionsIncomeFactor()));
             case GLOBAL_CEASEFIRE -> "No nation may launch an attack or nuclear strike.";
             case ARMS_EMBARGO -> "A nation may not recruit troops or build army weapons.";
-            case NUCLEAR_NON_PROLIFERATION -> "A nation may not build nukes or research its nuclear program or MIRVs."
+            case NUCLEAR_NON_PROLIFERATION -> "A nation may not build fission or fusion warheads, nor research the"
+                    + " fission, thermonuclear or MIRV programs."
                     + " Warheads it already has stay.";
             case AID_PACKAGE -> "Every other nation sends %d%% of its cash to a nation in need, at once."
                     .formatted(percent(properties.getAidShare()));

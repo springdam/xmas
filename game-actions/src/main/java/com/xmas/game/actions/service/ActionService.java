@@ -86,7 +86,8 @@ public class ActionService {
     private boolean isMilitary(ActionType type, ActionDefinition definition) {
         return definition.getCategory() == ActionCategory.ARMY
                 || type == ActionType.ATTACK
-                || type == ActionType.SPECIAL_WEAPON_ATTACK;
+                || type == ActionType.SPECIAL_WEAPON_ATTACK
+                || type == ActionType.THERMONUCLEAR_STRIKE;
     }
 
     private void validateTargeting(ActionDefinition definition, UUID actorPlayerId, UUID targetPlayerId) {

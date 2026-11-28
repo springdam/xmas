@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 026-player-fusion-nukes
+      author: xmas
+      changes:
+        - addColumn:
+            tableName: player_special_weapons
+            columns:
+              - column: { name: fusion_nukes, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }

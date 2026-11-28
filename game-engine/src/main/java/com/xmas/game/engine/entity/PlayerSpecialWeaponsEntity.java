@@ -22,8 +22,13 @@ public class PlayerSpecialWeaponsEntity {
     @Column(name = "player_id", nullable = false, updatable = false)
     private UUID playerId;
 
+    /** Fission warheads (atomic bombs). */
     @Column(name = "nukes", nullable = false)
     private int nukes;
+
+    /** Fusion warheads (hydrogen bombs). */
+    @Column(name = "fusion_nukes", nullable = false)
+    private int fusionNukes;
 
     @Column(name = "espionage_satellites", nullable = false)
     private int espionageSatellites;

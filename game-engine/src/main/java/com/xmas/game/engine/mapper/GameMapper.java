@@ -113,6 +113,7 @@ public final class GameMapper {
     public static SpecialWeaponsResponse toSpecialWeaponsResponse(PlayerSpecialWeaponsEntity special) {
         return new SpecialWeaponsResponse()
                 .nukes(special.getNukes())
+                .fusionNukes(special.getFusionNukes())
                 .espionageSatellites(special.getEspionageSatellites());
     }
 

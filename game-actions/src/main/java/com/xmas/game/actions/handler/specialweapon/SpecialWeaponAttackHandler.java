@@ -34,6 +34,6 @@ public class SpecialWeaponAttackHandler extends AbstractTargetedActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        specialWeaponResolver.launch(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.getQuantity());
+        specialWeaponResolver.launch(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.getQuantity(), false);
     }
 }

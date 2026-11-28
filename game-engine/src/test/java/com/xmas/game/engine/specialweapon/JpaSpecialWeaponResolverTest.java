@@ -73,7 +73,7 @@ class JpaSpecialWeaponResolverTest {
                 random, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService, newsService,
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class));
 
-        resolver.launch(attackerId, defenderId, 2);
+        resolver.launch(attackerId, defenderId, 2, false);
 
         // 2 warheads land: strength min(1, 2 * 0.35) = 0.7. Each building is lost with chance
         // 0.7 x fragility; rolling 0.5, farms (0.175) and factories (0.42) survive while
@@ -86,5 +86,82 @@ class JpaSpecialWeaponResolverTest {
         assertThat(arsenal.getNukes()).isEqualTo(1);
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.PUBLIC), eq(attackerId), eq(defenderId),
                 any(), any());
+    }
+
+    @Test
+    void aFusionWarheadDestroysFarMoreAndHitsPopularityAndThePalaceHarder() {
+        UUID attackerId = UUID.randomUUID();
+        UUID defenderId = UUID.randomUUID();
+        UUID bystanderId = UUID.randomUUID();
+        UUID gameId = UUID.randomUUID();
+
+        PlayerRepository playerRepository = mock(PlayerRepository.class);
+        PlayerSpecialWeaponsRepository specialRepo = mock(PlayerSpecialWeaponsRepository.class);
+        PlayerMilitaryRepository militaryRepo = mock(PlayerMilitaryRepository.class);
+        PlayerEconomyRepository economyRepo = mock(PlayerEconomyRepository.class);
+        GameRepository gameRepo = mock(GameRepository.class);
+        NewsService newsService = mock(NewsService.class);
+        PalaceService palaceService = mock(PalaceService.class);
+        com.xmas.game.engine.research.ResearchModifierService researchModifierService =
+                mock(com.xmas.game.engine.research.ResearchModifierService.class);
+        when(researchModifierService.warheadMultiplier(any())).thenReturn(1);
+        when(researchModifierService.popularityDamageMultiplier(any())).thenReturn(1.0);
+
+        PlayerEntity attacker = PlayerEntity.builder().id(attackerId).gameId(gameId).nation(Nation.USA).popularity(50).build();
+        PlayerEntity defender = PlayerEntity.builder().id(defenderId).gameId(gameId).nation(Nation.RUSSIA).popularity(50).build();
+        PlayerEntity bystander = PlayerEntity.builder().id(bystanderId).gameId(gameId).nation(Nation.INDIA).popularity(50).build();
+        PlayerSpecialWeaponsEntity arsenal = PlayerSpecialWeaponsEntity.builder()
+                .playerId(attackerId).nukes(3).fusionNukes(2).build();
+        PlayerMilitaryEntity defenderMil = PlayerMilitaryEntity.builder()
+                .playerId(defenderId).infantry(100).tanks(40).build();
+        PlayerEconomyEntity defenderEco = PlayerEconomyEntity.builder()
+                .playerId(defenderId).farms(10).factories(10).robotFactories(10).banks(10).build();
+
+        when(playerRepository.findById(attackerId)).thenReturn(Optional.of(attacker));
+        when(playerRepository.findById(defenderId)).thenReturn(Optional.of(defender));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(attacker, defender, bystander));
+        when(specialRepo.findById(attackerId)).thenReturn(Optional.of(arsenal));
+        when(militaryRepo.findById(defenderId)).thenReturn(Optional.of(defenderMil));
+        when(economyRepo.findById(defenderId)).thenReturn(Optional.of(defenderEco));
+        when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
+
+        JpaSpecialWeaponResolver resolver = new JpaSpecialWeaponResolver(
+                playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
+                () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService, newsService,
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService);
+
+        resolver.launch(attackerId, defenderId, 1, true);
+
+        // One fusion warhead: 85% of the ground forces go (one fission warhead takes 35%).
+        assertThat(defenderMil.getInfantry()).isEqualTo(15);
+        assertThat(defenderMil.getTanks()).isEqualTo(6);
+        assertThat(arsenal.getFusionNukes()).isEqualTo(1);
+        assertThat(arsenal.getNukes()).isEqualTo(3);
+        // Victim -25 and attacker -15, plus -5 for everyone.
+        assertThat(defender.getPopularity()).isEqualTo(20);
+        assertThat(attacker.getPopularity()).isEqualTo(30);
+        assertThat(bystander.getPopularity()).isEqualTo(45);
+        verify(palaceService).onNuked(eq(defenderId), eq(2), any());
+        verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.PUBLIC), eq(attackerId), eq(defenderId),
+                eq("USA launched 1 thermonuclear warhead(s) (1 incoming) at RUSSIA: 0 intercepted, 1 struck home."),
+                any());
+    }
+
+    @Test
+    void fusionWarheadsComeFromTheirOwnStockpile() {
+        UUID attackerId = UUID.randomUUID();
+        PlayerRepository playerRepository = mock(PlayerRepository.class);
+        PlayerSpecialWeaponsRepository specialRepo = mock(PlayerSpecialWeaponsRepository.class);
+        when(playerRepository.findById(any())).thenReturn(Optional.of(PlayerEntity.builder().id(attackerId).build()));
+        when(specialRepo.findById(attackerId)).thenReturn(Optional.of(
+                PlayerSpecialWeaponsEntity.builder().playerId(attackerId).nukes(5).fusionNukes(0).build()));
+        JpaSpecialWeaponResolver resolver = new JpaSpecialWeaponResolver(
+                playerRepository, specialRepo, mock(PlayerMilitaryRepository.class), mock(PlayerEconomyRepository.class),
+                mock(GameRepository.class), () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(),
+                mock(com.xmas.game.engine.research.ResearchModifierService.class), mock(NewsService.class),
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolver.launch(attackerId, UUID.randomUUID(), 1, true))
+                .hasMessageContaining("Not enough fusion warheads");
     }
 }

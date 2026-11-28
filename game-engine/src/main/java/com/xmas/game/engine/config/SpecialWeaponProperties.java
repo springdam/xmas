@@ -15,6 +15,15 @@ public class SpecialWeaponProperties {
     /** Cap on the combined interception probability. */
     private double maxInterceptionProbability = 0.9;
 
-    /** Fraction of each of the target's asset pools destroyed per warhead that lands. */
+    /** Fraction of each of the target's asset pools destroyed per fission warhead that lands. */
     private double destructionPerWarhead = 0.35;
+
+    /**
+     * The same for a fusion warhead. Real yields are hundreds of times larger, but blast area grows
+     * only with yield^(2/3) and the target is a finite nation, so it lands at a few times fission.
+     */
+    private double fusionDestructionPerWarhead = 0.85;
+
+    /** Palace tiers a landed fusion warhead knocks off, as a multiple of a fission one. */
+    private int fusionPalaceDamageMultiplier = 2;
 }

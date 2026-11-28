@@ -616,7 +616,12 @@ pollers.push(gamePoller);
 const fmtCash = (n) => "$" + Math.round(n).toLocaleString("en-US");
 const popLevel = (p) => (p >= 50 ? "good" : p >= VULNERABLE_BELOW ? "warn" : "bad");
 /** "RESEARCH_ADVANCED_FARMING" → "ADVANCED FARMING" */
-const researchName = (type) => type.replace(/^RESEARCH_/, "").replaceAll("_", " ");
+const researchName = (type) => (type === "RESEARCH_NUCLEAR_PROGRAM" ? "FISSION PROGRAM"
+  : type.replace(/^RESEARCH_/, "").replaceAll("_", " "));
+/** Nuclear strikes and the stockpile field each one launches from. */
+const WARHEADS = { SPECIAL_WEAPON_ATTACK: "nukes", THERMONUCLEAR_STRIKE: "fusionNukes" };
+const isStrike = (type) => type in WARHEADS;
+const warheadsFor = (me, type) => me.specialWeapons?.[WARHEADS[type]] ?? 0;
 
 async function enterGame(info) {
   game.info = info;
@@ -735,7 +740,7 @@ const SECTIONS = [
   { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["fed", "Fed ind."]] },
   { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Air def."], ["missileBatteries", "Missiles"]] },
   { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Counter"]] },
-  { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Nukes"], ["espionageSatellites", "Satellites"]] },
+  { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
   { key: "protection", title: "PROTECTION", fields: [["doublegangers", "Doubles"], ["bunkers", "Bunkers"], ["bodyguards", "Guards"], ["ninjaBodyguards", "Ninjas"]] },
 ];
 
@@ -1054,7 +1059,10 @@ const LABELS = {
   PERFORM_SABOTAGE: "SABOTAGE",
   PERFORM_HEIST: "HEIST",
   GATHER_INTELLIGENCE: "GATHER INTEL",
-  SPECIAL_WEAPON_ATTACK: "NUCLEAR STRIKE",
+  SPECIAL_WEAPON_ATTACK: "FISSION STRIKE",
+  THERMONUCLEAR_STRIKE: "THERMONUCLEAR STRIKE",
+  BUILD_NUKE: "BUILD FISSION WARHEAD",
+  BUILD_FUSION_NUKE: "BUILD FUSION WARHEAD",
   ATTACK: "ATTACK",
 };
 
@@ -1065,7 +1073,7 @@ const OWNED = {
   RECRUIT_INFANTRY: ["military", "infantry"], RECRUIT_TANK: ["military", "tanks"],
   BUILD_MISSILE_BATTERY: ["military", "missileBatteries"], BUILD_AIR_DEFENSE_BATTERY: ["military", "airDefenseBatteries"],
   BUILD_STEALTH_BOMBER: ["military", "stealthBombers"], RECRUIT_SPECIAL_OPS: ["military", "specialOps"],
-  BUILD_ESPIONAGE_SATELLITE: ["specialWeapons", "espionageSatellites"], BUILD_NUKE: ["specialWeapons", "nukes"],
+  BUILD_ESPIONAGE_SATELLITE: ["specialWeapons", "espionageSatellites"], BUILD_NUKE: ["specialWeapons", "nukes"], BUILD_FUSION_NUKE: ["specialWeapons", "fusionNukes"],
   HIRE_SPIES: ["espionage", "spies"], HIRE_COUNTER_INTEL: ["espionage", "counterIntel"],
   HIRE_DOUBLEGANGER: ["protection", "doublegangers"], BUILD_SECRET_BUNKER: ["protection", "bunkers"],
   HIRE_BODYGUARDS: ["protection", "bodyguards"], HIRE_NINJA_BODYGUARDS: ["protection", "ninjaBodyguards"],
@@ -1088,6 +1096,7 @@ const FOOD_RULE = "Each farm feeds 3 factories or robot factories. Any beyond th
 const WARNINGS = {
   ASSASSINATE_LEADER: `Only succeeds if the target's popularity is below ${VULNERABLE_BELOW}%. You pay either way.`,
   SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all.",
+  THERMONUCLEAR_STRIKE: "An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all.",
   ATTACK: "Everyone sees it coming: the attack lands after a delay. One attack per nation at a time.",
   DECLARE_WAR: "Declaring war costs you popularity.",
   DECLARE_PEACE: "Only possible with a nation you are at war with. Making peace raises your popularity.",
@@ -1123,13 +1132,13 @@ const titleCase = (s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()
 const isDemolish = (def) => def.actionType.startsWith("DEMOLISH_");
 const uiGroup = (def) =>
   def.actionType === "ATTACK" ? "ARMY"
-    : def.actionType === "SPECIAL_WEAPON_ATTACK" ? "SPECIAL_WEAPONS"
+    : isStrike(def.actionType) ? "SPECIAL_WEAPONS"
       : isDemolish(def) ? "DEMOLITION" : def.category;
 /** The server lets military actions through an election freeze. */
 const isMilitary = (def) =>
-  def.category === "ARMY" || def.actionType === "ATTACK" || def.actionType === "SPECIAL_WEAPON_ATTACK";
+  def.category === "ARMY" || def.actionType === "ATTACK" || isStrike(def.actionType);
 const takesQuantity = (def) =>
-  def.actionType in OWNED || def.actionType === "SEND_MONEY" || def.actionType === "SPECIAL_WEAPON_ATTACK";
+  def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType);
 const ownedCount = (me, type) => (OWNED[type] ? me[OWNED[type][0]]?.[OWNED[type][1]] ?? 0 : null);
 
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
@@ -1175,7 +1184,7 @@ function blockReason(def, me, info) {
     return `Needs ${titleCase(researchName(def.requiredResearch))}`;
   }
   if (def.maxTotal != null && ownedCount(me, def.actionType) >= def.maxTotal) return `Maximum of ${def.maxTotal} reached`;
-  if (def.actionType === "SPECIAL_WEAPON_ATTACK" && !(me.specialWeapons?.nukes > 0)) return "No warheads built";
+  if (isStrike(def.actionType) && !(warheadsFor(me, def.actionType) > 0)) return "No warheads built";
   if (def.actionType === "DECLARE_PEACE" && !(me.relations || []).some((r) => r.status === "WAR")) return "Not at war";
   if (def.actionType === "SPACE_LAUNCH") {
     const parts = me.spaceProgram || [];
@@ -1408,13 +1417,13 @@ function openSheet(type, opener, targetId = null) {
   $("sheetDesc").textContent = def.description || "";
 
   const facts = [];
-  if (type !== "SEND_MONEY") facts.push([takesQuantity(def) && type !== "SPECIAL_WEAPON_ATTACK" ? "EACH" : "COST", costLabel(def)]);
+  if (type !== "SEND_MONEY") facts.push([takesQuantity(def) && !isStrike(type) ? "EACH" : "COST", costLabel(def)]);
   facts.push(["TIME", fmtDuration(def.durationMillis)]);
   if (type in OWNED) {
     const n = ownedCount(me, type);
     facts.push(["OWNED", def.maxTotal != null ? `${n}/${def.maxTotal}` : String(n)]);
   }
-  if (type === "SPECIAL_WEAPON_ATTACK") facts.push(["WARHEADS", String(me.specialWeapons?.nukes ?? 0)]);
+  if (isStrike(type)) facts.push(["WARHEADS", String(warheadsFor(me, type))]);
   if (type === "HOLD_PARADE" && me.player.nextParadeGain != null) facts.push(["GAIN", `+${me.player.nextParadeGain}%`]);
   if ((def.maxLevel || 1) > 1) facts.push(["LEVEL", `${def.level} → ${def.nextLevel} of ${def.maxLevel}`]);
   if (COVERT.has(type)) facts.push(["YOUR SPIES", String(spyCount(me))]);
@@ -1431,7 +1440,7 @@ function openSheet(type, opener, targetId = null) {
 
   // Quantity / amount
   $("qtyBlock").hidden = !takesQuantity(def);
-  $("qtyLabel").textContent = type === "SEND_MONEY" ? "AMOUNT ($)" : type === "SPECIAL_WEAPON_ATTACK" ? "WARHEADS TO LAUNCH" : "QUANTITY";
+  $("qtyLabel").textContent = type === "SEND_MONEY" ? "AMOUNT ($)" : isStrike(type) ? "WARHEADS TO LAUNCH" : "QUANTITY";
   const presets = type === "SEND_MONEY"
     ? [["$10K", 10000], ["$50K", 50000], ["$100K", 100000], ["$250K", 250000]]
     : [["1", 1], ["5", 5], ["10", 10], ["MAX", "max"]];
@@ -1468,7 +1477,7 @@ function maxQty() {
   const cash = me.player.cash;
   if (def.actionType === "SEND_MONEY") return Math.max(0, cash);
   let max = def.costCash > 0 ? Math.floor(cash / def.costCash) : 999;
-  if (def.actionType === "SPECIAL_WEAPON_ATTACK") max = Math.min(max, me.specialWeapons?.nukes ?? 0);
+  if (isStrike(def.actionType)) max = Math.min(max, warheadsFor(me, def.actionType));
   if (def.maxTotal != null) max = Math.min(max, def.maxTotal - ownedCount(me, def.actionType));
   if (usesLand(def)) max = Math.min(max, freeLand(me));
   if (isDemolish(def)) max = Math.min(max, ownedCount(me, def.actionType));
@@ -1822,8 +1831,9 @@ const UN_TAGS = {
   PEACEKEEPING_MISSION: "PEACEKEPT", ASSET_FREEZE: "FROZEN", ESPIONAGE_CONVENTION: "NO SPIES",
   SPACE_MORATORIUM: "GROUNDED",
 };
-const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK"]);
-const UN_NUCLEAR = new Set(["BUILD_NUKE", "RESEARCH_NUCLEAR_PROGRAM", "RESEARCH_MIRV"]);
+const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK", "THERMONUCLEAR_STRIKE"]);
+const UN_NUCLEAR = new Set(["BUILD_NUKE", "BUILD_FUSION_NUKE", "RESEARCH_NUCLEAR_PROGRAM",
+  "RESEARCH_THERMONUCLEAR_PROGRAM", "RESEARCH_MIRV"]);
 const UN_COVERT = new Set(["PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
   "ASSASSINATE_LEADER", "VANDALIZE_PALACE"]);
 const UN_RECORD_SHOWN = 10;

@@ -71,7 +71,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
   "economy":       { "farms":0,"factories":0,"robotFactories":0,"banks":0 },
   "military":      { "infantry":0,"tanks":0,"missileBatteries":0,"airDefenseBatteries":0,"stealthBombers":0,"specialOps":0 },
   "espionage":     { "spies":0,"counterIntel":0 },
-  "specialWeapons":{ "nukes":0,"espionageSatellites":0 },
+  "specialWeapons":{ "nukes":0,"fusionNukes":0,"espionageSatellites":0 },   // fission and fusion warheads
   "protection":    { "doublegangers":0,"bunkers":0,"bodyguards":0,"ninjaBodyguards":0 },
   "research": ["RESEARCH_ADVANCED_FARMING"],
   "relations": [ { "otherPlayerId":"uuid", "status":"WAR|PEACE" } ] }
@@ -272,9 +272,9 @@ Any standing nation can put a resolution to a public vote. Poll `GET /games/{gam
 |---|---|---|---|
 | `CONDEMNATION` | a nation | −15 popularity | instant |
 | `ECONOMIC_SANCTIONS` | a nation | income ×0.7 | 30 min |
-| `GLOBAL_CEASEFIRE` | everyone | no `ATTACK` or `SPECIAL_WEAPON_ATTACK` | 10 min |
+| `GLOBAL_CEASEFIRE` | everyone | no `ATTACK`, `SPECIAL_WEAPON_ATTACK` or `THERMONUCLEAR_STRIKE` | 10 min |
 | `ARMS_EMBARGO` | a nation | no ARMY-category builds | 20 min |
-| `NUCLEAR_NON_PROLIFERATION` | a nation | no `BUILD_NUKE`, `RESEARCH_NUCLEAR_PROGRAM`, `RESEARCH_MIRV` | 30 min |
+| `NUCLEAR_NON_PROLIFERATION` | a nation | no `BUILD_NUKE`, `BUILD_FUSION_NUKE`, `RESEARCH_NUCLEAR_PROGRAM`, `RESEARCH_THERMONUCLEAR_PROGRAM`, `RESEARCH_MIRV` | 30 min |
 | `AID_PACKAGE` | a nation | every other standing nation pays it 2% of its cash | instant |
 | `PEACEKEEPING_MISSION` | a nation | no strikes on it, and it may strike no one | 10 min |
 | `ASSET_FREEZE` | a nation | no `SEND_MONEY` to or from it; parades and praise for it are halved | 20 min |

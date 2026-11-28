@@ -585,6 +585,11 @@ components:
         nukes:
           type: integer
           format: int32
+          description: Fission warheads.
+        fusionNukes:
+          type: integer
+          format: int32
+          description: Fusion (thermonuclear) warheads.
         espionageSatellites:
           type: integer
           format: int32

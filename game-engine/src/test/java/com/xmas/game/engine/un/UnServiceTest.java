@@ -262,6 +262,8 @@ class UnServiceTest {
         assertThatThrownBy(() -> gateway.assertAllowed(usa.getId(), ActionType.ATTACK, iran.getId()))
                 .isInstanceOf(BadRequestException.class).hasMessage("Forbidden by the UN Global Ceasefire (7:30 left)");
         gateway.assertAllowed(usa.getId(), ActionType.BUILD_FARM, null);
+        assertThatThrownBy(() -> gateway.assertAllowed(usa.getId(), ActionType.THERMONUCLEAR_STRIKE, iran.getId()))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Global Ceasefire");
 
         game.setCurrentTick(220);
         gateway.assertAllowed(usa.getId(), ActionType.SPECIAL_WEAPON_ATTACK, iran.getId());
@@ -285,6 +287,8 @@ class UnServiceTest {
 
         assertThat(service.forbids(game, iran.getId(), ActionType.BUILD_NUKE, null)).isPresent();
         assertThat(service.forbids(game, iran.getId(), ActionType.RESEARCH_MIRV, null)).isPresent();
+        assertThat(service.forbids(game, iran.getId(), ActionType.BUILD_FUSION_NUKE, null)).isPresent();
+        assertThat(service.forbids(game, iran.getId(), ActionType.RESEARCH_THERMONUCLEAR_PROGRAM, null)).isPresent();
         assertThat(service.forbids(game, iran.getId(), ActionType.SPECIAL_WEAPON_ATTACK, usa.getId())).isEmpty();
         assertThat(service.forbids(game, india.getId(), ActionType.PERFORM_HEIST, usa.getId())).isPresent();
         assertThat(service.forbids(game, india.getId(), ActionType.GATHER_INTELLIGENCE, usa.getId())).isEmpty();

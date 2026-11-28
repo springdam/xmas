@@ -49,12 +49,12 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
 
     @Override
     @Transactional
-    public void launch(UUID actorId, UUID targetId, int warheads) {
+    public void launch(UUID actorId, UUID targetId, int warheads, boolean fusion) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         PlayerSpecialWeaponsEntity arsenal = special(actorId);
-        if (arsenal.getNukes() < warheads) {
-            throw new BadRequestException("Not enough warheads to launch");
+        if ((fusion ? arsenal.getFusionNukes() : arsenal.getNukes()) < warheads) {
+            throw new BadRequestException(fusion ? "Not enough fusion warheads to launch" : "Not enough warheads to launch");
         }
         PlayerMilitaryEntity targetMilitary = military(targetId);
         PlayerEconomyEntity targetEconomy = economy(targetId);
@@ -70,37 +70,45 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
             }
         }
 
-        double destruction = Math.min(1.0, landed * properties.getDestructionPerWarhead());
+        double perWarhead = fusion ? properties.getFusionDestructionPerWarhead() : properties.getDestructionPerWarhead();
+        double destruction = Math.min(1.0, landed * perWarhead);
         applyDestruction(targetEconomy, targetMilitary, destruction);
-        arsenal.setNukes(arsenal.getNukes() - warheads);
+        if (fusion) {
+            arsenal.setFusionNukes(arsenal.getFusionNukes() - warheads);
+        } else {
+            arsenal.setNukes(arsenal.getNukes() - warheads);
+        }
 
         specialWeaponsRepository.save(arsenal);
         economyRepository.save(targetEconomy);
         militaryRepository.save(targetMilitary);
-        applyStrikePopularity(actor.getGameId(), actorId, targetId);
+        applyStrikePopularity(actor.getGameId(), actorId, targetId, fusion);
         if (landed > 0) {
-            palaceService.onNuked(targetId, landed, actor.getNation());
+            palaceService.onNuked(targetId, landed * (fusion ? properties.getFusionPalaceDamageMultiplier() : 1),
+                    actor.getNation());
         }
 
         int intercepted = effectiveWarheads - landed;
         newsService.record(actor.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC, actorId, targetId,
-                "%s launched %d warhead(s) (%d incoming) at %s: %d intercepted, %d struck home.".formatted(
-                        actor.getNation(), warheads, effectiveWarheads, target.getNation(), intercepted, landed),
+                "%s launched %d %swarhead(s) (%d incoming) at %s: %d intercepted, %d struck home.".formatted(
+                        actor.getNation(), warheads, fusion ? "thermonuclear " : "", effectiveWarheads,
+                        target.getNation(), intercepted, landed),
                 gameTime(actor));
         log.info("Special weapon strike {} -> {}: {} of {} landed", actorId, targetId, landed, warheads);
     }
 
-    private void applyStrikePopularity(java.util.UUID gameId, java.util.UUID attackerId, java.util.UUID defenderId) {
+    private void applyStrikePopularity(java.util.UUID gameId, java.util.UUID attackerId, java.util.UUID defenderId,
+                                       boolean fusion) {
         for (PlayerEntity player : playerRepository.findByGameId(gameId)) {
             if (player.isAdmin() || player.isEliminated()) {
                 continue;
             }
-            int drop = popularityProperties.getNukeGlobalDrop();
+            int drop = fusion ? popularityProperties.getFusionGlobalDrop() : popularityProperties.getNukeGlobalDrop();
             if (player.getId().equals(attackerId)) {
-                drop += popularityProperties.getNukeAttackerPenalty();
+                drop += fusion ? popularityProperties.getFusionAttackerPenalty() : popularityProperties.getNukeAttackerPenalty();
             }
             if (player.getId().equals(defenderId)) {
-                drop += popularityProperties.getNukeVictimPenalty();
+                drop += fusion ? popularityProperties.getFusionVictimPenalty() : popularityProperties.getNukeVictimPenalty();
             }
             int effectiveDrop = (int) Math.round(drop * researchModifierService.popularityDamageMultiplier(player.getId()));
             player.setPopularity(com.xmas.game.engine.domain.Popularity.clamp(player.getPopularity() - effectiveDrop));

@@ -152,10 +152,11 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
                 }
                 espionageRepository.save(espionage);
             }
-            case BUILD_NUKE, BUILD_ESPIONAGE_SATELLITE -> {
+            case BUILD_NUKE, BUILD_FUSION_NUKE, BUILD_ESPIONAGE_SATELLITE -> {
                 PlayerSpecialWeaponsEntity special = special(playerId);
                 switch (assetType) {
                     case BUILD_NUKE -> special.setNukes(special.getNukes() + quantity);
+                    case BUILD_FUSION_NUKE -> special.setFusionNukes(special.getFusionNukes() + quantity);
                     case BUILD_ESPIONAGE_SATELLITE ->
                             special.setEspionageSatellites(special.getEspionageSatellites() + quantity);
                     default -> throw new BadRequestException(assetType + " is not a storable asset");
@@ -217,6 +218,7 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
             case HIRE_SPIES -> espionage(playerId).getSpies();
             case HIRE_COUNTER_INTEL -> espionage(playerId).getCounterIntel();
             case BUILD_NUKE -> special(playerId).getNukes();
+            case BUILD_FUSION_NUKE -> special(playerId).getFusionNukes();
             case BUILD_ESPIONAGE_SATELLITE -> special(playerId).getEspionageSatellites();
             case HIRE_DOUBLEGANGER -> protection(playerId).getDoublegangers();
             case BUILD_SECRET_BUNKER -> protection(playerId).getBunkers();

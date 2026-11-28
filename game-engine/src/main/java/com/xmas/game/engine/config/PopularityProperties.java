@@ -33,6 +33,10 @@ public class PopularityProperties {
     // A nuclear strike destabilizes everyone: every player loses this, plus the aggressor loses extra.
     private int nukeGlobalDrop = 3;
     private int nukeAttackerPenalty = 10;
+    // Fusion strikes: the same three, larger.
+    private int fusionVictimPenalty = 25;
+    private int fusionGlobalDrop = 5;
+    private int fusionAttackerPenalty = 15;
     private int attackVictimPenalty = 5;
     /** Each lost battle is multiplied by decay^warStrain; strain drops by one every recovery-ticks ticks. */
     private double attackPenaltyDecay = 0.7;

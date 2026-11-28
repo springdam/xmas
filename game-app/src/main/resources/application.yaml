@@ -21,6 +21,10 @@ spring:
       port: ${REDIS_PORT:6379}
 
 game:
+  special-weapons:
+    destruction-per-warhead: 0.35         # fission: share of the target's buildings and troops per landed warhead
+    fusion-destruction-per-warhead: 0.85  # fusion
+    fusion-palace-damage-multiplier: 2    # palace tiers per landed fusion warhead, vs 1 for fission
   combat:
     missile-battery-defense: 10     # defensive power per missile battery (a tank defends with 3)
   account:
@@ -51,6 +55,9 @@ game:
     nuke-victim-penalty: 15
     nuke-global-drop: 3
     nuke-attacker-penalty: 10
+    fusion-victim-penalty: 25       # fusion strikes hit popularity harder than fission
+    fusion-global-drop: 5
+    fusion-attacker-penalty: 15
     attack-victim-penalty: 5
     attack-penalty-decay: 0.7
     attack-victim-min-penalty: 2    # repeated defeats never cost less than this
@@ -232,13 +239,26 @@ game:
         targeted: false
         public-visibility: false
         required-research: RESEARCH_NUCLEAR_PROGRAM
-        description: "Build a nuclear warhead."
+        description: "Build a fission warhead (atomic bomb). Each one that lands destroys about 35% of the target's buildings, infantry and tanks."
+      build-fusion-nuke:
+        cost-cash: 450000
+        duration-millis: 480000
+        targeted: false
+        public-visibility: false
+        required-research: RESEARCH_THERMONUCLEAR_PROGRAM
+        description: "Build a fusion warhead (hydrogen bomb). Costs nearly twice a fission warhead but each one that lands destroys about 85%, and wrecks two palace tiers."
       special-weapon-attack:
         cost-cash: 50000
         duration-millis: 0
         targeted: true
         public-visibility: true
-        description: "Launch nuclear warheads at a rival nation."
+        description: "Launch fission warheads at a rival nation."
+      thermonuclear-strike:
+        cost-cash: 50000
+        duration-millis: 0
+        targeted: true
+        public-visibility: true
+        description: "Launch fusion warheads at a rival nation. Air defense stops them just as well as fission, but any that land are devastating."
       steal-technology:
         cost-cash: 12000
         duration-millis: 60000
@@ -308,7 +328,14 @@ game:
         duration-millis: 720000
         targeted: false
         public-visibility: true
-        description: "Unlock the ability to build nuclear warheads."
+        description: "Fission program: unlock fission warheads (atomic bombs)."
+      research-thermonuclear-program:
+        cost-cash: 400000
+        duration-millis: 900000
+        targeted: false
+        public-visibility: true
+        required-research: RESEARCH_NUCLEAR_PROGRAM
+        description: "Use a fission bomb to ignite fusion: unlock fusion warheads (hydrogen bombs). Needs the fission program."
       research-stealth-technology:
         cost-cash: 160000
         duration-millis: 600000
