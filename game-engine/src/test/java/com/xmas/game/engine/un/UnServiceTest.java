@@ -273,7 +273,6 @@ class UnServiceTest {
 
         assertThat(service.forbids(game, iran.getId(), ActionType.RECRUIT_TANK, null))
                 .hasValue("Forbidden by the UN Arms Embargo against IRAN (20 minutes left)");
-        assertThat(service.forbids(game, iran.getId(), ActionType.DECAPITATION_STRIKE, usa.getId())).isEmpty();
         assertThat(service.forbids(game, iran.getId(), ActionType.BUILD_FARM, null)).isEmpty();
         assertThat(service.forbids(game, india.getId(), ActionType.RECRUIT_TANK, null)).isEmpty();
     }

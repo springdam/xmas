@@ -1086,7 +1086,6 @@ const WARNINGS = {
   ASSASSINATE_LEADER: `Only succeeds if the target's popularity is below ${VULNERABLE_BELOW}% (less if they research Continuity of Government). You pay either way.`,
   SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all.",
   ATTACK: "Everyone sees it coming: the attack lands after a delay. One attack per nation at a time.",
-  DECAPITATION_STRIKE: `Only succeeds if the target's popularity is below ${VULNERABLE_BELOW}% (less if they research Continuity of Government). You pay either way. One strike per nation at a time.`,
   DECLARE_WAR: "Declaring war costs you popularity.",
   DECLARE_PEACE: "Only possible with a nation you are at war with. Making peace raises your popularity.",
   SEND_MONEY: "Gifts of $10,000 or more raise your popularity, less each time (like parades).",
@@ -1300,7 +1299,7 @@ const serverNow = () => Date.now() + (state.clockSkew || 0);
 const pendingOf = (type) => pending.filter((p) => p.actionType === type);
 
 /** Actions the server allows only one of per target at a time; all spy operations share one slot. */
-const slotOf = (type) => (COVERT.has(type) ? "SPY" : type === "ATTACK" || type === "DECAPITATION_STRIKE" ? type : null);
+const slotOf = (type) => (COVERT.has(type) ? "SPY" : type === "ATTACK" ? type : null);
 const underWayAgainst = (type, targetId) => {
   const slot = slotOf(type);
   return slot != null && pending.some((p) =>
@@ -1809,7 +1808,7 @@ const UN_TAGS = {
   PEACEKEEPING_MISSION: "PEACEKEPT", ASSET_FREEZE: "FROZEN", ESPIONAGE_CONVENTION: "NO SPIES",
   SPACE_MORATORIUM: "GROUNDED",
 };
-const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK", "DECAPITATION_STRIKE"]);
+const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK"]);
 const UN_NUCLEAR = new Set(["BUILD_NUKE", "RESEARCH_NUCLEAR_PROGRAM", "RESEARCH_MIRV"]);
 const UN_COVERT = new Set(["PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
   "ASSASSINATE_LEADER", "VANDALIZE_PALACE"]);
@@ -1860,7 +1859,7 @@ function unBan(type, targetId = null) {
     const onTarget = targetId && r.targetPlayerId === targetId;
     const def = state.actions.find((d) => d.actionType === type);
     const hit = r.type === "GLOBAL_CEASEFIRE" ? UN_STRIKES.has(type)
-      : r.type === "ARMS_EMBARGO" ? onMe && def?.category === "ARMY" && type !== "DECAPITATION_STRIKE"
+      : r.type === "ARMS_EMBARGO" ? onMe && def?.category === "ARMY"
       : r.type === "NUCLEAR_NON_PROLIFERATION" ? onMe && UN_NUCLEAR.has(type)
       : r.type === "PEACEKEEPING_MISSION" ? (onMe || onTarget) && UN_STRIKES.has(type)
       : r.type === "ASSET_FREEZE" ? (onMe || onTarget) && type === "SEND_MONEY"

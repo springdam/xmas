@@ -51,7 +51,7 @@ public class UnService {
 
     /** Every way of striking another nation: what ceasefires and peacekeepers stop. */
     private static final Set<ActionType> STRIKES = Set.of(
-            ActionType.ATTACK, ActionType.SPECIAL_WEAPON_ATTACK, ActionType.DECAPITATION_STRIKE);
+            ActionType.ATTACK, ActionType.SPECIAL_WEAPON_ATTACK);
     private static final Set<ActionType> NUCLEAR = Set.of(
             ActionType.BUILD_NUKE, ActionType.RESEARCH_NUCLEAR_PROGRAM, ActionType.RESEARCH_MIRV);
     /** Covert operations against other nations; gathering intelligence stays allowed. */
@@ -253,8 +253,7 @@ public class UnService {
         boolean onTarget = targetId != null && targetId.equals(resolution.getTargetPlayerId());
         return switch (resolution.getType()) {
             case GLOBAL_CEASEFIRE -> STRIKES.contains(type);
-            case ARMS_EMBARGO -> onActor && type.getCategory() == ActionCategory.ARMY
-                    && type != ActionType.DECAPITATION_STRIKE;
+            case ARMS_EMBARGO -> onActor && type.getCategory() == ActionCategory.ARMY;
             case NUCLEAR_NON_PROLIFERATION -> onActor && NUCLEAR.contains(type);
             case PEACEKEEPING_MISSION -> (onActor || onTarget) && STRIKES.contains(type);
             case ASSET_FREEZE -> (onActor || onTarget) && type == ActionType.SEND_MONEY;
@@ -457,13 +456,13 @@ public class UnService {
                     .formatted(properties.getCondemnationPopularityPenalty());
             case ECONOMIC_SANCTIONS -> "A nation's income is cut by %d%% while the sanctions last."
                     .formatted(percent(1 - properties.getSanctionsIncomeFactor()));
-            case GLOBAL_CEASEFIRE -> "No nation may launch an attack, nuclear strike or decapitation strike.";
+            case GLOBAL_CEASEFIRE -> "No nation may launch an attack or nuclear strike.";
             case ARMS_EMBARGO -> "A nation may not recruit troops or build army weapons.";
             case NUCLEAR_NON_PROLIFERATION -> "A nation may not build nukes or research its nuclear program or MIRVs."
                     + " Warheads it already has stay.";
             case AID_PACKAGE -> "Every other nation sends %d%% of its cash to a nation in need, at once."
                     .formatted(percent(properties.getAidShare()));
-            case PEACEKEEPING_MISSION -> "No one may attack, nuke or decapitate a nation, and it may strike no one.";
+            case PEACEKEEPING_MISSION -> "No one may attack or nuke a nation, and it may strike no one.";
             case ASSET_FREEZE -> "A nation may not send or receive money, and parades and praise lift it only %d%%."
                     .formatted(percent(properties.getAssetFreezeBoostFactor()));
             case ESPIONAGE_CONVENTION -> "A nation may not run covert operations (gathering intelligence is allowed).";

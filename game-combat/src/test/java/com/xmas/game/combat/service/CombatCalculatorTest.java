@@ -66,11 +66,4 @@ class CombatCalculatorTest {
         assertThat(outcome.isAttackerVictory()).isFalse();
         assertThat(outcome.defenderLost(UnitType.INFANTRY)).isZero();
     }
-
-    @Test
-    void decapitationProbabilityRisesWithStrikePower() {
-        // With a roll of 0.5: strong strike (power 50) succeeds, weak strike (power 1) fails.
-        assertThat(calculator(0.5).resolveDecapitation(50, 5)).isTrue();
-        assertThat(calculator(0.5).resolveDecapitation(1, 5)).isFalse();
-    }
 }

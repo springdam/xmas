@@ -53,18 +53,6 @@ public class CombatCalculator {
                 .build();
     }
 
-    /**
-     * A decapitation strike reaches the leader with probability driven by the strike power
-     * (mainly stealth bombers, net of air defense) against the leadership's protection.
-     */
-    public boolean resolveDecapitation(double strikePower, double protectionDefense) {
-        if (strikePower <= 0) {
-            return false;
-        }
-        double probability = strikePower / (strikePower + protectionDefense + properties.getDecapitationResistance());
-        return random.nextDouble() < probability;
-    }
-
     private double sidePower(CombatForce force, CombatForce opposing, boolean attacking) {
         double power = 0;
         for (UnitType type : UnitType.values()) {

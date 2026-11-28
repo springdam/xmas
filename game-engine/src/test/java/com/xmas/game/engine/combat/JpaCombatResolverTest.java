@@ -2,10 +2,8 @@ package com.xmas.game.engine.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -15,13 +13,10 @@ import com.xmas.game.combat.service.CombatCalculator;
 import com.xmas.game.common.domain.Nation;
 import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.config.PopularityProperties;
-import com.xmas.game.engine.config.SpecialForcesProperties;
 import com.xmas.game.engine.economy.BuildingDamageService;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.entity.PlayerMilitaryEntity;
-import com.xmas.game.engine.protection.LeaderKillService;
-import com.xmas.game.engine.protection.ProtectionService;
 import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
 import com.xmas.game.engine.repository.PlayerMilitaryRepository;
@@ -41,8 +36,6 @@ class JpaCombatResolverTest {
 
     private final PlayerRepository playerRepository = mock(PlayerRepository.class);
     private final PlayerMilitaryRepository militaryRepository = mock(PlayerMilitaryRepository.class);
-    private final ProtectionService protectionService = mock(ProtectionService.class);
-    private final LeaderKillService leaderKillService = mock(LeaderKillService.class);
     private final PlayerEconomyRepository economyRepository = mock(PlayerEconomyRepository.class);
     private final NewsService newsService = mock(NewsService.class);
     private final PlayerEconomyEntity defenderEco = PlayerEconomyEntity.builder()
@@ -75,13 +68,10 @@ class JpaCombatResolverTest {
         when(modifiers.combatMultiplier(any())).thenReturn(1.0);
         when(modifiers.combatDefenseMultiplier(any())).thenReturn(1.0);
         when(modifiers.popularityDamageMultiplier(any())).thenReturn(1.0);
-        when(modifiers.airSuperiorityMultiplier(any())).thenReturn(1.0);
-        when(modifiers.vulnerabilityThreshold(any(), org.mockito.ArgumentMatchers.anyInt()))
-                .thenAnswer(call -> call.getArgument(1));   // no Continuity of Government
 
         return new JpaCombatResolver(playerRepository, militaryRepository, gameRepository,
-                new CombatCalculator(new CombatProperties(), random), modifiers, protectionService,
-                leaderKillService, new PopularityProperties(), new SpecialForcesProperties(),
+                new CombatCalculator(new CombatProperties(), random), modifiers,
+                new PopularityProperties(),
                 newsService, economyRepository,
                 new BuildingDamageService(new EconomyProperties(), () -> buildingRoll), new EconomyProperties(),
                 mock(PalaceService.class));
@@ -121,42 +111,6 @@ class JpaCombatResolverTest {
         verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
                 org.mockito.ArgumentMatchers.argThat(h -> h.contains("was repelled") && !h.contains("lose faith")),
                 any());
-    }
-
-    @Test
-    void decapitation_groundForcesHaveDiminishingReturns() {
-        defender.setPopularity(10);
-        // 100 ground units = 0.5 * sqrt(100) = 5 strike power vs 0 protection + 5 resistance: 50%.
-        JpaCombatResolver resolver = resolver(0.5, 100);
-
-        resolver.resolveDecapitationStrike(attackerId, defenderId);
-
-        verify(leaderKillService, never()).attemptKill(any(), any(), any(), anyString());
-    }
-
-    @Test
-    void decapitation_aBigEnoughArmyCanStillReachTheLeader() {
-        defender.setPopularity(10);
-        // 400 ground units = 10 strike power: 67%.
-        JpaCombatResolver resolver = resolver(0.5, 400);
-
-        resolver.resolveDecapitationStrike(attackerId, defenderId);
-
-        verify(leaderKillService).attemptKill(eq(attacker), eq(defender), any(), anyString());
-    }
-
-    @Test
-    void decapitation_leadersUnder35PercentAreWithinReach() {
-        defender.setPopularity(34);
-        resolver(0.5, 400).resolveDecapitationStrike(attackerId, defenderId);
-        verify(leaderKillService).attemptKill(eq(attacker), eq(defender), any(), anyString());
-    }
-
-    @Test
-    void decapitation_leadersAt35PercentAreOutOfReach() {
-        defender.setPopularity(35);
-        resolver(0.5, 400).resolveDecapitationStrike(attackerId, defenderId);
-        verify(leaderKillService, never()).attemptKill(any(), any(), any(), anyString());
     }
 
     @Test
