@@ -44,4 +44,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/022-un-repeal.yaml
   - include:
-      file: db/changelog/changes/023-drop-continuity-research.yaml
+      file: db/changelog/changes/023-remove-decapitation-strike.yaml
+  - include:
+      file: db/changelog/changes/024-drop-continuity-research.yaml

@@ -12,6 +12,4 @@ public interface CombatResolver {
     void announceAttack(UUID attackerPlayerId, UUID defenderPlayerId);
 
     void resolveAttack(UUID attackerPlayerId, UUID defenderPlayerId, int quantity);
-
-    void resolveDecapitationStrike(UUID attackerPlayerId, UUID targetPlayerId);
 }

@@ -61,7 +61,7 @@ class LeaderKillServiceTest {
                 .playerId(targetId).doublegangers(0).build();
         when(protectionRepository.findById(targetId)).thenReturn(Optional.of(protection));
 
-        boolean killed = service.attemptKill(attacker, target, NewsType.ATTACK, "decapitation strike");
+        boolean killed = service.attemptKill(attacker, target, NewsType.ESPIONAGE, "assassination");
 
         assertThat(killed).isTrue();
         assertThat(target.isEliminated()).isTrue();

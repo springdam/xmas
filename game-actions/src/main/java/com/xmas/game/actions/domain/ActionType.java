@@ -65,7 +65,6 @@ public enum ActionType {
     HOLD_ELECTION(ActionCategory.DIPLOMACY),
     ATTACK(ActionCategory.DIPLOMACY),
     SPECIAL_WEAPON_ATTACK(ActionCategory.DIPLOMACY),
-    DECAPITATION_STRIKE(ActionCategory.ARMY),
 
     SPACE_LAUNCH_TOWER(ActionCategory.SPACE),
     SPACE_ENGINES(ActionCategory.SPACE),

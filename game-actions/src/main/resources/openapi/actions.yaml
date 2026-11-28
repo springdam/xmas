@@ -127,7 +127,6 @@ components:
         - HOLD_ELECTION
         - ATTACK
         - SPECIAL_WEAPON_ATTACK
-        - DECAPITATION_STRIKE
         - SPACE_LAUNCH_TOWER
         - SPACE_ENGINES
         - SPACE_FIRST_STAGE

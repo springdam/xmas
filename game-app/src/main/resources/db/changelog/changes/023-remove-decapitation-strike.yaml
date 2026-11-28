@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 023-remove-decapitation-strike
+      author: xmas
+      comment: Decapitation strikes were removed from the game; drop any still in flight so they don't fail to load.
+      changes:
+        - delete:
+            tableName: pending_action
+            where: action_type = 'DECAPITATION_STRIKE'

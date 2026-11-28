@@ -45,7 +45,7 @@ game:
     desertion-fraction: 0.1
   popularity:
     starting-popularity: 50
-    vulnerability-threshold: 35     # below this, leaders can be assassinated or decapitated
+    vulnerability-threshold: 35     # below this, leaders can be assassinated
     nuke-victim-penalty: 15
     nuke-global-drop: 3
     nuke-attacker-penalty: 10
@@ -161,14 +161,14 @@ game:
         duration-millis: 60000
         targeted: false
         public-visibility: false
-        description: "Build an air defense battery: intercepts nukes and negates stealth bombers on decapitation strikes."
+        description: "Build an air defense battery: intercepts nukes."
       build-stealth-bomber:
         cost-cash: 25000
         duration-millis: 150000
         targeted: false
         public-visibility: false
         required-research: RESEARCH_STEALTH_TECHNOLOGY
-        description: "Build a stealth bomber: a strong air unit that also boosts decapitation strike success."
+        description: "Build a stealth bomber: a strong air unit."
       recruit-special-ops:
         cost-cash: 20000
         duration-millis: 150000
@@ -249,12 +249,6 @@ game:
         targeted: true
         public-visibility: false
         description: "Attempt to assassinate a rival nation's leader (only when their popularity is below the vulnerability threshold)."
-      decapitation-strike:
-        cost-cash: 45000
-        duration-millis: 30000
-        targeted: true
-        public-visibility: true
-        description: "A military strike to kill a rival's leader (only when their popularity is below the vulnerability threshold)."
       vandalize-palace:
         cost-cash: 10000
         duration-millis: 45000
@@ -267,7 +261,7 @@ game:
         targeted: false
         public-visibility: false
         max-total: 2
-        description: "Hire a body double (max 2) that absorbs one assassination or decapitation strike."
+        description: "Hire a body double (max 2) that absorbs one assassination."
       build-secret-bunker:
         cost-cash: 40000
         duration-millis: 60000
@@ -386,7 +380,7 @@ game:
         duration-millis: 420000
         targeted: false
         public-visibility: false
-        description: "Your leadership protection is much stronger against assassination and decapitation."
+        description: "Your leadership protection is much stronger against assassination."
       research-mass-media:
         cost-cash: 100000
         max-level: 3

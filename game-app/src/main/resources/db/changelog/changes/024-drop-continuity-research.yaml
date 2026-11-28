@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: 023-drop-continuity-of-government
+      id: 024-drop-continuity-of-government
       author: xmas
       comment: RESEARCH_CONTINUITY_OF_GOVERNMENT was removed from the game.
       changes:

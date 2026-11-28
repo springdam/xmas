@@ -48,6 +48,6 @@ public class PopularityProperties {
     private double minIncomeFactor = 0.5;
     private double maxIncomeFactor = 1.5;
 
-    /** Below this popularity a leader can be assassinated or killed in a decapitation strike. At 0 the government falls. */
+    /** Below this popularity a leader can be assassinated. At 0 the government falls. */
     private int vulnerabilityThreshold = 35;
 }

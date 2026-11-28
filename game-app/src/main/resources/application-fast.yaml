@@ -55,8 +55,6 @@ game:
         duration-millis: 5000
       assassinate-leader:
         duration-millis: 5000
-      decapitation-strike:
-        duration-millis: 5000
       build-secret-bunker:
         duration-millis: 0
       research-advanced-farming:
