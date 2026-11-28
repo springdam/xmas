@@ -349,12 +349,25 @@
       <h2 id="portraitSheetTitle" class="ttl hd">YOUR PORTRAIT</h2><span class="grow"></span><span class="gad"></span>
     </div>
     <div class="win-body stack sheet-body">
-      <canvas id="portraitCanvas" class="portrait-canvas" width="64" height="64"></canvas>
+      <div class="portrait-frame">
+        <canvas id="portraitCanvas" class="portrait-canvas" width="64" height="64"></canvas>
+        <span class="face-guide" aria-hidden="true"></span>
+      </div>
+      <p class="dim small center">Line your face up with the dotted oval.</p>
       <label class="field">Zoom <input id="portraitZoom" type="range" min="1" max="3" step="0.05" value="1.4"></label>
       <label class="field">Position <input id="portraitShift" type="range" min="-1" max="1" step="0.05" value="-0.15"></label>
       <div class="row2" role="group" aria-label="Look">
         <button type="button" class="btn" data-look="retro" aria-pressed="true">RETRO</button>
         <button type="button" class="btn" data-look="smooth" aria-pressed="false">SMOOTH</button>
+      </div>
+      <p class="label">DRESS UP</p>
+      <div id="portraitOverlays" class="overlay-grid" role="group" aria-label="Dress-up overlays"></div>
+      <div class="nudge" role="group" aria-label="Move the selected overlay">
+        <span id="nudgeLabel" class="label">PICK ONE TO MOVE IT</span>
+        <button type="button" class="btn" data-nudge="-1,0" aria-label="Move left">&lt;</button>
+        <button type="button" class="btn" data-nudge="0,-1" aria-label="Move up">^</button>
+        <button type="button" class="btn" data-nudge="0,1" aria-label="Move down">v</button>
+        <button type="button" class="btn" data-nudge="1,0" aria-label="Move right">&gt;</button>
       </div>
       <div class="row2">
         <button type="button" class="btn" data-close-portrait>CANCEL</button>
@@ -423,6 +436,7 @@
 <div id="toasts"></div>
 <script src="palace-art.js"></script>
 <script src="space-art.js"></script>
+<script src="portrait-overlays.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

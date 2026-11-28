@@ -403,6 +403,20 @@ strong { font-weight: normal; color: var(--accent); }
   align-self: center; width: 192px; height: 192px; image-rendering: pixelated;
   border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
 }
+/* Where the overlays expect the face: forehead at y 10, chin at y 52 of the 64px picture. Not saved. */
+.portrait-frame { position: relative; align-self: center; width: 196px; height: 196px; }
+.portrait-frame .portrait-canvas { display: block; }
+.face-guide {
+  position: absolute; pointer-events: none;
+  left: calc(2px + 26.5%); top: calc(2px + 15.5%); width: 46%; height: 64%;
+  border: 2px dashed var(--accent); border-radius: 50%; opacity: 0.55;
+}
+.overlay-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.overlay-grid .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 4px 2px; font-size: 10px; }
+.overlay-grid .btn[aria-pressed="true"] { background: var(--accent); color: var(--accentInk); border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
+.overlay-icon { height: 24px; max-width: 100%; image-rendering: pixelated; }
+.nudge { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 44px); gap: 4px; align-items: center; }
+.nudge .btn { padding: 0; }
 .roster.board li.out .avatar, .nation-head.out .avatar { filter: grayscale(1); }
 .roster.board li.out { opacity: 0.45; filter: grayscale(1); }
 

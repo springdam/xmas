@@ -325,7 +325,13 @@ function enterLobby() {
 // ---------------------------------------------------------------------
 
 const AVATAR_SIZE = 64;
-const portrait = { image: null, look: "retro" };
+const portrait = {
+  image: null,
+  look: "retro",
+  worn: {},        // slot -> { id, dx, dy }: one overlay per slot
+  active: null,    // the overlay the nudge buttons move
+};
+const overlayById = (id) => PORTRAIT_OVERLAYS.find((o) => o.id === id);
 
 /** A player's portrait as an <img>, or null when they have none. */
 function avatarEl(p, cls = "avatar") {
@@ -380,8 +386,16 @@ function drawPortrait() {
   ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
   ctx.drawImage(mid, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
-  if (portrait.look !== "retro") return;
+  if (portrait.look === "retro") posterize(ctx);
+  // Overlays go on last so they stay crisp; the frame (helmet) first, under everything else.
+  for (const slot of ["frame", "chest", "mouth", "eyes", "head"]) {
+    const worn = portrait.worn[slot];
+    if (worn) drawPortraitOverlay(ctx, overlayById(worn.id), worn.dx, worn.dy);
+  }
+}
 
+/** The retro look: fewer colours, ordered dithering, a little more colour and contrast. */
+function posterize(ctx) {
   const data = ctx.getImageData(0, 0, AVATAR_SIZE, AVATAR_SIZE);
   const px = data.data;
   const levels = 6, step = 255 / (levels - 1);
@@ -426,10 +440,57 @@ function initPortrait() {
       drawPortrait();
     });
   }
+  buildOverlayPicker();
+  for (const btn of document.querySelectorAll("[data-nudge]")) {
+    btn.addEventListener("click", () => {
+      const worn = Object.values(portrait.worn).find((w) => w.id === portrait.active);
+      if (!worn) return;
+      const [dx, dy] = btn.dataset.nudge.split(",").map(Number);
+      worn.dx = Math.max(-24, Math.min(24, worn.dx + dx));
+      worn.dy = Math.max(-24, Math.min(24, worn.dy + dy));
+      drawPortrait();
+    });
+  }
   for (const node of document.querySelectorAll("[data-close-portrait]")) {
     node.addEventListener("click", () => { $("portraitSheet").hidden = true; });
   }
   $("portraitSave").addEventListener("click", savePortrait);
+}
+
+/** One toggle per overlay; picking one replaces whatever else sat in its slot. */
+function buildOverlayPicker() {
+  $("portraitOverlays").replaceChildren(...PORTRAIT_OVERLAYS.map((overlay) => {
+    const btn = el("button", "btn");
+    btn.type = "button";
+    btn.dataset.overlay = overlay.id;
+    btn.append(portraitOverlayIcon(overlay), el("span", "", overlay.label));
+    btn.addEventListener("click", () => {
+      const worn = portrait.worn[overlay.slot];
+      if (worn?.id === overlay.id && portrait.active !== overlay.id) {
+        portrait.active = overlay.id;          // first tap on a worn one picks it for moving
+      } else if (worn?.id === overlay.id) {
+        delete portrait.worn[overlay.slot];    // tapping the selected one takes it off
+        portrait.active = null;
+      } else {
+        portrait.worn[overlay.slot] = { id: overlay.id, dx: 0, dy: 0 };
+        portrait.active = overlay.id;
+      }
+      updateOverlayPicker();
+      drawPortrait();
+    });
+    return btn;
+  }));
+  updateOverlayPicker();
+}
+
+function updateOverlayPicker() {
+  const wornIds = new Set(Object.values(portrait.worn).map((w) => w.id));
+  for (const btn of $("portraitOverlays").querySelectorAll("[data-overlay]")) {
+    btn.setAttribute("aria-pressed", String(wornIds.has(btn.dataset.overlay)));
+  }
+  const active = wornIds.has(portrait.active) ? overlayById(portrait.active) : null;
+  $("nudgeLabel").textContent = active ? `MOVE ${active.label}` : "PICK ONE TO MOVE IT";
+  for (const btn of document.querySelectorAll("[data-nudge]")) btn.disabled = !active;
 }
 
 function openMenu() {
