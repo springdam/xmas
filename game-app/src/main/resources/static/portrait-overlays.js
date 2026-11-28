@@ -74,17 +74,39 @@ const PORTRAIT_OVERLAYS = [
     ],
   },
   {
-    id: "medals", label: "MEDALS", slot: "chest", x: 33, y: 54,
-    palette: { R: "#d42a2a", W: "#ffffff", U: "#2f5fd0", Y: "#f2c12e", G: "#2e9e4a", O: "#a8790a" },
+    // Santa's own: the same full beard, snow white, rounded below the chin.
+    id: "santabeard", label: "SANTA BEARD", slot: "chin", x: 15, y: 30, bleed: true,
+    palette: { D: "#aab3bf", H: "#f7f9fb", B: "#dfe5ec", M: "#5a1f1f" },
     rows: [
-      "RWWWR.UYYYU.GRRRG.YUUUY",
-      "RWWWR.UYYYU.GRRRG.YUUUY",
-      "RWWWR.UYYYU.GRRRG.YUUUY",
-      ".RWR...UYU...GRG...YUY.",
-      "..O.....O.....O.....O..",
-      ".YYY...YYY...YYY...YYY.",
-      "YYOYY.YYOYY.YYOYY.YYOYY",
-      ".YYY...YYY...YYY...YYY.",
+      "..DHHH......................BHHD..",
+      "..DHHB......................HHHD..",
+      "..DBHH......................HHHD..",
+      "..DHHHH....................HHBHD..",
+      "..DHHHBH..................HBHHHD..",
+      "..DHBHHHH................BHHHHHD..",
+      "DDHBHHBHHBH............HBHHBHHBHDD",
+      "DDBHHBHHBHHBHHB....HBHHBHHBHHBHHDD",
+      "DDHHBHHBHHBHHBHHBHHBHHBHHBHHBHHBDD",
+      "DDHBHHBHHBHHBHHBHHBHHBHHBHHBHHBHDD",
+      "DDBHHBHHBHHBHHBHHBHHBHHBHHBHHBHHDD",
+      "DDHHBHHBHHBHHBHHBHHBHHBHHBHHBHHBDD",
+      "DDHHBHHHHHHBHMMMMMMMMHHHHBHHHHHHDD",
+      ".DBHHHHHHBHHHHMMMMMMHHHBHHHHHHBHD.",
+      ".DDHHHHBHHHHHHBHHHHHHBHHHHHHBHHDD.",
+      "..DHHBHHHHHHBHHHHHHBHHHHHHBHHHHD..",
+      "..DDHHHHHHBHHHHHHBHHHHHHBHHHHHDD..",
+      "...DHHHHBHHHHHHBHHHHHHBHHHHHHBD...",
+      "...DDHBHHHHHHBHHHHHHBHHHHHHBHDD...",
+      "....DHHHHHHBHHHHHHBHHHHHHBHHHD....",
+      "....DDHHHBHHHHHHBHHHHHHBHHHHDD....",
+      ".....DHBHHHHHHBHHHHHHBHHHHHHD.....",
+      ".....DDHHHHHBHHHHHHBHHHHHHBDD.....",
+      "......DHHHBHHHHHHBHHHHHHBHHD......",
+      "......DDBHHHHHHBHHHHHHBHHHDD......",
+      ".......DHHHHHBHHHHHHBHHHHHD.......",
+      "........DDHBHHHHHHBHHHHHDD........",
+      "..........DDHHHHBHHHHHDD..........",
+      "............DDDDDDDDDD............",
     ],
   },
   {
@@ -125,8 +147,7 @@ const PORTRAIT_OVERLAYS = [
     ],
   },
   {
-    // A full Santa-style beard in brown: bushy mustache over the upper lip, tapering past the chin
-    // (it may run off the bottom of the picture).
+    // A full beard in brown: bushy mustache over the upper lip, narrowing to a point below the chin.
     id: "beard", label: "BEARD", slot: "chin", x: 15, y: 30, bleed: true,
     palette: { D: "#2b1a0e", H: "#4a2f1c", B: "#6b4428", M: "#1a0b06" },
     rows: [
@@ -143,22 +164,19 @@ const PORTRAIT_OVERLAYS = [
       "DDBHHBHHBHHBHHBHHBHHBHHBHHBHHBHHDD",
       "DDHHBHHBHHBHHBHHBHHBHHBHHBHHBHHBDD",
       "DDHHBHHHHHHBHMMMMMMMMHHHHBHHHHHHDD",
-      ".DBHHHHHHBHHHHMMMMMMHHHBHHHHHHBHD.",
-      ".DDHHHHBHHHHHHBHHHHHHBHHHHHHBHHDD.",
-      "..DHHBHHHHHHBHHHHHHBHHHHHHBHHHHD..",
-      "..DDHHHHHHBHHHHHHBHHHHHHBHHHHHDD..",
-      "...DHHHHBHHHHHHBHHHHHHBHHHHHHBD...",
-      "...DDHBHHHHHHBHHHHHHBHHHHHHBHDD...",
-      "....DHHHHHHBHHHHHHBHHHHHHBHHHD....",
-      "....DDHHHBHHHHHHBHHHHHHBHHHHDD....",
-      ".....DHBHHHHHHBHHHHHHBHHHHHHD.....",
-      ".....DDHHHHHBHHHHHHBHHHHHHBDD.....",
-      "......DHHHBHHHHHHBHHHHHHBHHD......",
-      "......DDBHHHHHHBHHHHHHBHHHDD......",
+      ".DDHHHHHHBHHHHMMMMMMHHHBHHHHHHBDD.",
+      "..DDHHHBHHHHHHBHHHHHHBHHHHHHBHDD..",
+      "...DDBHHHHHHBHHHHHHBHHHHHHBHHDD...",
+      ".....DHHHHBHHHHHHBHHHHHHBHHHD.....",
+      "......DHBHHHHHHBHHHHHHBHHHHD......",
       ".......DHHHHHBHHHHHHBHHHHHD.......",
       "........DDHBHHHHHHBHHHHHDD........",
-      "..........DDHHHHBHHHHHDD..........",
-      "............DDDDDDDDDD............",
+      ".........DDHHHHHBHHHHHHDD.........",
+      "...........DHHBHHHHHHBD...........",
+      "............DDHHHHHBDD............",
+      ".............DDHHBHDD.............",
+      "...............DHHD...............",
+      "................DD................",
     ],
   },
 ];
@@ -193,7 +211,7 @@ function drawPortraitOverlay(ctx, overlay, dx = 0, dy = 0) {
   const width = Math.round(sprite.width * PORTRAIT_OVERLAY_SCALE);
   const height = Math.round(sprite.height * PORTRAIT_OVERLAY_SCALE);
   const { x: cx, y: cy } = PORTRAIT_FACE_CENTRE;
-  // Grown hats and medals would poke out of the picture: start them just inside it.
+  // Grown hats would poke out of the picture: start them just inside it.
   // A long beard (bleed) may flow off the bottom edge instead of being pushed up the face.
   const x = Math.max(0, Math.min(64 - width, Math.round(cx + (overlay.x - cx) * PORTRAIT_OVERLAY_SCALE)));
   const lowest = overlay.bleed ? 64 : 64 - height;
