@@ -9,11 +9,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "game.special-weapons")
 public class SpecialWeaponProperties {
 
-    /** Interception probability contributed per anti-missile battery. */
-    private double interceptionPerBattery = 0.15;
+    /** Interception probability contributed per ICBM/nuke defence battery (airDefenseBatteries). */
+    private double interceptionPerBattery = 0.10;
 
     /** Cap on the combined interception probability. */
-    private double maxInterceptionProbability = 0.9;
+    private double maxInterceptionProbability = 0.5;
 
     /** Fraction of each of the target's asset pools destroyed per fission warhead that lands. */
     private double destructionPerWarhead = 0.35;

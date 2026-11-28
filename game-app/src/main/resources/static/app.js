@@ -799,7 +799,7 @@ function selectTab(name) {
 
 const SECTIONS = [
   { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["fed", "Fed ind."]] },
-  { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Air def."], ["missileBatteries", "Missiles"]] },
+  { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Missiles"]] },
   { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Counter"]] },
   { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
   { key: "protection", title: "PROTECTION", fields: [["doublegangers", "Doubles"], ["bunkers", "Bunkers"], ["bodyguards", "Guards"], ["ninjaBodyguards", "Ninjas"]] },
@@ -1123,6 +1123,7 @@ const LABELS = {
   SPECIAL_WEAPON_ATTACK: "FISSION STRIKE",
   THERMONUCLEAR_STRIKE: "THERMONUCLEAR STRIKE",
   BUILD_NUKE: "BUILD FISSION WARHEAD",
+  BUILD_AIR_DEFENSE_BATTERY: "BUILD ICBM/NUKE DEFENCE BATTERY",
   BUILD_FUSION_NUKE: "BUILD FUSION WARHEAD",
   ATTACK: "ATTACK",
 };
@@ -1705,7 +1706,7 @@ const isUnreadAfter = (ev, mark) => evTime(ev) > mark
   && !(ev.actorPlayerId === state.playerId && ev.visibility !== "ACTOR_ONLY");
 /** Short labels for the intel report, matching the Nation tab. */
 const INTEL_LABELS = {
-  "stealth bombers": "Bombers", "special ops": "Spec. ops", "air defense": "Air def.",
+  "stealth bombers": "Bombers", "special ops": "Spec. ops", "nuke defence": "Nuke def.", "air defense": "Nuke def.",
   "missile batteries": "Missiles", "robot factories": "Robot fac.",
 };
 const involvesMe = (ev) => ev.actorPlayerId === state.playerId || ev.targetPlayerId === state.playerId;

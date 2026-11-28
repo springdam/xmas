@@ -22,6 +22,8 @@ spring:
 
 game:
   special-weapons:
+    interception-per-battery: 0.10        # chance per ICBM/nuke defence battery to stop each warhead
+    max-interception-probability: 0.5     # five batteries (the most a nation may hold)
     destruction-per-warhead: 0.35         # fission: share of the target's buildings and troops per landed warhead
     fusion-destruction-per-warhead: 0.85  # fusion
     fusion-palace-damage-multiplier: 2    # palace tiers per landed fusion warhead, vs 1 for fission
@@ -170,7 +172,8 @@ game:
         duration-millis: 60000
         targeted: false
         public-visibility: false
-        description: "Build an air defense battery: intercepts nukes."
+        max-total: 5
+        description: "Build an ICBM/nuke defence battery: each one gives every incoming warhead a 10% chance of being shot down. At most five, for 50%."
       build-stealth-bomber:
         cost-cash: 25000
         duration-millis: 150000
@@ -258,7 +261,7 @@ game:
         duration-millis: 0
         targeted: true
         public-visibility: true
-        description: "Launch fusion warheads at a rival nation. Air defense stops them just as well as fission, but any that land are devastating."
+        description: "Launch fusion warheads at a rival nation. ICBM/nuke defence batteries stop them just as well as fission, but any that land are devastating."
       steal-technology:
         cost-cash: 12000
         duration-millis: 60000
@@ -395,7 +398,7 @@ game:
         duration-millis: 720000
         targeted: false
         public-visibility: true
-        description: "Each launched warhead splits into multiple, overwhelming air defenses."
+        description: "Each launched warhead splits into multiple, overwhelming ICBM/nuke defences."
       research-counter-intelligence-doctrine:
         cost-cash: 110000
         max-level: 3

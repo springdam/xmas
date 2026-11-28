@@ -4,7 +4,7 @@ import java.util.UUID;
 
 /**
  * Seam for nuclear strikes (fission or fusion warheads). The engine implementation runs each warhead
- * against the target's anti-missile interception, applies destruction for those
+ * against the target's ICBM/nuke defence batteries, applies destruction for those
  * that land, consumes the launched warheads and records a public news event.
  */
 public interface SpecialWeaponResolver {

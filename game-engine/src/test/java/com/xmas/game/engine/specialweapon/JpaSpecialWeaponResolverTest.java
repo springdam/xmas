@@ -164,4 +164,47 @@ class JpaSpecialWeaponResolverTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolver.launch(attackerId, UUID.randomUUID(), 1, true))
                 .hasMessageContaining("Not enough fusion warheads");
     }
+
+    @Test
+    void defenceBatteriesStopTenPercentEachAndNeverMoreThanHalf() {
+        assertThat(landedAgainst(3, 0.29)).isZero();   // 3 batteries: 30% interception
+        assertThat(landedAgainst(3, 0.31)).isEqualTo(1);
+        assertThat(landedAgainst(8, 0.49)).isZero();   // even an old stockpile of 8 is capped at 50%
+        assertThat(landedAgainst(8, 0.51)).isEqualTo(1);
+    }
+
+    /** Warheads that land when one fission warhead meets this many batteries and the dice roll {@code roll}. */
+    private int landedAgainst(int batteries, double roll) {
+        UUID attackerId = UUID.randomUUID();
+        UUID defenderId = UUID.randomUUID();
+        UUID gameId = UUID.randomUUID();
+        PlayerRepository playerRepository = mock(PlayerRepository.class);
+        PlayerSpecialWeaponsRepository specialRepo = mock(PlayerSpecialWeaponsRepository.class);
+        PlayerMilitaryRepository militaryRepo = mock(PlayerMilitaryRepository.class);
+        PlayerEconomyRepository economyRepo = mock(PlayerEconomyRepository.class);
+        PalaceService palaceService = mock(PalaceService.class);
+        com.xmas.game.engine.research.ResearchModifierService modifiers =
+                mock(com.xmas.game.engine.research.ResearchModifierService.class);
+        when(modifiers.warheadMultiplier(any())).thenReturn(1);
+        when(modifiers.popularityDamageMultiplier(any())).thenReturn(1.0);
+        PlayerEntity attacker = PlayerEntity.builder().id(attackerId).gameId(gameId).nation(Nation.USA).build();
+        PlayerEntity defender = PlayerEntity.builder().id(defenderId).gameId(gameId).nation(Nation.IRAN).build();
+        when(playerRepository.findById(attackerId)).thenReturn(Optional.of(attacker));
+        when(playerRepository.findById(defenderId)).thenReturn(Optional.of(defender));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(attacker, defender));
+        when(specialRepo.findById(attackerId)).thenReturn(Optional.of(
+                PlayerSpecialWeaponsEntity.builder().playerId(attackerId).nukes(1).build()));
+        when(militaryRepo.findById(defenderId)).thenReturn(Optional.of(
+                PlayerMilitaryEntity.builder().playerId(defenderId).airDefenseBatteries(batteries).build()));
+        when(economyRepo.findById(defenderId)).thenReturn(Optional.of(PlayerEconomyEntity.builder().playerId(defenderId).build()));
+        GameRepository gameRepo = mock(GameRepository.class);
+        when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
+        new JpaSpecialWeaponResolver(playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
+                () -> roll, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, mock(NewsService.class),
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService)
+                .launch(attackerId, defenderId, 1, false);
+        org.mockito.ArgumentCaptor<Integer> landed = org.mockito.ArgumentCaptor.forClass(Integer.class);
+        org.mockito.Mockito.verify(palaceService, org.mockito.Mockito.atMost(1)).onNuked(any(), landed.capture(), any());
+        return landed.getAllValues().isEmpty() ? 0 : landed.getValue();
+    }
 }
