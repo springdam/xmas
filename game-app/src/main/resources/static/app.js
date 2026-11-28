@@ -387,8 +387,8 @@ function drawPortrait() {
   ctx.clearRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
   ctx.drawImage(mid, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
   if (portrait.look === "retro") posterize(ctx);
-  // Overlays go on last so they stay crisp; the frame (helmet) first, under everything else.
-  for (const slot of ["frame", "chest", "mouth", "eyes", "head"]) {
+  // Overlays go on last so they stay crisp; the beard under the mustache, hats on top.
+  for (const slot of ["chest", "chin", "mouth", "eyes", "head"]) {
     const worn = portrait.worn[slot];
     if (worn) drawPortraitOverlay(ctx, overlayById(worn.id), worn.dx, worn.dy);
   }
