@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 025-game-pause-clock
+      author: xmas
+      changes:
+        - addColumn:
+            tableName: game
+            columns:
+              - column: { name: paused_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: paused_millis, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }

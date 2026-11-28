@@ -45,4 +45,17 @@ public class GameEntity {
     /** The player who launched the Mars mission and won; null while the game is undecided. */
     @Column(name = "winner_player_id")
     private UUID winnerPlayerId;
+
+    /** When the current pause began; null while the game is not paused. */
+    @Column(name = "paused_at")
+    private Instant pausedAt;
+
+    /** Real time spent in finished pauses. Timed actions are pushed back by each pause. */
+    @Column(name = "paused_millis", nullable = false)
+    private long pausedMillis;
+
+    /** Real time spent paused so far, counting a pause still under way. */
+    public long totalPausedMillis(Instant now) {
+        return pausedMillis + (pausedAt == null ? 0 : Math.max(0, now.toEpochMilli() - pausedAt.toEpochMilli()));
+    }
 }

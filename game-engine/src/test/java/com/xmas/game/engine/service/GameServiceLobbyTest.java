@@ -21,6 +21,7 @@ import com.xmas.game.engine.repository.PlayerEspionageRepository;
 import com.xmas.game.engine.repository.PlayerMilitaryRepository;
 import com.xmas.game.engine.repository.PlayerProtectionRepository;
 import com.xmas.game.engine.repository.PlayerRelationRepository;
+import com.xmas.game.engine.repository.PendingActionRepository;
 import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.repository.PlayerResearchRepository;
 import com.xmas.game.engine.repository.PlayerSpecialWeaponsRepository;
@@ -36,12 +37,13 @@ class GameServiceLobbyTest {
 
     private final GameRepository gameRepository = mock(GameRepository.class);
     private final PlayerRepository playerRepository = mock(PlayerRepository.class);
+    private final PendingActionRepository pendingActionRepository = mock(PendingActionRepository.class);
     private final GameService service = new GameService(gameRepository, playerRepository,
             mock(PlayerEconomyRepository.class), mock(PlayerMilitaryRepository.class),
             mock(PlayerEspionageRepository.class), mock(PlayerSpecialWeaponsRepository.class),
             mock(PlayerProtectionRepository.class), mock(PlayerResearchRepository.class),
             mock(PlayerRelationRepository.class), new NationProperties(), new GameClockProperties(),
-            new PopularityProperties());
+            new PopularityProperties(), pendingActionRepository);
 
     private final UUID me = UUID.randomUUID();
 
@@ -100,5 +102,49 @@ class GameServiceLobbyTest {
         assertThatThrownBy(() -> service.joinGame(lobby.getId(), me))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage("Game is full");
+    }
+
+    @Test
+    void resumingPushesTimersUnderWayBackByTheLengthOfThePause() {
+        UUID gameId = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+        Instant pausedAt = Instant.now().minusSeconds(600);
+        GameEntity game = GameEntity.builder().id(gameId).status(GameStatus.PAUSED)
+                .pausedAt(pausedAt).pausedMillis(30_000).build();
+        Instant completesAt = pausedAt.plusSeconds(45);   // was due 45 s after the pause began
+        com.xmas.game.engine.entity.PendingActionEntity build = com.xmas.game.engine.entity.PendingActionEntity.builder()
+                .id(UUID.randomUUID()).completesAt(completesAt)
+                .status(com.xmas.game.engine.domain.PendingActionStatus.PENDING).build();
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(playerRepository.findById(adminId)).thenReturn(Optional.of(
+                PlayerEntity.builder().id(adminId).gameId(gameId).admin(true).build()));
+        when(pendingActionRepository.findByGameIdAndStatus(gameId,
+                com.xmas.game.engine.domain.PendingActionStatus.PENDING)).thenReturn(List.of(build));
+
+        service.resumeGame(gameId, adminId);
+
+        long shiftedBy = build.getCompletesAt().toEpochMilli() - completesAt.toEpochMilli();
+        assertThat(shiftedBy).isBetween(600_000L, 602_000L);   // the 10-minute pause, give or take test time
+        assertThat(game.getStatus()).isEqualTo(GameStatus.RUNNING);
+        assertThat(game.getPausedAt()).isNull();
+        assertThat(game.getPausedMillis()).isEqualTo(30_000 + shiftedBy);
+    }
+
+    @Test
+    void pausingStartsThePauseClock() {
+        UUID gameId = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+        GameEntity game = GameEntity.builder().id(gameId).status(GameStatus.RUNNING).build();
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(playerRepository.findById(adminId)).thenReturn(Optional.of(
+                PlayerEntity.builder().id(adminId).gameId(gameId).admin(true).build()));
+
+        service.pauseGame(gameId, adminId);
+
+        assertThat(game.getStatus()).isEqualTo(GameStatus.PAUSED);
+        assertThat(game.getPausedAt()).isNotNull();
+        assertThat(game.totalPausedMillis(game.getPausedAt().plusSeconds(5))).isEqualTo(5_000);
     }
 }

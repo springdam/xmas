@@ -620,6 +620,7 @@ const researchName = (type) => type.replace(/^RESEARCH_/, "").replaceAll("_", " 
 
 async function enterGame(info) {
   game.info = info;
+  game.infoAt = Date.now();
   game.me = null;
   game.lastCash = null;
   $("cash").textContent = "–";
@@ -674,6 +675,7 @@ async function pollGame() {
     throw e;
   }
   game.info = info;
+  game.infoAt = Date.now();
   game.me = me;
 
   const adminView = me.player.admin && !me.player.nation;
@@ -1012,6 +1014,7 @@ async function setPaused(pause) {
     try {
       const info = await api("POST", `/games/${state.gameId}/${pause ? "pause" : "resume"}`);
       game.info = info;
+      game.infoAt = Date.now();
       toast(pause ? "Game paused." : "Game resumed.");
       gamePoller.now();
     } catch (e) { toastError(e); }
@@ -1290,7 +1293,7 @@ function renderActions(me, info) {
 // ---------------------------------------------------------------------
 
 const PENDING_KEY = "xmas.pending";
-let pending = [];   // { actionType, quantity, targetId, targetName, completesAt (ms, server clock), baseline }
+let pending = [];   // { actionType, quantity, targetId, targetName, completesAt (ms, server clock), pausedAtOrder, baseline }
 
 const pendingTicker = makePoller(renderPending, 1000);
 pollers.push(pendingTicker);
@@ -1298,12 +1301,22 @@ pollers.push(pendingTicker);
 const serverNow = () => Date.now() + (state.clockSkew || 0);
 const pendingOf = (type) => pending.filter((p) => p.actionType === type);
 
+/** Real time the game has spent paused (ms); it keeps growing between polls while a pause is under way. */
+function pausedMillis() {
+  const info = game.info;
+  if (!info) return 0;
+  const base = info.pausedMillis || 0;
+  return info.status === "PAUSED" ? base + Math.max(0, Date.now() - (game.infoAt || Date.now())) : base;
+}
+/** When an action lands: the server pushes timers back by every pause since it was ordered, so countdowns stand still. */
+const dueAt = (p) => p.completesAt + pausedMillis() - (p.pausedAtOrder ?? pausedMillis());
+
 /** Actions the server allows only one of per target at a time; all spy operations share one slot. */
 const slotOf = (type) => (COVERT.has(type) ? "SPY" : type === "ATTACK" ? type : null);
 const underWayAgainst = (type, targetId) => {
   const slot = slotOf(type);
   return slot != null && pending.some((p) =>
-    slotOf(p.actionType) === slot && p.targetId === targetId && serverNow() < p.completesAt);
+    slotOf(p.actionType) === slot && p.targetId === targetId && serverNow() < dueAt(p));
 };
 
 function loadPending() {
@@ -1329,6 +1342,7 @@ function addPending(def, body, completesAt, targetName) {
     baselineLevel,
     targetName,
     completesAt: Date.parse(completesAt),
+    pausedAtOrder: pausedMillis(),
     baseline: owned == null ? null : owned + inFlight,
   });
   savePending();
@@ -1366,15 +1380,15 @@ function renderPending() {
       toast(`${pendingText(p, 0).replace(/ · DUE$/, "")}: ready.`);
       return false;
     }
-    return now < p.completesAt + grace;
+    return now < dueAt(p) + grace;
   });
   if (pending.length !== before) {
     savePending();
     if (game.me && game.info) renderActions(game.me, game.info);
   }
   $("pendingStrip").replaceChildren(...pending
-    .slice().sort((a, b) => a.completesAt - b.completesAt)
-    .map((p) => el("span", "chip", pendingText(p, p.completesAt - now))));
+    .slice().sort((a, b) => dueAt(a) - dueAt(b))
+    .map((p) => el("span", "chip", pendingText(p, dueAt(p) - now))));
 }
 
 // ---------------------------------------------------------------------

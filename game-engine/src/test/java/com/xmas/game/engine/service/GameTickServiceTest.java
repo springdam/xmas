@@ -357,4 +357,41 @@ class GameTickServiceTest {
         verify(handler).onComplete(any(ActionContext.class));
         assertThat(pending.getStatus()).isEqualTo(PendingActionStatus.COMPLETED);
     }
+
+    @Test
+    void tick_leavesAPausedGamesDueActionsWaiting() {
+        UUID runningId = UUID.randomUUID();
+        GameEntity running = GameEntity.builder()
+                .id(runningId).status(GameStatus.RUNNING).currentTick(0)
+                .gameTime(Instant.now()).tickDurationMillis(5000).createdAt(Instant.now())
+                .build();
+        UUID pausedId = UUID.randomUUID();
+        GameEntity paused = GameEntity.builder()
+                .id(pausedId).status(GameStatus.PAUSED).currentTick(0)
+                .gameTime(Instant.now()).tickDurationMillis(5000).createdAt(Instant.now())
+                .build();
+        UUID actor = UUID.randomUUID();
+        PlayerEntity player = PlayerEntity.builder().id(actor).gameId(pausedId).build();
+        PendingActionEntity pending = PendingActionEntity.builder()
+                .id(UUID.randomUUID()).actorPlayerId(actor).actionType(ActionType.BUILD_FACTORY)
+                .quantity(1).startedAt(Instant.now()).completesAt(Instant.now().minusSeconds(1))
+                .status(PendingActionStatus.PENDING)
+                .build();
+        ActionHandler handler = mock(ActionHandler.class);
+
+        // Another game is running, so the tick runs and sees this paused game's due action.
+        when(gameRepository.findByStatus(GameStatus.RUNNING)).thenReturn(List.of(running));
+        when(playerRepository.findByGameId(runningId)).thenReturn(List.of());
+        when(playerRepository.findById(actor)).thenReturn(Optional.of(player));
+        when(gameRepository.findById(pausedId)).thenReturn(Optional.of(paused));
+        when(pendingActionRepository
+                .findByStatusAndCompletesAtLessThanEqualOrderByCompletesAt(eq(PendingActionStatus.PENDING), any()))
+                .thenReturn(List.of(pending));
+        when(handlerRegistry.get(ActionType.BUILD_FACTORY)).thenReturn(handler);
+
+        tickService.tick();
+
+        verify(handler, never()).onComplete(any(ActionContext.class));
+        assertThat(pending.getStatus()).isEqualTo(PendingActionStatus.PENDING);
+    }
 }

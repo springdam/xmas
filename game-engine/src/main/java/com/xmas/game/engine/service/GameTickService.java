@@ -141,10 +141,14 @@ public class GameTickService {
         List<PendingActionEntity> due = pendingActionRepository
                 .findByStatusAndCompletesAtLessThanEqualOrderByCompletesAt(PendingActionStatus.PENDING, Instant.now());
         for (PendingActionEntity pending : due) {
-            if (gameOver(pending.getActorPlayerId())) {
+            GameStatus status = gameStatus(pending.getActorPlayerId());
+            if (status == GameStatus.ENDED) {
                 pending.setStatus(PendingActionStatus.CANCELLED);
                 pendingActionRepository.save(pending);
                 continue;
+            }
+            if (status != GameStatus.RUNNING) {
+                continue;   // paused: the clock stands still for this game
             }
             try {
                 complete(pending);
@@ -158,12 +162,15 @@ public class GameTickService {
         }
     }
 
-    /** Whether the actor's game has ended (someone reached Mars): their queued actions are void. */
-    private boolean gameOver(java.util.UUID playerId) {
+    /**
+     * The actor's game status: ended (someone reached Mars) voids their queued actions, and a paused
+     * game keeps them waiting. Unknown players count as running so their actions still resolve.
+     */
+    private GameStatus gameStatus(java.util.UUID playerId) {
         return playerRepository.findById(playerId)
                 .flatMap(player -> gameRepository.findById(player.getGameId()))
-                .map(game -> game.getStatus() == GameStatus.ENDED)
-                .orElse(false);
+                .map(GameEntity::getStatus)
+                .orElse(GameStatus.RUNNING);
     }
 
     private void complete(PendingActionEntity pending) {

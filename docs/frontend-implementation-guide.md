@@ -58,7 +58,8 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 ```jsonc
 // GameResponse
 { "id": "uuid", "status": "LOBBY|RUNNING|PAUSED|ENDED",
-  "currentTick": 12, "gameTime": "2026-01-01T00:01:00Z", "tickDurationMillis": 5000 }
+  "currentTick": 12, "gameTime": "2026-01-01T00:01:00Z", "tickDurationMillis": 5000,
+  "pausedMillis": 0 }   // real time spent paused so far (see "Pauses" in §10)
 
 // PlayerResponse (also nested as PlayerStateResponse.player)
 { "id": "uuid", "gameId": "uuid", "accountId": "uuid", "nation": "USA",
@@ -306,6 +307,7 @@ When a resolution forbids an action, `POST /actions` returns 400 with a message 
 - **400** → the body's `message` is human-readable ("Insufficient funds…", "…requires researching…", "The admin does not control a nation…"). Show it as a toast; don't crash. Bean-validation failures (e.g. username < 3 chars, password < 4) come back in Spring's default shape *without* `message` — fall back to a generic text.
 - **Admin has no nation** — if `player.nation` is null and `player.admin` is true, render an *admin console* (game status + Start/Pause/Resume) instead of a nation dashboard; the admin can't take nation actions.
 - **Eliminated** — `player.eliminated === true` → show a defeated state; the server rejects further actions. A nation falls when its popularity hits 0% (on the next tick), or when its leader is killed by an assassination (possible only below 35% popularity).
+- **Pauses** — while a game is `PAUSED` nothing advances: no ticks, no income, and builds, research and strikes under way stand still. On resume the server pushes every timer back by the length of the pause, so an `ActionResult.completesAt` you stored is late by however much `pausedMillis` has grown since you got it. Add that growth to keep countdowns honest; while paused, `pausedMillis` already includes the pause so far.
 - **Election freeze** — while `frozenUntilTick > currentTick`, only military actions succeed; others return 400. You can pre-dim non-military actions when frozen.
 - **403** on the news feed → you requested a feed that isn't yours; always poll with your own `playerId`.
 

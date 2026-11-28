@@ -42,7 +42,8 @@ public final class GameMapper {
                 .currentTick(game.getCurrentTick())
                 .gameTime(game.getGameTime().atOffset(ZoneOffset.UTC))
                 .tickDurationMillis(game.getTickDurationMillis())
-                .winnerPlayerId(game.getWinnerPlayerId());
+                .winnerPlayerId(game.getWinnerPlayerId())
+                .pausedMillis(game.totalPausedMillis(java.time.Instant.now()));
     }
 
     public static GameListing toGameListing(GameService.Listing listing, String adminUsername) {

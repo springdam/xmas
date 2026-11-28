@@ -387,6 +387,12 @@ components:
           type: string
           format: uuid
           description: Set when the game ends - the player who launched the Mars mission.
+        pausedMillis:
+          type: integer
+          format: int64
+          description: >-
+            Real time the game has spent paused so far, including a pause under way. Timed actions
+            are pushed back by every pause, so a client can keep its countdowns still while this grows.
     GameListing:
       type: object
       required:

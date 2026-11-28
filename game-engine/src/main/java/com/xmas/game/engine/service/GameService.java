@@ -7,7 +7,9 @@ import com.xmas.game.engine.config.NationProperties;
 import com.xmas.game.engine.config.GameClockProperties;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.domain.GameStatus;
+import com.xmas.game.engine.domain.PendingActionStatus;
 import com.xmas.game.engine.entity.GameEntity;
+import com.xmas.game.engine.entity.PendingActionEntity;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.entity.PlayerEspionageEntity;
@@ -16,6 +18,7 @@ import com.xmas.game.engine.entity.PlayerProtectionEntity;
 import com.xmas.game.engine.entity.PlayerResearchEntity;
 import com.xmas.game.engine.entity.PlayerSpecialWeaponsEntity;
 import com.xmas.game.engine.repository.GameRepository;
+import com.xmas.game.engine.repository.PendingActionRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
 import com.xmas.game.engine.repository.PlayerEspionageRepository;
 import com.xmas.game.engine.repository.PlayerMilitaryRepository;
@@ -56,6 +59,7 @@ public class GameService {
     private final NationProperties nationProperties;
     private final GameClockProperties clockProperties;
     private final PopularityProperties popularityProperties;
+    private final PendingActionRepository pendingActionRepository;
 
     @Transactional
     public GameEntity createGame() {
@@ -178,12 +182,25 @@ public class GameService {
 
     @Transactional
     public GameEntity pauseGame(UUID gameId, UUID requestingPlayerId) {
-        return transition(gameId, requestingPlayerId, GameStatus.RUNNING, GameStatus.PAUSED);
+        GameEntity game = transition(gameId, requestingPlayerId, GameStatus.RUNNING, GameStatus.PAUSED);
+        game.setPausedAt(Instant.now());
+        return gameRepository.save(game);
     }
 
+    /** Resumes play; builds, research and strikes under way are pushed back by the length of the pause. */
     @Transactional
     public GameEntity resumeGame(UUID gameId, UUID requestingPlayerId) {
-        return transition(gameId, requestingPlayerId, GameStatus.PAUSED, GameStatus.RUNNING);
+        GameEntity game = transition(gameId, requestingPlayerId, GameStatus.PAUSED, GameStatus.RUNNING);
+        Instant now = Instant.now();
+        long pause = game.totalPausedMillis(now) - game.getPausedMillis();
+        game.setPausedMillis(game.getPausedMillis() + pause);
+        game.setPausedAt(null);
+        for (PendingActionEntity action : pendingActionRepository.findByGameIdAndStatus(gameId, PendingActionStatus.PENDING)) {
+            action.setCompletesAt(action.getCompletesAt().plusMillis(pause));
+            pendingActionRepository.save(action);
+        }
+        log.info("Game {} resumed after a {} ms pause", gameId, pause);
+        return gameRepository.save(game);
     }
 
     @Transactional(readOnly = true)

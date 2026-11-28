@@ -17,6 +17,14 @@ public interface PendingActionRepository extends JpaRepository<PendingActionEnti
     List<PendingActionEntity> findByStatusAndCompletesAtLessThanEqualOrderByCompletesAt(
             PendingActionStatus status, Instant threshold);
 
+    /** Actions of this status ordered by any player in the game. */
+    @Query("""
+            select p from PendingActionEntity p, PlayerEntity player
+            where player.id = p.actorPlayerId and player.gameId = :gameId and p.status = :status
+            """)
+    List<PendingActionEntity> findByGameIdAndStatus(@Param("gameId") UUID gameId,
+                                                    @Param("status") PendingActionStatus status);
+
     Optional<PendingActionEntity> findFirstByActorPlayerIdAndActionTypeInAndStatus(
             UUID actorPlayerId, Collection<ActionType> actionTypes, PendingActionStatus status);
 

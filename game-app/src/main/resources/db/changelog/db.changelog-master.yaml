@@ -47,3 +47,5 @@ databaseChangeLog:
       file: db/changelog/changes/023-remove-decapitation-strike.yaml
   - include:
       file: db/changelog/changes/024-drop-continuity-research.yaml
+  - include:
+      file: db/changelog/changes/025-game-pause.yaml
