@@ -19,6 +19,13 @@ public class ActionProperties {
     private List<Double> researchLevelCostFactors = List.of(1.0, 2.0, 3.0);
     private List<Double> researchLevelDurationFactors = List.of(1.0, 1.5, 2.0);
 
+    /**
+     * Transferring a tech to another nation costs this share of what the giver's level of it cost to research,
+     * and takes this share of its research time.
+     */
+    private double transferTechnologyCostShare = 0.4;
+    private double transferTechnologyTimeShare = 0.5;
+
     @Getter
     @Setter
     public static class Definition {

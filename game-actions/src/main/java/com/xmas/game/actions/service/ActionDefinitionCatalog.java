@@ -50,6 +50,10 @@ public class ActionDefinitionCatalog {
                 .levelDurationsMillis(type.getCategory() == ActionCategory.RESEARCH
                         ? perLevel(cfg.getDurationMillis(), cfg.getMaxLevel(), properties.getResearchLevelDurationFactors())
                         : List.of())
+                .researchCostShare(type == ActionType.TRANSFER_TECHNOLOGY
+                        ? properties.getTransferTechnologyCostShare() : null)
+                .researchTimeShare(type == ActionType.TRANSFER_TECHNOLOGY
+                        ? properties.getTransferTechnologyTimeShare() : null)
                 .build()));
         this.definitions = definitions;
         log.info("Loaded {} action definitions", definitions.size());

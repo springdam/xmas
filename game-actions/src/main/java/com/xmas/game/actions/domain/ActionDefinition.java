@@ -26,6 +26,9 @@ public class ActionDefinition {
     /** Research only: cost and duration of each level (index 0 = level 1). */
     private final List<Long> levelCosts;
     private final List<Long> levelDurationsMillis;
+    /** Transfer technology only: share of the giver's tech level's research cost and time it takes; else null. */
+    private final Double researchCostShare;
+    private final Double researchTimeShare;
 
     /** Cost of reaching {@code level}; the base cost for non-research actions. */
     public long costForLevel(int level) {

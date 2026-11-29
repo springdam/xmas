@@ -203,6 +203,7 @@ public class GameTickService {
                 .targetPlayerId(pending.getTargetPlayerId())
                 .quantity(pending.getQuantity())
                 .definition(definitionCatalog.getDefinition(type))
+                .researchType(pending.getResearchType())
                 .build();
         handler.onComplete(ctx);
     }

@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 035-transfer-technology
+      author: xmas
+      changes:
+        - addColumn:
+            tableName: pending_action
+            columns:
+              - column: { name: research_type, type: VARCHAR(64) }

@@ -1,6 +1,9 @@
 package com.xmas.game.engine.diplomacy;
 
 import com.xmas.game.actions.diplomacy.DiplomacyResolver;
+import com.xmas.game.actions.domain.ActionType;
+import com.xmas.game.actions.research.ResearchGateway;
+import com.xmas.game.actions.service.ActionDefinitionCatalog;
 import com.xmas.game.common.error.BadRequestException;
 import com.xmas.game.common.error.NotFoundException;
 import com.xmas.game.engine.config.PopularityProperties;
@@ -35,6 +38,8 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
     private final NewsService newsService;
     private final PopularityBoostService boosts;
     private final PalaceService palaceService;
+    private final ResearchGateway researchGateway;
+    private final ActionDefinitionCatalog catalog;
 
     @Override
     @Transactional(readOnly = true)
@@ -90,6 +95,26 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         playerRepository.save(actor);
         record(actor, target, NewsVisibility.INVOLVED_ONLY,
                 "%s sent $%d in aid to %s.".formatted(actor.getNation(), amount, target.getNation()));
+    }
+
+    @Override
+    @Transactional
+    public void transferTechnology(UUID actorId, UUID targetId, ActionType tech, boolean publicNews) {
+        PlayerEntity actor = player(actorId);
+        PlayerEntity target = player(targetId);
+        int targetLevel = researchGateway.level(targetId, tech);
+        int maxLevel = Math.max(1, catalog.getDefinition(tech).getMaxLevel());
+        // The target may have caught up (researched, stolen or been given it) while the scientists travelled.
+        if (targetLevel >= researchGateway.level(actorId, tech) || targetLevel >= maxLevel) {
+            record(actor, target, NewsVisibility.INVOLVED_ONLY,
+                    "%s's scientists arrived in %s with %s, but %s already knew it.".formatted(
+                            actor.getNation(), target.getNation(), tech, target.getNation()));
+            return;
+        }
+        researchGateway.advanceResearch(targetId, tech);
+        record(actor, target, publicNews ? NewsVisibility.PUBLIC : NewsVisibility.INVOLVED_ONLY,
+                "%s shared %s (level %d) with %s.".formatted(
+                        actor.getNation(), tech, researchGateway.level(targetId, tech), target.getNation()));
     }
 
     @Override

@@ -1450,7 +1450,7 @@ const PRIORITY_GROUPS = [
   ["space", "SPACE", "ROCKETEER", (def) => def.category === "SPACE"],
 ];
 const HOSTILE = new Set(["DECLARE_WAR", "ATTACK", "SPECIAL_WEAPON_ATTACK", "THERMONUCLEAR_STRIKE"]);
-const FRIENDLY = new Set(["SEND_MONEY", "PRAISE_LEADER", "DECLARE_PEACE"]);
+const FRIENDLY = new Set(["SEND_MONEY", "TRANSFER_TECHNOLOGY", "PRAISE_LEADER", "DECLARE_PEACE"]);
 
 const actionDef = (type) => state.actions.find((a) => a.actionType === type);
 const groupOf = (type) => {
@@ -1529,7 +1529,8 @@ function moveText(a) {
   const qty = a.quantity > 1 && a.actionType !== "SEND_MONEY" ? ` x${a.quantity}` : "";
   const sent = a.actionType === "SEND_MONEY" ? ` ${fmtShortCash(a.quantity)}` : "";
   const target = a.targetPlayerId ? ` → ${dashNation(a.targetPlayerId)}` : "";
-  return `${actionLabel(a.actionType)}${sent}${qty}${target}`;
+  const tech = a.researchType ? ` ${researchName(a.researchType)}` : "";
+  return `${actionLabel(a.actionType)}${tech}${sent}${qty}${target}`;
 }
 const movesUnderWay = (id) => liveActions().filter((a) => a.actorPlayerId === id && a.status === "PENDING")
   .sort((a, b) => Date.parse(a.completesAt) - Date.parse(b.completesAt));
@@ -2378,6 +2379,9 @@ const WARNINGS = {
   DECLARE_WAR: "Declaring war costs you popularity.",
   DECLARE_PEACE: "Only possible with a nation you are at war with. Making peace raises your popularity.",
   SEND_MONEY: "Gifts of $10,000 or more raise your popularity, less each time (like parades).",
+  TRANSFER_TECHNOLOGY: "The target gains one level, if it is still behind you when your scientists arrive. "
+    + "Costs 40% of what your level cost to research and takes half its time. Not with a nation you are at war with. "
+    + "Nuclear techs make world news.",
   HOLD_ELECTION: "Resets your parade bonus, but freezes all non-military actions for a while.",
   HOLD_PARADE: "Each parade adds less than the last; crowds slowly recover over time. One parade every 3 minutes.",
   HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
@@ -2419,9 +2423,10 @@ const isMilitary = (def) =>
   def.category === "ARMY" || def.actionType === "ATTACK" || isStrike(def.actionType);
 const takesQuantity = (def) => def.actionType !== "BUILD_RESEARCH_LAB"   // labs: one at a time, each dearer
   && (def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType));
-/** What a project really takes: the game's speed, and for research the labs' speed-up. */
+/** What a project really takes: the game's speed, and for research (and sharing tech) the labs' speed-up. */
 const actionMs = (def) => realMs(def.durationMillis) * eventTimeFactor(def)
-  * (def.category === "RESEARCH" ? (game.me?.economy?.researchTimeFactor || 1) : 1);
+  * (def.category === "RESEARCH" || def.actionType === "TRANSFER_TECHNOLOGY"
+    ? (game.me?.economy?.researchTimeFactor || 1) : 1);
 /** A research lab's price depends on how many the nation has; the catalog shows the first. */
 const labCost = () => game.me?.economy?.nextResearchLabCost ?? null;
 const ownedCount = (me, type) => (OWNED[type] ? me[OWNED[type][0]]?.[OWNED[type][1]] ?? 0 : null);
@@ -2444,9 +2449,27 @@ function forMe(def, me) {
   return { ...def, costCash: def.levelCosts[next - 1], durationMillis: def.levelDurationsMillis[next - 1], level, nextLevel: next };
 }
 
+/** Techs you could share: everything you have researched, with your level. */
+const sharableTechs = (me) => state.actions.filter((a) => a.category === "RESEARCH" && techLevel(me, a.actionType) > 0);
+/** Transfer technology as it applies to sharing `tech`: a share of your level's research cost and time. */
+function transferFor(def, me, tech) {
+  const techDef = tech && actionDef(tech);
+  if (!techDef) return { ...def, tech: null };
+  const level = techLevel(me, tech);
+  const at = (list, base) => (list?.length ? list[Math.min(level, list.length) - 1] : base);
+  return {
+    ...def,
+    tech,
+    costCash: Math.round(at(techDef.levelCosts, techDef.costCash) * (def.researchCostShare ?? 1)),
+    durationMillis: Math.round(at(techDef.levelDurationsMillis, techDef.durationMillis) * (def.researchTimeShare ?? 1)),
+  };
+}
+
 /** "$15,000", "Free", or "any sum" for sending money. */
 const costLabel = (def) =>
   def.actionType === "SEND_MONEY" ? "any sum"
+    // Priced from the tech shared (and not by world events, which price by category).
+    : def.actionType === "TRANSFER_TECHNOLOGY" ? (def.tech ? fmtCash(def.costCash) : "By tech")
     : def.actionType === "HOLD_FEAST" ? `${fmtCash(def.costCash)} + 5%`   // plus a share of the treasury
     : def.actionType === "BUILD_RESEARCH_LAB" ? (labCost() === null ? "Max" : fmtCash(labCost()))
       : def.costCash > 0 ? fmtCash(Math.round(def.costCash * eventPriceFactor(def))) : "Free";
@@ -2496,6 +2519,7 @@ function blockReason(def, me, info) {
     if (p.nextParadeGain === 0) return "Crowds are tired";
   }
   if (COVERT.has(def.actionType) && spyCount(me) === 0) return "Needs spies";
+  if (def.actionType === "TRANSFER_TECHNOLOGY" && !sharableTechs(me).length) return "Research something first";
   if (p.frozenUntilTick > info.currentTick && !isMilitary(def)) return "Frozen by the election";
   const banned = unBan(def.actionType) || eventBan(def.actionType);
   if (banned) return banned;
@@ -2581,7 +2605,8 @@ function renderActions(me, info) {
     row.cost.textContent = done ? "" : costLabel(def);
     const busyCount = pendingOf(def.actionType).reduce((n, p) => n + p.quantity, 0);
     const levelNote = (def.maxLevel || 1) > 1 ? `Level ${def.level}/${def.maxLevel} · ` : "";
-    let text = `${levelNote}${reason || `${fmtDuration(actionMs(def))} · ${def.description || ""}`}`;
+    const time = def.actionType === "TRANSFER_TECHNOLOGY" ? "" : `${fmtDuration(actionMs(def))} · `;   // by tech
+    let text = `${levelNote}${reason || `${time}${def.description || ""}`}`;
     if (busyCount && !reason) text = `${busyCount} under way · ${text}`;
     row.meta.textContent = text;
   }
@@ -2638,6 +2663,7 @@ function addPending(def, body, completesAt, targetName) {
     actionType: def.actionType,
     quantity: takesQuantity(def) && def.actionType !== "SEND_MONEY" ? body.quantity : 1,
     targetId: body.targetPlayerId,
+    researchType: body.researchType,
     baselineLevel,
     targetName,
     completesAt: Date.parse(completesAt),
@@ -2653,9 +2679,10 @@ function pendingText(p, remaining) {
   const label = actionLabel(p.actionType);
   const short = p.actionType in OWNED ? label.replace(/^\S+\s/, "") : label;
   const qty = p.quantity > 1 ? ` ×${p.quantity}` : "";
+  const tech = p.researchType ? ` ${researchName(p.researchType)}` : "";
   const target = p.targetName ? ` → ${p.targetName}` : "";
   const when = remaining > 0 ? fmtDuration(remaining).toUpperCase() : "DUE";
-  return `${short}${qty}${target} · ${when}`;
+  return `${short}${tech}${qty}${target} · ${when}`;
 }
 
 /** True once the latest state shows the action took effect (builds and research only). */
@@ -2694,18 +2721,13 @@ function renderPending() {
 // Actions: dialog (quantity, target, confirm)
 // ---------------------------------------------------------------------
 
-const sheet = { def: null, qty: 1, targetId: null, roster: [], opener: null };
+const sheet = { def: null, qty: 1, targetId: null, roster: [], opener: null, tech: null };
 
-function openSheet(type, opener, targetId = null) {
+/** COST, TIME and the other facts of the open dialog; redrawn when the tech to share changes. */
+function renderFacts() {
+  const { def } = sheet;
+  const type = def.actionType;
   const me = game.me;
-  const base = state.actions.find((a) => a.actionType === type);
-  if (!base || !me) return;
-  const def = forMe(base, me);
-  Object.assign(sheet, { def, qty: type === "SEND_MONEY" ? 10000 : 1, targetId, roster: [], opener });
-
-  $("sheetTitle").textContent = actionLabel(type);
-  $("sheetDesc").textContent = def.description || "";
-
   const facts = [];
   if (type !== "SEND_MONEY") facts.push([takesQuantity(def) && !isStrike(type) ? "EACH" : "COST", costLabel(def)]);
   facts.push(["TIME", fmtDuration(actionMs(def))]);
@@ -2719,15 +2741,42 @@ function openSheet(type, opener, targetId = null) {
   if ((def.maxLevel || 1) > 1) facts.push(["LEVEL", `${def.level} → ${def.nextLevel} of ${def.maxLevel}`]);
   if (COVERT.has(type)) facts.push(["YOUR SPIES", String(spyCount(me))]);
   if (usesLand(def) && freeLand(me) !== Infinity) facts.push(["FREE LAND", String(freeLand(me))]);
+  if (type === "TRANSFER_TECHNOLOGY" && def.tech) facts.push(["YOUR LEVEL", String(techLevel(me, def.tech))]);
   $("sheetFacts").replaceChildren(...facts.map(([k, v]) => {
     const f = el("div", "fact");
     f.append(el("span", "k", k), el("span", "v", v));
     return f;
   }));
+}
+
+function openSheet(type, opener, targetId = null) {
+  const me = game.me;
+  const base = state.actions.find((a) => a.actionType === type);
+  if (!base || !me) return;
+  const transfer = type === "TRANSFER_TECHNOLOGY";
+  const tech = transfer ? (sharableTechs(me)[0]?.actionType ?? null) : null;
+  const def = transfer ? transferFor(base, me, tech) : forMe(base, me);
+  Object.assign(sheet, { def, qty: type === "SEND_MONEY" ? 10000 : 1, targetId, roster: [], opener, tech });
+
+  $("sheetTitle").textContent = actionLabel(type);
+  $("sheetDesc").textContent = def.description || "";
+
+  renderFacts();
 
   const warning = [WARNINGS[type], COVERT.has(type) ? SPY_RISK : null].filter(Boolean).join(" ");
   $("sheetWarn").hidden = !warning;
   $("sheetWarn").textContent = warning;
+
+  // Technology to share
+  $("techBlock").hidden = !transfer;
+  if (transfer) {
+    $("techSelect").replaceChildren(...sharableTechs(me).map((t) => {
+      const option = el("option", null, techLabel(t.actionType, techLevel(me, t.actionType)));
+      option.value = t.actionType;
+      return option;
+    }));
+    $("techSelect").value = tech ?? "";
+  }
 
   // Quantity / amount
   $("qtyBlock").hidden = !takesQuantity(def);
@@ -2806,11 +2855,12 @@ function updateSheet() {
   else go = actionLabel(def.actionType).length <= 16 ? actionLabel(def.actionType) : "CONFIRM";
 
   const busyTarget = def.targeted && underWayAgainst(def.actionType, sheet.targetId);
+  const noTech = def.actionType === "TRANSFER_TECHNOLOGY" && !sheet.tech;
   if (busyTarget) go = "UNDER WAY";
   $("sheetGo").textContent = go;
 
   const overCap = quantity && def.actionType !== "SEND_MONEY" && sheet.qty > maxQty();
-  $("sheetGo").disabled = left < 0 || overCap || busyTarget || (def.targeted && !sheet.targetId);
+  $("sheetGo").disabled = left < 0 || overCap || busyTarget || noTech || (def.targeted && !sheet.targetId);
 }
 
 async function loadTargets() {
@@ -2833,6 +2883,7 @@ function renderTargets() {
     // War and peace only make sense against the opposite relation.
     .filter((p) => sheet.def.actionType !== "DECLARE_PEACE" || relations.get(p.id) === "WAR")
     .filter((p) => sheet.def.actionType !== "DECLARE_WAR" || relations.get(p.id) !== "WAR")
+    .filter((p) => sheet.def.actionType !== "TRANSFER_TECHNOLOGY" || relations.get(p.id) !== "WAR")
     .sort((a, b) => formatNation(a.nation).localeCompare(formatNation(b.nation)));
   if (!targets.length) {
     $("targetList").replaceChildren(el("p", "dim", "No other nations to target."));
@@ -2872,6 +2923,7 @@ async function submitSheet() {
   const body = { gameId: state.gameId, actionType: def.actionType };
   if (def.targeted) body.targetPlayerId = sheet.targetId;
   if (takesQuantity(def)) body.quantity = sheet.qty;
+  if (def.actionType === "TRANSFER_TECHNOLOGY") body.researchType = sheet.tech;
   const target = sheet.roster.find((p) => p.id === sheet.targetId);
   const targetName = target ? formatNation(target.nation) : null;
 
@@ -2909,6 +2961,13 @@ function initSheet() {
   $("qtyMinus").addEventListener("click", () => { sheet.qty = Math.max(1, sheet.qty - step()); updateSheet(); });
   $("qtyPlus").addEventListener("click", () => { sheet.qty += step(); updateSheet(); });
   $("sheetGo").addEventListener("click", submitSheet);
+  $("techSelect").addEventListener("change", () => {
+    if (sheet.def?.actionType !== "TRANSFER_TECHNOLOGY") return;
+    sheet.tech = $("techSelect").value || null;
+    sheet.def = transferFor(actionDef("TRANSFER_TECHNOLOGY"), game.me, sheet.tech);
+    renderFacts();
+    updateSheet();
+  });
 }
 
 // ---------------------------------------------------------------------

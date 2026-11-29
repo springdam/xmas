@@ -192,12 +192,14 @@ class ActionServiceTest {
         private final List<ActionType> completed = new ArrayList<>();
 
         @Override
-        public void enqueue(ActionType type, UUID actor, UUID target, int quantity, Instant completesAt) {
+        public void enqueue(ActionType type, UUID actor, UUID target, int quantity, ActionType researchType,
+                            Instant completesAt) {
             calls.add(type);
         }
 
         @Override
-        public void recordCompleted(ActionType type, UUID actor, UUID target, int quantity, Instant at) {
+        public void recordCompleted(ActionType type, UUID actor, UUID target, int quantity, ActionType researchType,
+                                    Instant at) {
             completed.add(type);
         }
     }

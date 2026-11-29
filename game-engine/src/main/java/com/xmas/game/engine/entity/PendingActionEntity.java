@@ -40,6 +40,11 @@ public class PendingActionEntity {
     @Column(name = "quantity", nullable = false)
     private int quantity;
 
+    /** Transfer technology only: the tech being shared. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "research_type")
+    private ActionType researchType;
+
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
 

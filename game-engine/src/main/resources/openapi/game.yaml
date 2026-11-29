@@ -733,6 +733,9 @@ components:
         quantity:
           type: integer
           format: int32
+        researchType:
+          type: string
+          description: TRANSFER_TECHNOLOGY only - the tech being shared.
         status:
           type: string
           enum:

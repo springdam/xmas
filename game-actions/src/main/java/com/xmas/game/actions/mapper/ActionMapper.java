@@ -26,7 +26,9 @@ public final class ActionMapper {
                         : com.xmas.game.actions.api.model.ActionType.fromValue(d.getRequiresBuilt().name()))
                 .maxLevel(d.getMaxLevel())
                 .levelCosts(d.getLevelCosts())
-                .levelDurationsMillis(d.getLevelDurationsMillis());
+                .levelDurationsMillis(d.getLevelDurationsMillis())
+                .researchCostShare(d.getResearchCostShare())
+                .researchTimeShare(d.getResearchTimeShare());
     }
 
     public static com.xmas.game.actions.api.model.ActionResult toDto(ActionResult r) {

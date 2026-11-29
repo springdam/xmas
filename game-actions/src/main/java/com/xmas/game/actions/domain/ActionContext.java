@@ -12,4 +12,6 @@ public class ActionContext {
     private final UUID targetPlayerId;
     private final int quantity;
     private final ActionDefinition definition;
+    /** Transfer technology only: the tech being shared; null for every other action. */
+    private final ActionType researchType;
 }

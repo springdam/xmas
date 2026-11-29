@@ -63,6 +63,7 @@ public enum ActionType {
     DECLARE_WAR(ActionCategory.DIPLOMACY),
     DECLARE_PEACE(ActionCategory.DIPLOMACY),
     SEND_MONEY(ActionCategory.DIPLOMACY),
+    TRANSFER_TECHNOLOGY(ActionCategory.DIPLOMACY),
     HOLD_PARADE(ActionCategory.DIPLOMACY),
     PRAISE_LEADER(ActionCategory.DIPLOMACY),
     HOLD_ELECTION(ActionCategory.DIPLOMACY),

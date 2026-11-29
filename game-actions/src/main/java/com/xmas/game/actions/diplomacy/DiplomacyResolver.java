@@ -1,5 +1,6 @@
 package com.xmas.game.actions.diplomacy;
 
+import com.xmas.game.actions.domain.ActionType;
 import java.util.UUID;
 
 /**
@@ -17,6 +18,12 @@ public interface DiplomacyResolver {
     void declarePeace(UUID actorPlayerId, UUID targetPlayerId);
 
     void sendMoney(UUID actorPlayerId, UUID targetPlayerId, long amount);
+
+    /**
+     * Raises the target one level in {@code tech}, if it is still behind the actor and below the top level;
+     * otherwise the transfer is wasted. Nuclear and other public techs make public news.
+     */
+    void transferTechnology(UUID actorPlayerId, UUID targetPlayerId, ActionType tech, boolean publicNews);
 
     /** Throws unless the actor may hold a parade now (cooldown over, and it would still raise popularity). */
     void assertCanHoldParade(UUID actorPlayerId);

@@ -11,7 +11,9 @@ import java.util.UUID;
  */
 public interface PendingActionQueue {
 
-    void enqueue(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity, Instant completesAt);
+    /** {@code researchType} is the tech a transfer shares; null for every other action. */
+    void enqueue(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity, ActionType researchType,
+                 Instant completesAt);
 
     /**
      * How long an action configured to take {@code normalMillis} really takes in the actor's game:
@@ -22,5 +24,6 @@ public interface PendingActionQueue {
     }
 
     /** Logs an action that took effect at once (it is never resolved by the tick). */
-    void recordCompleted(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity, Instant at);
+    void recordCompleted(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity,
+                         ActionType researchType, Instant at);
 }

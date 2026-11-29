@@ -26,13 +26,15 @@ public class JpaPendingActionQueue implements PendingActionQueue {
 
     @Override
     @Transactional
-    public void enqueue(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity, Instant completesAt) {
+    public void enqueue(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity,
+                        ActionType researchType, Instant completesAt) {
         repository.save(PendingActionEntity.builder()
                 .id(UUID.randomUUID())
                 .actorPlayerId(actorPlayerId)
                 .targetPlayerId(targetPlayerId)
                 .actionType(type)
                 .quantity(quantity)
+                .researchType(researchType)
                 .startedAt(Instant.now())
                 .completesAt(completesAt)
                 .status(PendingActionStatus.PENDING)
@@ -52,13 +54,15 @@ public class JpaPendingActionQueue implements PendingActionQueue {
 
     @Override
     @Transactional
-    public void recordCompleted(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity, Instant at) {
+    public void recordCompleted(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity,
+                                ActionType researchType, Instant at) {
         repository.save(PendingActionEntity.builder()
                 .id(UUID.randomUUID())
                 .actorPlayerId(actorPlayerId)
                 .targetPlayerId(targetPlayerId)
                 .actionType(type)
                 .quantity(quantity)
+                .researchType(researchType)
                 .startedAt(at)
                 .completesAt(at)
                 .status(PendingActionStatus.COMPLETED)

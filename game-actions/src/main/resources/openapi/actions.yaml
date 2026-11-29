@@ -125,6 +125,7 @@ components:
         - DECLARE_WAR
         - DECLARE_PEACE
         - SEND_MONEY
+        - TRANSFER_TECHNOLOGY
         - HOLD_PARADE
         - PRAISE_LEADER
         - HOLD_ELECTION
@@ -193,6 +194,16 @@ components:
           items:
             type: integer
             format: int64
+        researchCostShare:
+          type: number
+          format: double
+          description: >-
+            TRANSFER_TECHNOLOGY only - its price is this share of what the giver's current level of the tech cost
+            to research.
+        researchTimeShare:
+          type: number
+          format: double
+          description: TRANSFER_TECHNOLOGY only - its duration is this share of the giver's level's research time.
     SubmitActionRequest:
       type: object
       required:
@@ -213,6 +224,9 @@ components:
           format: int32
           minimum: 1
           default: 1
+        researchType:
+          $ref: '#/components/schemas/ActionType'
+          description: TRANSFER_TECHNOLOGY only - the tech (a RESEARCH_* action) to share with the target.
     ActionResult:
       type: object
       required:

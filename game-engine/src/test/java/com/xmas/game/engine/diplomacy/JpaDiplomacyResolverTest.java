@@ -8,6 +8,10 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.xmas.game.actions.config.ActionProperties;
+import com.xmas.game.actions.domain.ActionType;
+import com.xmas.game.actions.research.ResearchGateway;
+import com.xmas.game.actions.service.ActionDefinitionCatalog;
 import com.xmas.game.common.domain.Nation;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.common.error.BadRequestException;
@@ -24,6 +28,9 @@ import com.xmas.game.engine.palace.PalaceService;
 import com.xmas.game.engine.un.UnService;
 import com.xmas.game.engine.worldevent.WorldEventService;
 import java.time.Instant;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +49,20 @@ class JpaDiplomacyResolverTest {
     private PlayerEntity target;
     private GameEntity game;
     private JpaDiplomacyResolver resolver;
+    private final Map<UUID, Map<ActionType, Integer>> levels = new HashMap<>();
+
+    /** Research kept in memory, like the engine's JPA gateway keeps it in the database. */
+    private final ResearchGateway research = new ResearchGateway() {
+        @Override
+        public int level(UUID playerId, ActionType tech) {
+            return levels.getOrDefault(playerId, Map.of()).getOrDefault(tech, 0);
+        }
+
+        @Override
+        public void advanceResearch(UUID playerId, ActionType tech) {
+            levels.computeIfAbsent(playerId, p -> new EnumMap<>(ActionType.class)).merge(tech, 1, Integer::sum);
+        }
+    };
 
     @BeforeEach
     void setUp() {
@@ -64,8 +85,16 @@ class JpaDiplomacyResolverTest {
         when(unService.boostFactor(any())).thenReturn(1.0);
         WorldEventService worldEventService = mock(WorldEventService.class);
         when(worldEventService.boostFactor(any())).thenReturn(1.0);
+        ActionProperties actions = new ActionProperties();
+        ActionProperties.Definition cryptography = new ActionProperties.Definition();
+        cryptography.setCostCash(100_000);
+        cryptography.setMaxLevel(2);
+        actions.getDefinitions().put(ActionType.RESEARCH_CRYPTOGRAPHY, cryptography);
+        ActionDefinitionCatalog catalog = new ActionDefinitionCatalog(actions);
+        catalog.reload();
         resolver = new JpaDiplomacyResolver(playerRepository, relationRepository, gameRepository,
-                properties, mock(NewsService.class), new PopularityBoostService(properties, modifiers, unService, worldEventService), mock(PalaceService.class));
+                properties, mock(NewsService.class), new PopularityBoostService(properties, modifiers, unService, worldEventService), mock(PalaceService.class),
+                research, catalog);
     }
 
     @Test
@@ -86,6 +115,40 @@ class JpaDiplomacyResolverTest {
         // +3, then +3*0.6 = +2, then +3*0.36 = +1
         assertThat(actor.getPopularity()).isEqualTo(56);
         assertThat(actor.getPopularityBoostCount()).isEqualTo(3);
+    }
+
+    @Test
+    void transferTechnology_raisesTheTargetOneLevelAndTheGiverKeepsIt() {
+        research.advanceResearch(actorId, ActionType.RESEARCH_CRYPTOGRAPHY);
+        research.advanceResearch(actorId, ActionType.RESEARCH_CRYPTOGRAPHY);
+
+        resolver.transferTechnology(actorId, targetId, ActionType.RESEARCH_CRYPTOGRAPHY, false);
+
+        assertThat(research.level(targetId, ActionType.RESEARCH_CRYPTOGRAPHY)).isEqualTo(1);
+        assertThat(research.level(actorId, ActionType.RESEARCH_CRYPTOGRAPHY)).isEqualTo(2);
+    }
+
+    @Test
+    void transferTechnology_isWastedWhenTheTargetCaughtUpMeanwhile() {
+        research.advanceResearch(actorId, ActionType.RESEARCH_CRYPTOGRAPHY);
+        research.advanceResearch(targetId, ActionType.RESEARCH_CRYPTOGRAPHY);
+
+        resolver.transferTechnology(actorId, targetId, ActionType.RESEARCH_CRYPTOGRAPHY, false);
+
+        assertThat(research.level(targetId, ActionType.RESEARCH_CRYPTOGRAPHY)).isEqualTo(1);
+    }
+
+    @Test
+    void transferTechnology_neverGoesPastTheTopLevel() {
+        for (int i = 0; i < 3; i++) {
+            research.advanceResearch(actorId, ActionType.RESEARCH_CRYPTOGRAPHY);   // beyond max, e.g. via an old save
+        }
+        research.advanceResearch(targetId, ActionType.RESEARCH_CRYPTOGRAPHY);
+        research.advanceResearch(targetId, ActionType.RESEARCH_CRYPTOGRAPHY);
+
+        resolver.transferTechnology(actorId, targetId, ActionType.RESEARCH_CRYPTOGRAPHY, false);
+
+        assertThat(research.level(targetId, ActionType.RESEARCH_CRYPTOGRAPHY)).isEqualTo(2);
     }
 
     @Test

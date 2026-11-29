@@ -35,8 +35,10 @@ public class ActionController implements ActionsApi {
         UUID actorPlayerId = sessionIdentity.requirePlayer(xSessionToken, request.getGameId());
         ActionType type = ActionMapper.toDomainType(request.getActionType());
         int quantity = request.getQuantity() == null ? 1 : request.getQuantity();
+        ActionType researchType = request.getResearchType() == null ? null
+                : ActionMapper.toDomainType(request.getResearchType());
         ActionResult result = actionService.submit(
-                type, actorPlayerId, request.getTargetPlayerId(), quantity);
+                type, actorPlayerId, request.getTargetPlayerId(), quantity, researchType);
         return ResponseEntity.ok(ActionMapper.toDto(result));
     }
 }

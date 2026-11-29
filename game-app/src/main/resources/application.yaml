@@ -144,6 +144,9 @@ game:
     # Research level n costs cost x cost-factor[n-1] and takes duration x duration-factor[n-1].
     research-level-cost-factors: [1.0, 2.0, 3.0]
     research-level-duration-factors: [1.0, 1.5, 2.0]
+    # Sharing a tech costs this share of what your level of it cost to research, and takes this share of its time.
+    transfer-technology-cost-share: 0.4
+    transfer-technology-time-share: 0.5
     definitions:
       build-farm:
         cost-cash: 10000
@@ -495,6 +498,12 @@ game:
         targeted: true
         public-visibility: false
         description: "Send financial aid to another nation. Gifts of $10,000+ raise your popularity. Quantity is the dollar amount."
+      transfer-technology:
+        cost-cash: 0                # priced from the tech shared: see transfer-technology-cost-share
+        duration-millis: 0
+        targeted: true
+        public-visibility: false
+        description: "Send your scientists to teach another nation one level of a technology you know. You keep it."
       hold-parade:
         cost-cash: 20000
         duration-millis: 0
