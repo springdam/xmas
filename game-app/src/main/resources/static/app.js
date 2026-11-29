@@ -171,7 +171,8 @@ const SCREEN_TITLES = {
 function show(screen) {
   for (const id of Object.keys(SCREEN_TITLES)) $(id).hidden = id !== screen;
   $("screenTitle").textContent = SCREEN_TITLES[screen];
-  $("gmBar").hidden = true;   // only the game master's game screen shows it
+  $("gmBar").hidden = true;       // only the game master's game screen shows it
+  $("playerBar").hidden = true;   // only a nation's game screen shows it
   if (screen !== "game") document.body.classList.remove("tabbed", "gm");
   document.body.classList.toggle("site-admin", screen === "admin");
   window.scrollTo(0, 0);
@@ -781,6 +782,7 @@ function renderPlayer(me, info) {
 /** The admin gets a control console instead of a nation. */
 function applyRole(adminView) {
   $("hud").hidden = adminView;
+  $("playerBar").hidden = adminView;
   $("tabbar").hidden = adminView;
   $("adminPanel").hidden = !adminView;
   document.body.classList.toggle("tabbed", !adminView);
@@ -1005,6 +1007,11 @@ function renderNation(me) {
   $("popFill").style.width = `${Math.max(0, Math.min(100, pop))}%`;
   $("popFill").className = `popfill ${popLevel(pop)}`;
   $("popBar").setAttribute("aria-valuenow", pop);
+  // The same two numbers in the top bar, which stays put while the page scrolls.
+  $("barCash").textContent = fmtShortCash(p.cash);
+  $("barCash").title = fmtCash(p.cash);
+  $("barPop").textContent = `${pop}%`;
+  $("barPop").className = `tag ${popLevel(pop)}`;
 
   // Stat windows
   if (!$("nationSections").children.length) buildNationSections();
@@ -2042,6 +2049,7 @@ const WARNINGS = {
   SEND_MONEY: "Gifts of $10,000 or more raise your popularity, less each time (like parades).",
   HOLD_ELECTION: "Resets your parade bonus, but freezes all non-military actions for a while.",
   HOLD_PARADE: "Each parade adds less than the last; crowds slowly recover over time. One parade every 3 minutes.",
+  HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
   DEMOLISH_FARM: "Torn down at once, with no refund. The land is free to build on. " + FOOD_RULE,
   BUILD_FACTORY: FOOD_RULE,
   BUILD_ROBOT_FACTORY: FOOD_RULE,
@@ -2100,7 +2108,9 @@ function forMe(def, me) {
 
 /** "$15,000", "Free", or "any sum" for sending money. */
 const costLabel = (def) =>
-  def.actionType === "SEND_MONEY" ? "any sum" : def.costCash > 0 ? fmtCash(def.costCash) : "Free";
+  def.actionType === "SEND_MONEY" ? "any sum"
+    : def.actionType === "HOLD_FEAST" ? `${fmtCash(def.costCash)} + 5%`   // plus a share of the treasury
+      : def.costCash > 0 ? fmtCash(def.costCash) : "Free";
 
 function fmtDuration(ms) {
   if (ms <= 0) return "Instant";

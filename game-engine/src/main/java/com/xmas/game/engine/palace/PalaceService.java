@@ -6,6 +6,7 @@ import com.xmas.game.common.error.NotFoundException;
 import com.xmas.game.engine.config.GameClockProperties;
 import com.xmas.game.engine.config.PalaceProperties;
 import com.xmas.game.engine.domain.PalacePart;
+import com.xmas.game.engine.domain.Popularity;
 import com.xmas.game.engine.domain.PalaceStyle;
 import com.xmas.game.engine.entity.GameEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
@@ -112,9 +113,16 @@ public class PalaceService {
         }
         palace.setTier(part, next);
         palaceRepository.save(palace);
+        // The people admire a grander palace: an upgrade lifts popularity, more for the finer tiers.
+        int gain = popularityFor(next);
+        int before = player.getPopularity();
+        player.setPopularity(Popularity.clamp(before + gain));
+        playerRepository.save(player);
+        int lifted = player.getPopularity() - before;
         newsService.record(player.getGameId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, playerId, null,
-                "%s's palace now boasts %s.".formatted(player.getNation(),
-                        part.described(style(palace).tierName(next))),
+                "%s's palace now boasts %s.%s".formatted(player.getNation(),
+                        part.described(style(palace).tierName(next)),
+                        lifted > 0 ? " The people are impressed (+%d popularity).".formatted(lifted) : ""),
                 gameTime(player));
         return palace;
     }
@@ -235,6 +243,12 @@ public class PalaceService {
                 .orElse(clock.getNormalTickMillis());
         long minMillis = Math.round(properties.getMinWarMinutes() * 60_000.0 * tick / clock.getNormalTickMillis());
         return since != null && since.isBefore(Instant.now().minusMillis(minMillis));
+    }
+
+    /** Popularity an upgrade to this tier brings; tiers past the list reuse its last value. */
+    public int popularityFor(int tier) {
+        List<Integer> perTier = properties.getPopularityPerTier();
+        return perTier.isEmpty() ? 0 : perTier.get(Math.min(tier, perTier.size()) - 1);
     }
 
     public long tierCost(int tier) {

@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 030-war-spoils-and-feasts
+      author: xmas
+      changes:
+        - addColumn:
+            tableName: player_economy
+            columns:
+              - column: { name: land_change, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addColumn:
+            tableName: player
+            columns:
+              - column: { name: last_feast_tick, type: BIGINT }

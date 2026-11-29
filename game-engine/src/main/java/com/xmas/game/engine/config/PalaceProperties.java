@@ -15,6 +15,8 @@ public class PalaceProperties {
     private int maxTier = 4;
     /** Cash price of buying each tier (index 0 = tier 1). */
     private List<Long> tierCosts = List.of(20_000L, 50_000L, 120_000L, 250_000L);
+    /** Popularity a palace upgrade brings at once, by the tier reached (index 0 = tier 1). */
+    private List<Integer> popularityPerTier = List.of(1, 2, 3, 4);
 
     /** A token for every this many attacks won. */
     private int victoriesPerToken = 3;

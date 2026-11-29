@@ -6,6 +6,9 @@ import com.xmas.game.combat.domain.CombatOutcome;
 import com.xmas.game.combat.domain.UnitType;
 import com.xmas.game.combat.service.CombatCalculator;
 import com.xmas.game.common.error.NotFoundException;
+import com.xmas.game.engine.economy.IncomeService;
+import com.xmas.game.engine.config.WarProperties;
+import com.xmas.game.engine.config.NationProperties;
 import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.domain.Popularity;
@@ -46,6 +49,9 @@ public class JpaCombatResolver implements CombatResolver {
     private final BuildingDamageService buildingDamageService;
     private final EconomyProperties economyProperties;
     private final PalaceService palaceService;
+    private final IncomeService incomeService;
+    private final NationProperties nationProperties;
+    private final WarProperties warProperties;
 
     @Override
     @Transactional
@@ -77,6 +83,7 @@ public class JpaCombatResolver implements CombatResolver {
         militaryRepository.save(defenderMil);
         BuildingDamageService.Losses buildingsLost = null;
         int popularityLost = 0;
+        String spoils = "";
         if (outcome.isAttackerVictory()) {
             // A beaten defender's economy takes damage in proportion to how badly they lost.
             PlayerEconomyEntity economy = economy(defenderPlayerId);
@@ -94,14 +101,73 @@ public class JpaCombatResolver implements CombatResolver {
             defender.setWarStrain(defender.getWarStrain() + 1);
             palaceService.recordAttackVictory(attackerPlayerId);
             palaceService.onBattleLost(defenderPlayerId, outcome.getDefenderLossFraction(), attacker.getNation());
+            spoils = takeSpoils(attacker, defender, economy, outcome.getDefenderLossFraction());
             playerRepository.save(defender);
+            playerRepository.save(attacker);
         }
 
         newsService.record(attacker.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC,
-                attackerPlayerId, defenderPlayerId, headline(attacker, defender, outcome, buildingsLost, popularityLost),
+                attackerPlayerId, defenderPlayerId, headline(attacker, defender, outcome, buildingsLost, popularityLost) + spoils,
                 gameTime(attacker));
         log.info("Attack {} -> {} resolved (attackerVictory={})",
                 attackerPlayerId, defenderPlayerId, outcome.isAttackerVictory());
+    }
+
+    /**
+     * What the winner takes home: plunder in proportion to how badly the defender lost, capped at a
+     * minute of the defender's income, and one plot of land for a crushing win (within the floor and ceiling).
+     */
+    private String takeSpoils(PlayerEntity attacker, PlayerEntity defender, PlayerEconomyEntity defenderEconomy,
+                              double lossFraction) {
+        StringBuilder text = new StringBuilder();
+        long cap = Math.round(incomeService.perTick(defender.getId(), defenderEconomy, defender.getPopularity())
+                * warProperties.getPlunderMaxIncomeTicks());
+        long plunder = Math.max(0, Math.min(Math.round(defender.getCash() * warProperties.getPlunderShare() * lossFraction), cap));
+        if (plunder > 0) {
+            defender.setCash(defender.getCash() - plunder);
+            attacker.setCash(attacker.getCash() + plunder);
+            text.append(" %s plundered $%d.".formatted(attacker.getNation(), plunder));
+        }
+        if (lossFraction >= warProperties.getLandCaptureLossFraction()) {
+            PlayerEconomyEntity attackerEconomy = economy(attacker.getId());
+            int start = nationProperties.getStart().getLand();
+            int defenderLand = start + defenderEconomy.getLandChange();
+            int attackerLand = start + attackerEconomy.getLandChange();
+            if (defenderLand > warProperties.getLandFloor() && attackerLand < warProperties.getLandCeiling()) {
+                defenderEconomy.setLandChange(defenderEconomy.getLandChange() - 1);
+                attackerEconomy.setLandChange(attackerEconomy.getLandChange() + 1);
+                String lostBuilding = clearPlot(defenderEconomy, defenderLand - 1);
+                economyRepository.save(defenderEconomy);
+                economyRepository.save(attackerEconomy);
+                text.append(" %s seized a plot of land from %s%s.".formatted(attacker.getNation(), defender.getNation(),
+                        lostBuilding == null ? "" : ", and the " + lostBuilding + " on it"));
+            }
+        }
+        return text.toString();
+    }
+
+    /** If the loser now has more buildings than land, the plot taken had one on it: their most numerous kind. */
+    private static String clearPlot(PlayerEconomyEntity economy, int land) {
+        int buildings = economy.getFarms() + economy.getFactories() + economy.getRobotFactories() + economy.getBanks();
+        if (buildings <= land) {
+            return null;
+        }
+        int most = Math.max(Math.max(economy.getFarms(), economy.getFactories()),
+                Math.max(economy.getRobotFactories(), economy.getBanks()));
+        if (economy.getFactories() == most) {
+            economy.setFactories(most - 1);
+            return "factory";
+        }
+        if (economy.getBanks() == most) {
+            economy.setBanks(most - 1);
+            return "bank";
+        }
+        if (economy.getFarms() == most) {
+            economy.setFarms(most - 1);
+            return "farm";
+        }
+        economy.setRobotFactories(most - 1);
+        return "robot factory";
     }
 
     private void applyLosses(PlayerMilitaryEntity mil, CombatOutcome outcome, boolean attackerSide) {

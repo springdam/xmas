@@ -66,6 +66,7 @@ public enum ActionType {
     HOLD_PARADE(ActionCategory.DIPLOMACY),
     PRAISE_LEADER(ActionCategory.DIPLOMACY),
     HOLD_ELECTION(ActionCategory.DIPLOMACY),
+    HOLD_FEAST(ActionCategory.DIPLOMACY),
     ATTACK(ActionCategory.DIPLOMACY),
     SPECIAL_WEAPON_ATTACK(ActionCategory.DIPLOMACY),
     THERMONUCLEAR_STRIKE(ActionCategory.DIPLOMACY),

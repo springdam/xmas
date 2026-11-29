@@ -56,4 +56,18 @@ public class PopularityProperties {
 
     /** Below this popularity a leader can be assassinated. At 0 the government falls. */
     private int vulnerabilityThreshold = 35;
+
+    /**
+     * Unrest: popularity drifts down towards unrestAbove by one point every unrestTicks, and every
+     * highUnrestTicks above highUnrestAbove. Below unrestAbove it doesn't fall by itself.
+     */
+    private int unrestAbove = 50;
+    private long unrestTicks = 60;
+    private int highUnrestAbove = 75;
+    private long highUnrestTicks = 30;
+
+    /** Public feast: costs the action's price plus this share of the treasury, lifts popularity, then a cooldown. */
+    private double feastTreasuryShare = 0.05;
+    private int feastBonus = 6;
+    private long feastCooldownTicks = 120;
 }

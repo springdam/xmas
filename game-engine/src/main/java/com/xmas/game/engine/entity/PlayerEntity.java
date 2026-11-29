@@ -58,6 +58,10 @@ public class PlayerEntity {
     @Column(name = "last_parade_tick")
     private Long lastParadeTick;
 
+    /** Tick of the player's last public feast, or null if they never held one (feasts have a cooldown). */
+    @Column(name = "last_feast_tick")
+    private Long lastFeastTick;
+
     /** Parades held since the last election; at the limit the next one needs an election first. */
     @Column(name = "parades_since_election", nullable = false)
     private int paradesSinceElection;
