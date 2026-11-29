@@ -764,6 +764,7 @@ async function pollGame() {
     await pollDash(roster);
     renderAdmin(info, roster);
   } else renderPlayer(me, info);
+  receiveIncoming(adminView || me.player.eliminated ? [] : me.incoming, info.status === "PAUSED");
   if (feed) receiveNews(feed);
   if (!adminView) receiveRoster(roster);
   if (unOverview && !adminView) receiveUn(unOverview);
@@ -1064,6 +1065,173 @@ function renderBanners(info, p, adminView) {
     return b;
   }));
 }
+
+// ---------- Under attack: the incoming warning and the impact card ----------
+
+const ALARM_KEY = "xmas.alarm";
+const alarmOn = () => { try { return localStorage.getItem(ALARM_KEY) !== "off"; } catch { return true; } };
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const alarm = { list: [], at: 0, paused: false, heard: new Set(), ticker: null };
+const impacts = [];
+
+let alarmAudio = null;
+/** Browsers only play sound after a tap: open the audio on the first one. */
+function unlockAlarmAudio() {
+  try {
+    alarmAudio = alarmAudio || new (window.AudioContext || window.webkitAudioContext)();
+    if (alarmAudio.state === "suspended") alarmAudio.resume();
+  } catch { /* no audio */ }
+}
+document.addEventListener("pointerdown", unlockAlarmAudio);
+
+/** Plays an alarm built from oscillators (and noise), unless the player muted alarms. */
+function alarmSound(kind) {
+  if (!alarmOn() || !alarmAudio || alarmAudio.state !== "running") return;
+  try {
+    const ctx = alarmAudio, t = ctx.currentTime, out = ctx.destination;
+    const voice = (type, gain, start, end) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      g.gain.setValueAtTime(gain, start);
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      o.connect(g).connect(out);
+      o.start(start);
+      o.stop(end);
+      return o;
+    };
+    if (kind === "siren") {          // an air-raid wail, up and down twice
+      const o = voice("sawtooth", 0.05, t, t + 2.6);
+      o.frequency.setValueAtTime(420, t);
+      [0, 1].forEach((i) => {
+        o.frequency.linearRampToValueAtTime(1050, t + i * 1.3 + 0.65);
+        o.frequency.linearRampToValueAtTime(420, t + i * 1.3 + 1.3);
+      });
+    } else if (kind === "boom") {    // a low thump under a burst of rumble
+      const o = voice("sine", 0.5, t, t + 1.4);
+      o.frequency.setValueAtTime(110, t);
+      o.frequency.exponentialRampToValueAtTime(30, t + 1.2);
+      const len = ctx.sampleRate * 1.5, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
+      const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      n.buffer = buf;
+      f.type = "lowpass";
+      f.frequency.value = 500;
+      g.gain.value = 0.4;
+      n.connect(f).connect(g).connect(out);
+      n.start(t);
+    } else if (kind === "fanfare") { // a short rising call: you held
+      [523, 659, 784, 1047].forEach((freq, i) => {
+        const o = voice("square", 0.06, t + i * 0.14, t + i * 0.14 + (i === 3 ? 0.5 : 0.13));
+        o.frequency.value = freq;
+      });
+    }
+  } catch { /* no audio */ }
+}
+
+const buzz = (pattern) => { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch { /* ignore */ } };
+
+/** The announced attacks marching on you, from your own state: a siren for each new one, then a live countdown. */
+function receiveIncoming(list, paused) {
+  alarm.list = list || [];
+  alarm.at = Date.now();
+  alarm.paused = paused;
+  const fresh = alarm.list.filter((a) => !alarm.heard.has(a.id));
+  for (const a of fresh) alarm.heard.add(a.id);
+  if (fresh.length) {
+    alarmSound("siren");
+    buzz([400, 150, 400, 150, 800]);
+  }
+  if (alarm.list.length && !alarm.ticker) alarm.ticker = setInterval(renderIncoming, 1000);
+  renderIncoming();
+}
+
+function renderIncoming() {
+  const box = $("incoming");
+  const elapsed = alarm.paused ? 0 : Date.now() - alarm.at;
+  const live = alarm.list.map((a) => ({ ...a, left: Math.max(0, a.landsInMillis - elapsed) }));
+  document.body.classList.toggle("under-attack", live.length > 0);
+  if (!live.length) {
+    box.hidden = true;
+    box.replaceChildren();
+    clearInterval(alarm.ticker);
+    alarm.ticker = null;
+    return;
+  }
+  box.hidden = false;
+  const rows = live.map((a) => {
+    const s = Math.ceil(a.left / 1000);
+    const when = s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "ARRIVING";
+    const row = el("div", "incoming-row");
+    row.append(el("span", "incoming-sign", "⚠"),
+      el("span", "grow", `${nationOf(a.actorPlayerId)}'S ARMY IS MARCHING ON YOU`),
+      el("span", "incoming-clock", alarm.paused ? `${when} PAUSED` : when));
+    return row;
+  });
+  const mute = el("button", "incoming-mute", alarmOn() ? "SOUND ON" : "MUTED");
+  mute.type = "button";
+  mute.addEventListener("click", () => {
+    try { localStorage.setItem(ALARM_KEY, alarmOn() ? "off" : "on"); } catch { /* ignore */ }
+    renderIncoming();
+  });
+  const foot = el("div", "incoming-foot");
+  foot.append(el("span", "grow", "Build up your army and missiles before it lands."), mute);
+  box.replaceChildren(...rows, foot);
+}
+
+/** What a news event about you earns a full-screen card for: battles you lost or held, and nukes. */
+function impactOf(ev) {
+  const h = tidy(ev.headline);
+  const who = nationOf(ev.actorPlayerId);
+  const rest = h.replace(/^(.+?[.!?])(\s|$)/s, "").trim();
+  if (ev.type === "ATTACK" && / and broke through/.test(h)) {
+    return { kind: "defeat", title: "YOUR LINES HAVE BROKEN", sub: `${who} attacked and won.`, body: rest, sound: "boom", shake: "hard" };
+  }
+  if (ev.type === "ATTACK" && / but was repelled/.test(h)) {
+    return { kind: "held", title: "YOU HELD THE LINE", sub: `${who} attacked and was thrown back.`, body: rest, sound: "fanfare", shake: "soft" };
+  }
+  const nuke = h.match(/warhead\(s\).*?(\d+) intercepted, (\d+) struck home/);
+  if (nuke) {
+    const struck = Number(nuke[2]);
+    return struck > 0
+      ? { kind: "nuke", title: "NUCLEAR STRIKE", sub: `${who} nuked you: ${struck} warhead${struck === 1 ? "" : "s"} struck home.`, body: rest, sound: "boom", shake: "hard" }
+      : { kind: "held", title: "ALL WARHEADS INTERCEPTED", sub: `${who} launched at you, and your nuke defence stopped every one.`, body: rest, sound: "fanfare", shake: "soft" };
+  }
+  return null;
+}
+
+function showImpact(hit) {
+  impacts.push(hit);
+  if (impacts.length === 1) playImpact();
+}
+
+function playImpact() {
+  const hit = impacts[0];
+  const box = $("impact");
+  if (!hit) {
+    box.hidden = true;
+    return;
+  }
+  box.className = `impact ${hit.kind}`;
+  const card = el("div", "impact-card");
+  card.append(el("div", "impact-title", hit.title), el("div", "impact-sub", hit.sub));
+  if (hit.body) card.append(el("div", "impact-body", hit.body));
+  card.append(el("div", "impact-tap", impacts.length > 1 ? `TAP FOR THE NEXT (${impacts.length - 1} MORE)` : "TAP TO CONTINUE"));
+  box.replaceChildren(card);
+  box.hidden = false;
+  alarmSound(hit.sound);
+  buzz(hit.shake === "hard" ? [900, 200, 600] : [120, 80, 120]);
+  if (!calm()) {
+    const screen = $("game");
+    screen.classList.remove("shake-hard", "shake-soft");
+    void screen.offsetWidth;   // restart the shake
+    screen.classList.add(`shake-${hit.shake}`);
+  }
+}
+
+$("impact").addEventListener("click", () => {
+  impacts.shift();
+  playImpact();
+});
 
 // ---------- Admin console ----------
 
@@ -2711,9 +2879,17 @@ function receiveNews(feed) {
   // Heads-up when someone acts against you and you're looking elsewhere.
   if (news.loaded && !newsTabOpen()) {
     for (const ev of fresh) {
-      if (ev.targetPlayerId === state.playerId && ev.actorPlayerId !== state.playerId) {
+      if (ev.targetPlayerId === state.playerId && ev.actorPlayerId !== state.playerId && !impactOf(ev)) {
         toast(tidy(ev.headline).match(/^(.+?[.!?])(\s|$)/)?.[1] || tidy(ev.headline), "alert");
       }
+    }
+  }
+  // Hits on you land with a full-screen card, whatever tab you are on.
+  if (news.loaded) {
+    for (const ev of fresh) {
+      if (ev.targetPlayerId !== state.playerId || ev.actorPlayerId === state.playerId) continue;
+      const hit = impactOf(ev);
+      if (hit) showImpact(hit);
     }
   }
   if (!news.loaded) {

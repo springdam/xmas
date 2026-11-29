@@ -7,6 +7,7 @@ import com.xmas.game.engine.api.GameApi;
 import com.xmas.game.engine.api.model.GameListing;
 import com.xmas.game.engine.api.model.ChoosePalaceStyleRequest;
 import com.xmas.game.engine.api.model.GameResponse;
+import com.xmas.game.engine.api.model.IncomingAttack;
 import com.xmas.game.engine.api.model.PalaceResponse;
 import com.xmas.game.engine.api.model.UpgradePalaceRequest;
 import com.xmas.game.engine.api.model.PlayerResponse;
@@ -175,6 +176,10 @@ public class GameController implements GameApi {
                     .nextParadeGain(popularityBoostService.nextParadeGain(player))
                     .paradeReadyAtTick(popularityBoostService.paradeReadyAtTick(player))
                     .paradesLeft(popularityBoostService.paradesLeft(player));
+            state.incoming(gameService.incomingAttacks(playerId).stream()
+                    .map(i -> new IncomingAttack(i.id(), i.actorPlayerId(), i.actionType().name(), i.landsInMillis())
+                            .quantity(i.quantity()))
+                    .toList());
         }
         return ResponseEntity.ok(state);
     }

@@ -265,6 +265,25 @@ public class GameService {
 
     /** A viewer sees rivals' full state only with the Satellite Network research and a live satellite. */
     @Transactional(readOnly = true)
+    /** A publicly announced attack on its way to a player, and the real time until it lands. */
+    public record Incoming(UUID id, UUID actorPlayerId, com.xmas.game.actions.domain.ActionType actionType, int quantity,
+                           long landsInMillis) {
+    }
+
+    /** Announced attacks marching on this player, soonest first. While paused the countdown stands still. */
+    @Transactional(readOnly = true)
+    public List<Incoming> incomingAttacks(UUID playerId) {
+        PlayerEntity player = getPlayer(playerId);
+        GameEntity game = getGame(player.getGameId());
+        Instant now = game.getPausedAt() != null ? game.getPausedAt() : Instant.now();
+        return pendingActionRepository.findByTargetPlayerIdAndActionTypeInAndStatusOrderByCompletesAt(
+                        playerId, Set.of(com.xmas.game.actions.domain.ActionType.ATTACK), PendingActionStatus.PENDING)
+                .stream()
+                .map(p -> new Incoming(p.getId(), p.getActorPlayerId(), p.getActionType(), p.getQuantity(),
+                        Math.max(0, p.getCompletesAt().toEpochMilli() - now.toEpochMilli())))
+                .toList();
+    }
+
     public boolean hasSatelliteIntel(UUID viewerId) {
         return researchRepository.findByPlayerIdAndResearchType(
                         viewerId, com.xmas.game.actions.domain.ActionType.RESEARCH_SATELLITE_NETWORK).isPresent()

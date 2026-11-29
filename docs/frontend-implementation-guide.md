@@ -321,6 +321,7 @@ When a resolution forbids an action, `POST /actions` returns 400 with a message 
 - **Eliminated** — `player.eliminated === true` → show a defeated state; the server rejects further actions. A nation falls when its popularity hits 0% (on the next tick), or when its leader is killed by an assassination (possible only below 35% popularity).
 - **Pauses** — while a game is `PAUSED` nothing advances: no ticks, no income, and builds, research and strikes under way stand still. On resume the server pushes every timer back by the length of the pause, so an `ActionResult.completesAt` you stored is late by however much `pausedMillis` has grown since you got it. Add that growth to keep countdowns honest; while paused, `pausedMillis` already includes the pause so far.
 - **Election freeze** — while `frozenUntilTick > currentTick`, only military actions succeed; others return 400. You can pre-dim non-military actions when frozen.
+- **Under attack** — your own state carries `incoming`: announced attacks marching on you, soonest first, each with `landsInMillis` (frozen while paused). The bundled client shows a blinking countdown banner, pulses a red frame round the screen, sounds a siren and vibrates on each new one. When a battle you lost or held, or a nuke, lands on you, it shows a full-screen card with a sound and a screen shake. Players can mute the alarms on the banner.
 - **403** on the news feed → you requested a feed that isn't yours; always poll with your own `playerId`.
 
 ---

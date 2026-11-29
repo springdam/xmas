@@ -1100,6 +1100,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RelationResponse'
+        incoming:
+          type: array
+          description: Announced attacks on their way to you, soonest first. Only on your own state.
+          items:
+            $ref: '#/components/schemas/IncomingAttack'
+    IncomingAttack:
+      type: object
+      required:
+        - id
+        - actorPlayerId
+        - actionType
+        - landsInMillis
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorPlayerId:
+          type: string
+          format: uuid
+        actionType:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        landsInMillis:
+          type: integer
+          format: int64
+          description: Real time until it lands (stands still while the game is paused).
     ErrorResponse:
       type: object
       required:

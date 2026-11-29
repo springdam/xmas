@@ -174,4 +174,28 @@ class GameServiceLobbyTest {
         assertThatThrownBy(() -> service.activity(running.getId(), nation.getId(), 50))
                 .isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    void incomingAttacksCountDownToLandingAndStandStillWhilePaused() {
+        GameEntity running = game(GameStatus.RUNNING, "2026-10-05T09:00:00Z");
+        PlayerEntity victim = player(running, me, false);
+        UUID attacker = UUID.randomUUID();
+        Instant pausedAt = Instant.parse("2026-10-05T10:00:00Z");
+        running.setPausedAt(pausedAt);
+        PendingActionEntity march = PendingActionEntity.builder().id(UUID.randomUUID()).actorPlayerId(attacker)
+                .targetPlayerId(victim.getId()).actionType(com.xmas.game.actions.domain.ActionType.ATTACK)
+                .quantity(1).completesAt(pausedAt.plusSeconds(42)).build();
+        when(playerRepository.findById(victim.getId())).thenReturn(Optional.of(victim));
+        when(gameRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        when(pendingActionRepository.findByTargetPlayerIdAndActionTypeInAndStatusOrderByCompletesAt(any(), any(), any()))
+                .thenReturn(List.of(march));
+
+        List<GameService.Incoming> incoming = service.incomingAttacks(victim.getId());
+
+        assertThat(incoming).singleElement().satisfies(i -> {
+            assertThat(i.id()).isEqualTo(march.getId());
+            assertThat(i.actorPlayerId()).isEqualTo(attacker);
+            assertThat(i.landsInMillis()).isEqualTo(42_000);
+        });
+    }
 }

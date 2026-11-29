@@ -34,6 +34,10 @@ public interface PendingActionRepository extends JpaRepository<PendingActionEnti
             """)
     List<PendingActionEntity> findByGameIdNewestFirst(@Param("gameId") UUID gameId, Pageable pageable);
 
+    /** Actions of these types aimed at a player and still under way, soonest first (incoming attacks). */
+    List<PendingActionEntity> findByTargetPlayerIdAndActionTypeInAndStatusOrderByCompletesAt(
+            UUID targetPlayerId, Collection<ActionType> actionTypes, PendingActionStatus status);
+
     Optional<PendingActionEntity> findFirstByActorPlayerIdAndActionTypeInAndStatus(
             UUID actorPlayerId, Collection<ActionType> actionTypes, PendingActionStatus status);
 
