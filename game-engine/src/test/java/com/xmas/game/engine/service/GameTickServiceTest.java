@@ -194,6 +194,35 @@ class GameTickServiceTest {
     }
 
     @Test
+    void tick_contentedPeopleGrowRestlessTowardsFifty() {
+        UUID gameId = UUID.randomUUID();
+        GameEntity game = GameEntity.builder()
+                .id(gameId).status(GameStatus.RUNNING).currentTick(59)   // this tick is 60: both clocks strike
+                .gameTime(Instant.parse("2026-01-01T00:00:00Z")).tickDurationMillis(5000).createdAt(Instant.now())
+                .build();
+        PlayerEntity adored = nation(gameId, 80), liked = nation(gameId, 60), middling = nation(gameId, 50);
+
+        when(gameRepository.findByStatus(GameStatus.RUNNING)).thenReturn(List.of(game));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(adored, liked, middling));
+        when(pendingActionRepository
+                .findByStatusAndCompletesAtLessThanEqualOrderByCompletesAt(eq(PendingActionStatus.PENDING), any()))
+                .thenReturn(List.of());
+
+        tickService.tick();
+
+        assertThat(adored.getPopularity()).isEqualTo(79);     // above 75: every 30 ticks
+        assertThat(liked.getPopularity()).isEqualTo(59);      // above 50: every 60 ticks
+        assertThat(middling.getPopularity()).isEqualTo(50);   // at 50 it doesn't fall by itself
+    }
+
+    private static PlayerEntity nation(UUID gameId, int popularity) {
+        return PlayerEntity.builder()
+                .id(UUID.randomUUID()).gameId(gameId).accountId(UUID.randomUUID())
+                .cash(100).popularity(popularity).admin(false).eliminated(false).joinedAt(Instant.now())
+                .build();
+    }
+
+    @Test
     void tick_zeroPopularityTopplesTheGovernment() {
         UUID gameId = UUID.randomUUID();
         UUID playerId = UUID.randomUUID();

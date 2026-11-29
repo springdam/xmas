@@ -77,6 +77,7 @@ components:
         - BUILD_FACTORY
         - BUILD_ROBOT_FACTORY
         - BUILD_BANK
+        - BUILD_RESEARCH_LAB
         - DEMOLISH_FARM
         - DEMOLISH_FACTORY
         - DEMOLISH_ROBOT_FACTORY
@@ -128,6 +129,7 @@ components:
         - HOLD_PARADE
         - PRAISE_LEADER
         - HOLD_ELECTION
+        - HOLD_FEAST
         - ATTACK
         - SPECIAL_WEAPON_ATTACK
         - THERMONUCLEAR_STRIKE

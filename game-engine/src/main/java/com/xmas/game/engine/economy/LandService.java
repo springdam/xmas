@@ -31,12 +31,13 @@ public class LandService {
     private final PendingActionRepository pendingActionRepository;
     private final NationProperties nationProperties;
 
-    /** Plots the player's nation has; 0 for the admin, who has no nation. */
+    /** Plots the player's nation has: the starting land plus plots won or lost in battle; 0 for the game master. */
     @Transactional(readOnly = true)
     public int capacity(UUID playerId) {
         return playerRepository.findById(playerId)
                 .filter(player -> player.getNation() != null)
-                .map(player -> nationProperties.getStart().getLand())
+                .map(player -> nationProperties.getStart().getLand()
+                        + economyRepository.findById(playerId).map(PlayerEconomyEntity::getLandChange).orElse(0))
                 .orElse(0);
     }
 
@@ -55,6 +56,7 @@ public class LandService {
     }
 
     private static int buildings(PlayerEconomyEntity economy) {
-        return economy.getFarms() + economy.getFactories() + economy.getRobotFactories() + economy.getBanks();
+        return economy.getFarms() + economy.getFactories() + economy.getRobotFactories() + economy.getBanks()
+                + economy.getResearchLabs();
     }
 }

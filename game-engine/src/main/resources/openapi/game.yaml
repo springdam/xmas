@@ -424,6 +424,19 @@ paths:
                 $ref: '#/components/schemas/BalanceSetting'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /world-events/headlines:
+    get:
+      tags:
+        - world-events
+      operationId: listWorldHeadlines
+      summary: The real 2026 headlines the game master can start as world events
+      responses:
+        '200':
+          description: The headlines
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadlineCatalog'
   /world-events/types:
     get:
       tags:
@@ -525,6 +538,68 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
   schemas:
+    HeadlineCatalog:
+      type: object
+      required:
+        - strength
+        - headlines
+      properties:
+        strength:
+          type: number
+          format: double
+          description: Every headline effect is multiplied by this (game.world-events.headline-strength).
+        headlines:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeadlineInfo'
+    HeadlineInfo:
+      type: object
+      required:
+        - key
+        - title
+        - theme
+        - headline
+        - effect
+        - timed
+        - summary
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        theme:
+          type: string
+        headline:
+          type: string
+          description: The news text players read.
+        basis:
+          type: string
+          description: What really happened in 2026.
+        month:
+          type: string
+        source:
+          type: string
+        effect:
+          type: string
+          enum: [BOOST, NERF, MIXED]
+        timed:
+          type: boolean
+          description: Whether it stays in force for the minutes the game master picks; false for one-off effects only.
+        summary:
+          type: string
+          description: The effects in words at the current strength, e.g. "Farms +10% · Factories −5%".
+        price:
+          type: object
+          description: Change in what actions of each category cost while in force (0.10 = 10% dearer), at strength 1.
+          additionalProperties:
+            type: number
+            format: double
+        buildTime:
+          type: number
+          format: double
+        researchTime:
+          type: number
+          format: double
     AdminStatus:
       type: object
       required:
@@ -873,6 +948,18 @@ components:
           type: integer
           format: int32
           description: Plots taken by standing buildings plus those under construction.
+        researchLabs:
+          type: integer
+          format: int32
+          description: Research labs; one research project at a time per lab.
+        researchTimeFactor:
+          type: number
+          format: double
+          description: Research times are multiplied by this (more labs, faster research).
+        nextResearchLabCost:
+          type: integer
+          format: int64
+          description: Price of the next research lab; absent when no more may be built.
         industryCapacity:
           type: integer
           format: int32
@@ -1358,6 +1445,7 @@ components:
         - TYCOON_SPY_AFFAIR
         - EMAIL_OUTAGE
         - GAFFE
+        - HEADLINE
     WorldEventTypeInfo:
       type: object
       required:
@@ -1432,6 +1520,9 @@ components:
         durationMinutes:
           type: integer
           description: Only for a timed event; one of the catalog's durationMinutes (default if left out).
+        headlineKey:
+          type: string
+          description: For type HEADLINE, the real 2026 headline to start (a key from /world-events/headlines).
     WorldEvent:
       type: object
       required:
@@ -1459,6 +1550,12 @@ components:
           description: In force until this tick (equal to startedTick for a one-off event).
         inForce:
           type: boolean
+        headlineKey:
+          type: string
+          description: For a HEADLINE event, which headline it is.
+        label:
+          type: string
+          description: The event's name (a headline's title, else the type's label).
     WorldEventOverview:
       type: object
       required:

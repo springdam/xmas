@@ -84,6 +84,16 @@ public class GameTickService {
         gameRepository.save(game);
     }
 
+    /** Contented people grow restless: popularity drifts down towards unrestAbove, faster the higher it is. */
+    private void unrest(GameEntity game, PlayerEntity player) {
+        int pop = player.getPopularity();
+        long every = pop > popularityProperties.getHighUnrestAbove() ? popularityProperties.getHighUnrestTicks()
+                : pop > popularityProperties.getUnrestAbove() ? popularityProperties.getUnrestTicks() : 0;
+        if (every > 0 && game.getCurrentTick() % every == 0) {
+            player.setPopularity(Popularity.clamp(pop - 1));
+        }
+    }
+
     private void processPlayers(GameEntity game) {
         for (PlayerEntity player : playerRepository.findByGameId(game.getId())) {
             if (player.isAdmin() || player.isEliminated()) {
@@ -94,6 +104,7 @@ public class GameTickService {
                 overthrow(game, player, "%s's people rose up and toppled their leader: popularity hit zero.");
                 continue;
             }
+            unrest(game, player);
             palaceService.onTick(game, player);
             if (player.getPopularityBoostCount() > 0
                     && game.getCurrentTick() % popularityProperties.getBoostRecoveryTicks() == 0) {

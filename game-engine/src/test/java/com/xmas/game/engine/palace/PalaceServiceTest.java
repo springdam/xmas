@@ -60,14 +60,16 @@ class PalaceServiceTest {
     @Test
     void anEarnedTokenPaysForAnUpgrade() {
         palace.setTokens(1);
+        int before = player.getPopularity();
 
         service.upgrade(playerId, PalacePart.THRONE, false);
 
+        assertThat(player.getPopularity()).isEqualTo(before + 1);   // the people admire a grander palace
         assertThat(palace.getThrone()).isEqualTo(1);
         assertThat(palace.getTokens()).isZero();
         assertThat(player.getCash()).isEqualTo(100_000);
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.PUBLIC), eq(playerId), isNull(),
-                eq("FRANCE's palace now boasts a wooden throne."), any());
+                eq("FRANCE's palace now boasts a wooden throne. The people are impressed (+1 popularity)."), any());
     }
 
     @Test
@@ -79,7 +81,7 @@ class PalaceServiceTest {
         assertThat(palace.getPillars()).isEqualTo(2);
         assertThat(player.getCash()).isEqualTo(50_000);   // tier 2 costs $50k
         verify(newsService).record(any(), any(), any(), any(), any(),
-                eq("FRANCE's palace now boasts stone pillars."), any());
+                eq("FRANCE's palace now boasts stone pillars. The people are impressed (+2 popularity)."), any());
     }
 
     @Test
@@ -176,7 +178,7 @@ class PalaceServiceTest {
         palace.setThrone(1);
         service.upgrade(playerId, PalacePart.THRONE, true);
         verify(newsService).record(any(), any(), any(), any(), any(),
-                eq("FRANCE's palace now boasts a lacquered throne."), any());
+                org.mockito.ArgumentMatchers.startsWith("FRANCE's palace now boasts a lacquered throne."), any());
     }
 
     @Test

@@ -33,4 +33,12 @@ public class PlayerEconomyEntity {
 
     @Column(name = "banks", nullable = false)
     private int banks;
+
+    /** Research labs: one research project at a time per lab, and faster research. Each takes a plot. */
+    @Column(name = "research_labs", nullable = false)
+    private int researchLabs;
+
+    /** Plots won (+) or lost (-) in battle, on top of the starting land. */
+    @Column(name = "land_change", nullable = false)
+    private int landChange;
 }

@@ -38,6 +38,9 @@ public interface PendingActionRepository extends JpaRepository<PendingActionEnti
     List<PendingActionEntity> findByTargetPlayerIdAndActionTypeInAndStatusOrderByCompletesAt(
             UUID targetPlayerId, Collection<ActionType> actionTypes, PendingActionStatus status);
 
+    List<PendingActionEntity> findByActorPlayerIdAndActionTypeInAndStatus(
+            UUID actorPlayerId, Collection<ActionType> actionTypes, PendingActionStatus status);
+
     Optional<PendingActionEntity> findFirstByActorPlayerIdAndActionTypeInAndStatus(
             UUID actorPlayerId, Collection<ActionType> actionTypes, PendingActionStatus status);
 

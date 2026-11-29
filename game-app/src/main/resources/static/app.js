@@ -171,7 +171,8 @@ const SCREEN_TITLES = {
 function show(screen) {
   for (const id of Object.keys(SCREEN_TITLES)) $(id).hidden = id !== screen;
   $("screenTitle").textContent = SCREEN_TITLES[screen];
-  $("gmBar").hidden = true;   // only the game master's game screen shows it
+  $("gmBar").hidden = true;       // only the game master's game screen shows it
+  $("playerBar").hidden = true;   // only a nation's game screen shows it
   if (screen !== "game") document.body.classList.remove("tabbed", "gm");
   document.body.classList.toggle("site-admin", screen === "admin");
   window.scrollTo(0, 0);
@@ -782,6 +783,7 @@ function renderPlayer(me, info) {
 /** The admin gets a control console instead of a nation. */
 function applyRole(adminView) {
   $("hud").hidden = adminView;
+  $("playerBar").hidden = adminView;
   $("tabbar").hidden = adminView;
   $("adminPanel").hidden = !adminView;
   document.body.classList.toggle("tabbed", !adminView);
@@ -1006,6 +1008,11 @@ function renderNation(me) {
   $("popFill").style.width = `${Math.max(0, Math.min(100, pop))}%`;
   $("popFill").className = `popfill ${popLevel(pop)}`;
   $("popBar").setAttribute("aria-valuenow", pop);
+  // The same two numbers in the top bar, which stays put while the page scrolls.
+  $("barCash").textContent = fmtShortCash(p.cash);
+  $("barCash").title = fmtCash(p.cash);
+  $("barPop").textContent = `${pop}%`;
+  $("barPop").className = `tag ${popLevel(pop)}`;
 
   // Stat windows
   if (!$("nationSections").children.length) buildNationSections();
@@ -1033,7 +1040,9 @@ function renderNation(me) {
   const techs = state.actions.filter((a) => a.category === "RESEARCH");
   const levels = done.reduce((n, r) => n + techLevel(me, r), 0);
   const total = techs.reduce((n, a) => n + (a.maxLevel || 1), 0);
-  $("researchTitle").textContent = total ? `RESEARCH ${levels}/${total}` : `RESEARCH ${levels}`;
+  const labs = me.economy?.researchLabs || 1;
+  const busy = pending.filter((p) => p.actionType.startsWith("RESEARCH_")).length;
+  $("researchTitle").textContent = `${total ? `RESEARCH ${levels}/${total}` : `RESEARCH ${levels}`} · LABS ${busy}/${labs}`;
   const chips = done.length
     ? done.map((r) => el("span", "chip", techLabel(r, techLevel(me, r))))
     : [el("span", "dim", "Nothing researched yet.")];
@@ -1793,7 +1802,8 @@ function nationDetail(st, info) {
   const pal = st.palace || {};
   box.append(
     block("ECONOMY", [["Cash", fmtCash(st.player.cash)], ["Farms", e.farms], ["Factories", e.factories],
-      ["Robot fac.", e.robotFactories], ["Banks", e.banks], ["Land", `${e.landInUse}/${e.landCapacity}`]]),
+      ["Robot fac.", e.robotFactories], ["Banks", e.banks], ["Research labs", e.researchLabs ?? 1],
+      ["Land", `${e.landInUse}/${e.landCapacity}`]]),
     block("MILITARY", [["Infantry", m.infantry], ["Tanks", m.tanks], ["Missiles", m.missileBatteries],
       ["Nuke def.", m.airDefenseBatteries], ["Bombers", m.stealthBombers], ["Spec. ops", m.specialOps],
       ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
@@ -1942,6 +1952,9 @@ const events = {
   lengths: {},      // type -> chosen duration in minutes
   open: new Set(),  // console sections the admin has opened
   signature: "",
+  headlines: [],    // HeadlineInfo[]: real 2026 news the GM can start
+  headlineStrength: 1,
+  hl: { drawn: null, filter: "ALL", query: "", length: 10, themes: new Set() },   // the GM's headline desk
 };
 
 /** The admin console's collapsible sections: [key, title, which events belong]. */
@@ -1955,6 +1968,14 @@ const EVENT_SECTIONS = [
 const EFFECT_TAGS = { BOOST: ["BOOST", "tag good"], NERF: ["NERF", "tag bad"], MIXED: ["MIXED", "tag warn"] };
 const eventType = (type) => events.types.find((t) => t.type === type);
 const eventLabel = (type) => eventType(type)?.label || titleCase(type.replaceAll("_", " "));
+const headlineOf = (e) => events.headlines.find((h) => h.key === e.headlineKey);
+/** An event's name: a headline's title, else its type's label. */
+const eventName = (e) => e.label || headlineOf(e)?.title || eventLabel(e.type);
+/** Multiplies a headline effect over the headlines in force (e.g. prices of a category). */
+const headlineFactor = (effect) => eventsInForce().filter((e) => e.type === "HEADLINE").map(headlineOf)
+  .filter(Boolean).reduce((f, h) => f * (1 + (effect(h) || 0) * events.headlineStrength), 1);
+const eventPriceFactor = (def) => headlineFactor((h) => h.price?.[def.category]);
+const eventTimeFactor = (def) => headlineFactor((h) => (def.category === "RESEARCH" ? h.researchTime : h.buildTime));
 const worldTick = () => events.overview?.currentTick ?? game.info?.currentTick ?? 0;
 const eventsInForce = () => (events.overview?.events || []).filter((e) => e.inForce);
 const eventLeft = (e) => fmtClock(ticksMs(e.effectiveUntilTick - worldTick()));
@@ -1966,7 +1987,11 @@ async function loadEventTypes() {
     events.types = catalog.types;
     events.durations = catalog.durationMinutes;
     events.defaultDuration = catalog.defaultDurationMinutes;
+    const headlines = await api("GET", "/world-events/headlines");
+    events.headlines = headlines.headlines;
+    events.headlineStrength = headlines.strength;
     events.signature = "";
+    if (game.info) gamePoller.now();   // banners and prices can name the headlines in force right away
   } catch (e) { toastError(e); }
 }
 
@@ -1979,6 +2004,10 @@ function resetEvents() {
 function eventBanners() {
   return eventsInForce().map((e) => {
     const left = eventLeft(e);
+    if (e.type === "HEADLINE") {
+      const h = headlineOf(e);
+      return [h?.effect === "BOOST" ? "info" : "warn", `${eventName(e).toUpperCase()}: ${(h?.summary || "IN THE NEWS").toUpperCase()} FOR ${left}`];
+    }
     const t = eventType(e.type);
     const kind = t?.effect === "BOOST" ? "info" : "warn";
     const hit = (world.roster || events.roster || []).find((p) => p.id === e.targetPlayerId);
@@ -1990,13 +2019,13 @@ function eventBanners() {
 /** Why a world event in force stops this action, or null (the server has the final word). */
 function eventBan(type) {
   for (const e of eventsInForce()) {
-    if (eventType(e.type)?.forbiddenActions.includes(type)) return `${eventLabel(e.type)} (${eventLeft(e)})`;
+    if (eventType(e.type)?.forbiddenActions.includes(type)) return `${eventName(e)} (${eventLeft(e)})`;
   }
   return null;
 }
 
 /** The admin's console: events in force (with END), what can be started, and the log. */
-function renderEventConsole(info, roster) {
+function renderEventConsole(info, roster, force = false) {
   events.roster = roster;   // the admin has no World tab roster; banners name nations from this
   const nations = roster.filter((p) => !p.admin && !p.eliminated);
   const all = events.overview?.events || [];
@@ -2005,7 +2034,7 @@ function renderEventConsole(info, roster) {
   if (sig === events.signature) return;
   // Don't rebuild under the GM's finger: an open picker would snap back to its default.
   const focused = document.activeElement;
-  if (focused?.tagName === "SELECT" && focused.closest("#eventsStart")) return;
+  if (!force && (focused?.tagName === "SELECT" || focused?.tagName === "INPUT") && focused.closest("#eventsStart")) return;
   events.signature = sig;
   const running = info.status === "RUNNING";
   const active = all.filter((e) => e.inForce);
@@ -2015,14 +2044,14 @@ function renderEventConsole(info, roster) {
   $("eventsActive").replaceChildren(...active.map((e) => {
     const card = el("div", "un-card");
     const head = el("div", "un-head");
-    head.append(el("span", "un-title", eventLabel(e.type).toUpperCase()), el("span", "tag warn", eventLeft(e)));
+    head.append(el("span", "un-title", eventName(e).toUpperCase()), el("span", "tag warn", eventLeft(e)));
     const end = el("button", "btn", "END NOW");
     end.type = "button";
     end.disabled = !running;
     end.addEventListener("click", () => busy([end], async () => {
       try {
         await api("POST", `/games/${state.gameId}/world-events/${e.id}/end`);
-        toast(`${eventLabel(e.type)} ended.`);
+        toast(`${eventName(e)} ended.`);
         gamePoller.now();
       } catch (err) { toastError(err); }
     }));
@@ -2086,7 +2115,8 @@ function renderEventConsole(info, roster) {
     return card;
   };
   const chevron = '<svg class="chev" viewBox="0 0 8 8" aria-hidden="true"><path d="M2 1h1v1H2zM3 2h1v1H3zM4 3h1v2H4zM3 5h1v1H3zM2 6h1v1H2z"/></svg>';
-  $("eventsStart").replaceChildren(...EVENT_SECTIONS.map(([key, title, fits]) => {
+  const desk = headlineDesk(running, active, chevron);
+  $("eventsStart").replaceChildren(...(desk ? [desk] : []), ...EVENT_SECTIONS.map(([key, title, fits]) => {
     const types = events.types.filter(fits);
     if (!types.length) return null;
     const details = el("details", "group event-section");
@@ -2105,16 +2135,154 @@ function renderEventConsole(info, roster) {
     return details;
   }).filter(Boolean));
   if (!running) $("eventsStart").prepend(el("p", "dim small", "Events can only start while the game is running."));
+  // Typing in the headline search rebuilds the console: put the cursor back where it was.
+  if (events.hl.typing) {
+    const box = $("hlSearch");
+    if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+  }
 
   const past = all.filter((e) => !e.inForce);
   $("eventsRecord").replaceChildren(...(past.length ? past.map((e) => {
     const card = el("div", "un-card");
     const head = el("div", "un-head");
     const who = e.targetPlayerId ? ` · ${nameOf(e.targetPlayerId)}` : "";
-    head.append(el("span", "un-title", eventLabel(e.type).toUpperCase() + who), el("span", "tag", `TICK ${e.startedTick}`));
+    head.append(el("span", "un-title", eventName(e).toUpperCase() + who), el("span", "tag", `TICK ${e.startedTick}`));
     card.append(head);
     return card;
   }) : [el("p", "dim news-empty", "No events yet.")]));
+}
+
+/**
+ * The headline desk: real 2026 news the game master can start. Draw a random headline (optionally only
+ * boosts, nerfs or mixed), search them, or browse them by theme.
+ */
+function headlineDesk(running, active, chevron) {
+  if (!events.headlines.length) return null;
+  const hl = events.hl;
+  const fits = (h) => hl.filter === "ALL" || h.effect === hl.filter;
+  const inNews = (h) => active.some((e) => e.type === "HEADLINE" && e.headlineKey === h.key);
+  // The desk's own changes redraw at once, even while its search box has the focus.
+  const rerender = () => { events.signature = ""; renderEventConsole(game.info, events.roster || [], true); };
+
+  const card = (h, drawn) => {
+    const c = el("div", "un-card hl-card");
+    const head = el("div", "un-head");
+    const [effectText, effectClass] = EFFECT_TAGS[h.effect] || EFFECT_TAGS.MIXED;
+    head.append(el("span", "un-title", h.title.toUpperCase()), el("span", effectClass, effectText),
+      el("span", "tag", h.timed ? "TIMED" : "ONE-OFF"));
+    c.append(head, el("p", "hl-meta dim", `${h.theme} · ${h.month}`), el("p", "un-desc", h.headline),
+      el("p", "hl-summary", h.summary));
+    const row = el("div", "hl-row");
+    let len = null;
+    if (h.timed) {
+      len = el("select", "event-target");
+      len.setAttribute("aria-label", `How long "${h.title}" lasts`);
+      len.append(...events.durations.map((m) => { const o = el("option", "", `${m} min`); o.value = String(m); return o; }));
+      len.value = String(hl.length);
+      len.addEventListener("change", () => { hl.length = Number(len.value); });
+      row.append(len);
+    }
+    const go = el("button", "btn pri", inNews(h) ? "IN THE NEWS" : "START");
+    go.type = "button";
+    go.disabled = !running || inNews(h);
+    go.addEventListener("click", () => {
+      const minutes = h.timed ? Number(len.value) : null;
+      if (!confirm(`Start "${h.title}"${minutes ? ` for ${minutes} min` : ""}? ${h.summary}`)) return;
+      busy([go], async () => {
+        try {
+          await api("POST", `/games/${state.gameId}/world-events`,
+            { type: "HEADLINE", headlineKey: h.key, ...(minutes ? { durationMinutes: minutes } : {}) });
+          toast(`"${h.title}" is in the news${minutes ? ` for ${minutes} min` : ""}.`);
+          if (drawn) hl.drawn = null;
+          gamePoller.now();
+        } catch (err) { toastError(err); }
+      });
+    });
+    row.append(go);
+    if (drawn) {
+      const again = el("button", "btn", "DRAW AGAIN");
+      again.type = "button";
+      again.addEventListener("click", () => { draw(); });
+      row.append(again);
+    }
+    c.append(row);
+    if (h.source) {
+      const src = el("a", "hl-source dim", "Source");
+      src.href = h.source; src.target = "_blank"; src.rel = "noopener";
+      src.title = h.basis || h.source;
+      c.append(src);
+    }
+    return c;
+  };
+  const draw = () => {
+    const pool = events.headlines.filter((h) => fits(h) && !inNews(h) && h.key !== hl.drawn);
+    hl.drawn = pool.length ? pool[Math.floor(Math.random() * pool.length)].key : null;
+    hl.query = "";
+    rerender();
+  };
+
+  const details = el("details", "group event-section");
+  details.dataset.section = "HEADLINES";
+  details.open = events.open.has("HEADLINES");
+  details.addEventListener("toggle", () => {
+    if (details.open) events.open.add("HEADLINES"); else events.open.delete("HEADLINES");
+  });
+  const summary = el("summary", "btn");
+  summary.innerHTML = chevron;
+  const on = active.filter((e) => e.type === "HEADLINE").length;
+  summary.append(el("span", "grow", "HEADLINES 2026"),
+    el("span", "small", on ? `${on} ON · ${events.headlines.length}` : String(events.headlines.length)));
+  const rows = el("div", "group-rows hl-desk");
+
+  // Toolbar: what kind, draw, search
+  const bar = el("div", "hl-bar");
+  const kind = el("select", "event-target");
+  kind.setAttribute("aria-label", "Which kind of headline");
+  for (const [v, t] of [["ALL", "Any kind"], ["BOOST", "Boosts"], ["NERF", "Nerfs"], ["MIXED", "Mixed"]]) {
+    const o = el("option", "", t); o.value = v; kind.append(o);
+  }
+  kind.value = hl.filter;
+  kind.addEventListener("change", () => { hl.filter = kind.value; rerender(); });
+  const drawBtn = el("button", "btn pri", "DRAW A HEADLINE");
+  drawBtn.type = "button";
+  drawBtn.addEventListener("click", draw);
+  const search = el("input", "event-target hl-search");
+  search.id = "hlSearch";
+  search.type = "search";
+  search.placeholder = "Search: oil, AI, harvest…";
+  search.value = hl.query;
+  search.addEventListener("input", () => { hl.query = search.value; hl.typing = true; hl.drawn = null; rerender(); });
+  search.addEventListener("blur", () => { hl.typing = false; });
+  bar.append(kind, drawBtn, search);
+  rows.append(bar);
+
+  const q = hl.query.trim().toLowerCase();
+  if (q) {
+    const hits = events.headlines.filter((h) => fits(h)
+      && `${h.title} ${h.headline} ${h.theme} ${h.summary}`.toLowerCase().includes(q));
+    rows.append(el("p", "dim small", `${hits.length} headline${hits.length === 1 ? "" : "s"}`));
+    rows.append(...hits.slice(0, 8).map((h) => card(h, false)));
+  } else if (hl.drawn) {
+    const h = events.headlines.find((x) => x.key === hl.drawn);
+    if (h) rows.append(card(h, true));
+  }
+
+  // Browse by theme
+  const themes = [...new Set(events.headlines.map((h) => h.theme))].sort();
+  for (const theme of themes) {
+    const list = events.headlines.filter((h) => h.theme === theme && fits(h));
+    if (!list.length) continue;
+    const t = el("details", "hl-theme");
+    t.open = hl.themes.has(theme);
+    t.addEventListener("toggle", () => { if (t.open) hl.themes.add(theme); else hl.themes.delete(theme); });
+    const ts = el("summary", "hl-theme-title");
+    ts.append(el("span", "grow", theme.toUpperCase()), el("span", "small", String(list.length)));
+    t.append(ts, ...(t.open ? list.map((h) => card(h, false)) : []));
+    t.addEventListener("toggle", () => { if (t.open && t.children.length === 1) t.append(...list.map((h) => card(h, false))); });
+    rows.append(t);
+  }
+  details.append(summary, rows);
+  return details;
 }
 
 async function setPaused(pause) {
@@ -2177,6 +2345,7 @@ const LABELS = {
 const OWNED = {
   BUILD_FARM: ["economy", "farms"], BUILD_FACTORY: ["economy", "factories"],
   BUILD_ROBOT_FACTORY: ["economy", "robotFactories"], BUILD_BANK: ["economy", "banks"],
+  BUILD_RESEARCH_LAB: ["economy", "researchLabs"],
   RECRUIT_INFANTRY: ["military", "infantry"], RECRUIT_TANK: ["military", "tanks"],
   BUILD_MISSILE_BATTERY: ["military", "missileBatteries"], BUILD_AIR_DEFENSE_BATTERY: ["military", "airDefenseBatteries"],
   BUILD_STEALTH_BOMBER: ["military", "stealthBombers"], RECRUIT_SPECIAL_OPS: ["military", "specialOps"],
@@ -2210,6 +2379,8 @@ const WARNINGS = {
   SEND_MONEY: "Gifts of $10,000 or more raise your popularity, less each time (like parades).",
   HOLD_ELECTION: "Resets your parade bonus, but freezes all non-military actions for a while.",
   HOLD_PARADE: "Each parade adds less than the last; crowds slowly recover over time. One parade every 3 minutes.",
+  HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
+  BUILD_RESEARCH_LAB: "Each lab runs one more research project at a time and makes research 7.5% faster. The 2nd costs $75k, then $150k, $300k and $600k for the 5th.",
   DEMOLISH_FARM: "Torn down at once, with no refund. The land is free to build on. " + FOOD_RULE,
   BUILD_FACTORY: FOOD_RULE,
   BUILD_ROBOT_FACTORY: FOOD_RULE,
@@ -2244,8 +2415,13 @@ const uiGroup = (def) =>
 /** The server lets military actions through an election freeze. */
 const isMilitary = (def) =>
   def.category === "ARMY" || def.actionType === "ATTACK" || isStrike(def.actionType);
-const takesQuantity = (def) =>
-  def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType);
+const takesQuantity = (def) => def.actionType !== "BUILD_RESEARCH_LAB"   // labs: one at a time, each dearer
+  && (def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType));
+/** What a project really takes: the game's speed, and for research the labs' speed-up. */
+const actionMs = (def) => realMs(def.durationMillis) * eventTimeFactor(def)
+  * (def.category === "RESEARCH" ? (game.me?.economy?.researchTimeFactor || 1) : 1);
+/** A research lab's price depends on how many the nation has; the catalog shows the first. */
+const labCost = () => game.me?.economy?.nextResearchLabCost ?? null;
 const ownedCount = (me, type) => (OWNED[type] ? me[OWNED[type][0]]?.[OWNED[type][1]] ?? 0 : null);
 
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
@@ -2268,7 +2444,10 @@ function forMe(def, me) {
 
 /** "$15,000", "Free", or "any sum" for sending money. */
 const costLabel = (def) =>
-  def.actionType === "SEND_MONEY" ? "any sum" : def.costCash > 0 ? fmtCash(def.costCash) : "Free";
+  def.actionType === "SEND_MONEY" ? "any sum"
+    : def.actionType === "HOLD_FEAST" ? `${fmtCash(def.costCash)} + 5%`   // plus a share of the treasury
+    : def.actionType === "BUILD_RESEARCH_LAB" ? (labCost() === null ? "Max" : fmtCash(labCost()))
+      : def.costCash > 0 ? fmtCash(Math.round(def.costCash * eventPriceFactor(def))) : "Free";
 
 function fmtDuration(ms) {
   if (ms <= 0) return "Instant";
@@ -2286,7 +2465,12 @@ function blockReason(def, me, info) {
     return (def.maxLevel || 1) > 1 ? "Max level" : "Researched";
   }
   if (def.category === "RESEARCH" && pendingOf(def.actionType).length) return "Research under way";
-  if (def.category === "RESEARCH" && pending.some((p) => p.actionType.startsWith("RESEARCH_"))) return "Lab busy";
+  const labs = me.economy?.researchLabs || 1;
+  if (def.category === "RESEARCH" && pending.filter((p) => p.actionType.startsWith("RESEARCH_")).length >= labs) {
+    return labs === 1 ? "Lab busy: build another to run more" : `All ${labs} labs busy`;
+  }
+  if (def.actionType === "BUILD_RESEARCH_LAB" && labCost() === null) return "Five labs: the most a nation can run";
+  if (def.actionType === "BUILD_RESEARCH_LAB" && p.cash < labCost()) return "Not enough cash";
   if (def.requiredResearch && !research.includes(def.requiredResearch)) {
     return `Needs ${titleCase(researchName(def.requiredResearch))}`;
   }
@@ -2319,7 +2503,7 @@ function blockReason(def, me, info) {
   if (banned) return banned;
   if (usesLand(def) && freeLand(me) === 0) return "No free land";
   if (isDemolish(def) && ownedCount(me, def.actionType) === 0) return "Nothing to demolish";
-  if (def.actionType !== "SEND_MONEY" && p.cash < def.costCash) return "Not enough cash";
+  if (def.actionType !== "SEND_MONEY" && p.cash < Math.round(def.costCash * eventPriceFactor(def))) return "Not enough cash";
   return null;
 }
 
@@ -2399,7 +2583,7 @@ function renderActions(me, info) {
     row.cost.textContent = done ? "" : costLabel(def);
     const busyCount = pendingOf(def.actionType).reduce((n, p) => n + p.quantity, 0);
     const levelNote = (def.maxLevel || 1) > 1 ? `Level ${def.level}/${def.maxLevel} · ` : "";
-    let text = `${levelNote}${reason || `${fmtDuration(realMs(def.durationMillis))} · ${def.description || ""}`}`;
+    let text = `${levelNote}${reason || `${fmtDuration(actionMs(def))} · ${def.description || ""}`}`;
     if (busyCount && !reason) text = `${busyCount} under way · ${text}`;
     row.meta.textContent = text;
   }
@@ -2526,7 +2710,7 @@ function openSheet(type, opener, targetId = null) {
 
   const facts = [];
   if (type !== "SEND_MONEY") facts.push([takesQuantity(def) && !isStrike(type) ? "EACH" : "COST", costLabel(def)]);
-  facts.push(["TIME", fmtDuration(realMs(def.durationMillis))]);
+  facts.push(["TIME", fmtDuration(actionMs(def))]);
   if (type in OWNED) {
     const n = ownedCount(me, type);
     facts.push(["OWNED", def.maxTotal != null ? `${n}/${def.maxTotal}` : String(n)]);

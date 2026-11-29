@@ -21,6 +21,11 @@
 <div id="app">
   <header class="screenbar hd">
     <span id="screenTitle" class="grow">XMAS-GAME WORKBENCH</span>
+    <!-- Player's bar: cash and popularity stay in sight while the page scrolls -->
+    <span id="playerBar" class="player-bar" hidden>
+      <span class="pb-item"><span class="pb-label">CASH</span><span id="barCash" class="pb-cash">–</span></span>
+      <span class="pb-item"><span class="pb-label">POP</span><span id="barPop" class="tag good">–</span></span>
+    </span>
     <!-- Game master's bar: the clock's state and the two views, in one place -->
     <span id="gmBar" class="gm-bar" hidden>
       <span id="gmStatus" class="tag good">RUNNING</span>

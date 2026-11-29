@@ -26,6 +26,7 @@ import com.xmas.game.engine.config.SpecialForcesProperties;
 import com.xmas.game.engine.config.SpecialWeaponProperties;
 import com.xmas.game.engine.config.UnProperties;
 import com.xmas.game.engine.config.UpkeepProperties;
+import com.xmas.game.engine.config.WarProperties;
 import com.xmas.game.engine.config.WorldEventProperties;
 import com.xmas.game.engine.entity.BalanceOverrideEntity;
 import com.xmas.game.engine.repository.BalanceOverrideRepository;
@@ -70,7 +71,7 @@ class BalanceServiceTest {
         BalanceService s = new BalanceService(repository, catalog, actions, nations, economy, new UpkeepProperties(),
                 new CombatProperties(), new SpecialWeaponProperties(), new EspionageProperties(),
                 new SpecialForcesProperties(), research, new PalaceProperties(), new PopularityProperties(),
-                new UnProperties(), new WorldEventProperties());
+                new UnProperties(), new WorldEventProperties(), new WarProperties());
         s.afterSingletonsInstantiated();
         return s;
     }

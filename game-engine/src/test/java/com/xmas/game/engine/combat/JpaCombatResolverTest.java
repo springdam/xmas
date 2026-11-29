@@ -2,6 +2,7 @@ package com.xmas.game.engine.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -11,6 +12,9 @@ import com.xmas.game.combat.config.CombatProperties;
 import com.xmas.game.combat.random.RandomSource;
 import com.xmas.game.combat.service.CombatCalculator;
 import com.xmas.game.common.domain.Nation;
+import com.xmas.game.engine.economy.IncomeService;
+import com.xmas.game.engine.config.WarProperties;
+import com.xmas.game.engine.config.NationProperties;
 import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.economy.BuildingDamageService;
@@ -41,6 +45,9 @@ class JpaCombatResolverTest {
     private final PlayerEconomyEntity defenderEco = PlayerEconomyEntity.builder()
             .playerId(defenderId).farms(5).factories(5).robotFactories(5).banks(5).build();
 
+    private final PlayerEconomyEntity attackerEco = PlayerEconomyEntity.builder().playerId(attackerId).build();
+    private final IncomeService income = mock(IncomeService.class);
+
     private final PlayerEntity attacker = PlayerEntity.builder()
             .id(attackerId).gameId(gameId).nation(Nation.USA).popularity(50).build();
     private final PlayerEntity defender = PlayerEntity.builder()
@@ -55,6 +62,8 @@ class JpaCombatResolverTest {
     private JpaCombatResolver resolver(double roll, int infantry, int defenderInfantry, double buildingRoll) {
         RandomSource random = () -> roll;
         when(economyRepository.findById(defenderId)).thenReturn(Optional.of(defenderEco));
+        when(economyRepository.findById(attackerId)).thenReturn(Optional.of(attackerEco));
+        when(income.perTick(any(), any(), anyInt())).thenReturn(5_000L);
         when(playerRepository.findById(attackerId)).thenReturn(Optional.of(attacker));
         when(playerRepository.findById(defenderId)).thenReturn(Optional.of(defender));
         when(militaryRepository.findById(attackerId)).thenReturn(Optional.of(PlayerMilitaryEntity.builder()
@@ -74,7 +83,7 @@ class JpaCombatResolverTest {
                 new PopularityProperties(),
                 newsService, economyRepository,
                 new BuildingDamageService(new EconomyProperties(), () -> buildingRoll), new EconomyProperties(),
-                mock(PalaceService.class));
+                mock(PalaceService.class), income, new NationProperties(), new WarProperties());
     }
 
     @Test
@@ -99,7 +108,7 @@ class JpaCombatResolverTest {
         resolver(0.5, 50).resolveAttack(attackerId, defenderId, 1);
 
         verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
-                org.mockito.ArgumentMatchers.endsWith(" DENMARK's people lose faith in their leader (-5 popularity)."),
+                org.mockito.ArgumentMatchers.contains(" DENMARK's people lose faith in their leader (-5 popularity)."),
                 any());
     }
 
@@ -144,5 +153,33 @@ class JpaCombatResolverTest {
 
         assertThat(defenderEco.getRobotFactories()).isEqualTo(5);
         assertThat(defenderEco.getFarms()).isEqualTo(5);
+    }
+
+    @Test
+    void aCrushingWinPlundersCashAndSeizesAPlotWithItsBuilding() {
+        defender.setCash(1_000_000);
+        attacker.setCash(0);
+        JpaCombatResolver resolver = resolver(0.5, 200);   // no defenders: every defender is lost
+
+        resolver.resolveAttack(attackerId, defenderId, 1);
+
+        // 10% of $1M x 100% lost = $100k, capped at 12 ticks x $5k income = $60k
+        assertThat(attacker.getCash()).isEqualTo(60_000);
+        assertThat(defender.getCash()).isEqualTo(940_000);
+        assertThat(attackerEco.getLandChange()).isEqualTo(1);
+        assertThat(defenderEco.getLandChange()).isEqualTo(-1);
+        // 20 buildings on 39 plots: nothing to clear
+        assertThat(defenderEco.getFactories()).isEqualTo(5);
+    }
+
+    @Test
+    void landIsNeverTakenBelowTheFloor() {
+        defenderEco.setLandChange(-10);   // 30 plots: the floor
+        JpaCombatResolver resolver = resolver(0.5, 200);
+
+        resolver.resolveAttack(attackerId, defenderId, 1);
+
+        assertThat(defenderEco.getLandChange()).isEqualTo(-10);
+        assertThat(attackerEco.getLandChange()).isZero();
     }
 }

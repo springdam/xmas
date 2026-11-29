@@ -48,6 +48,7 @@ public class GameController implements GameApi {
     private final PalaceService palaceService;
     private final JpaSpaceGateway spaceGateway;
     private final com.xmas.game.engine.config.GameClockProperties clockProperties;
+    private final com.xmas.game.engine.research.JpaResearchGateway researchGateway;
 
     @Override
     public ResponseEntity<GameResponse> createGame() {
@@ -166,6 +167,11 @@ public class GameController implements GameApi {
                 gameService.getResearch(playerId),
                 gameService.getRelations(playerId));
         state.palace(palace);
+        state.getEconomy()
+                .researchLabs(economy.getResearchLabs())
+                .researchTimeFactor(researchGateway.researchTimeFactor(playerId))
+                .nextResearchLabCost(researchGateway.canBuildResearchLab(playerId)
+                        ? researchGateway.nextResearchLabCost(playerId) : null);
         if (viewerId.equals(playerId) || gameMaster) {
             // The Mars mission is secret: only on your own state (and the game master's), never through satellites.
             state.spaceProgram(spaceGateway.parts(playerId).stream().map(Enum::name).toList());

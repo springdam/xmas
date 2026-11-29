@@ -9,6 +9,7 @@ public enum ActionType {
     BUILD_FACTORY(ActionCategory.ECONOMY),
     BUILD_ROBOT_FACTORY(ActionCategory.ECONOMY),
     BUILD_BANK(ActionCategory.ECONOMY),
+    BUILD_RESEARCH_LAB(ActionCategory.ECONOMY),
     DEMOLISH_FARM(ActionCategory.ECONOMY),
     DEMOLISH_FACTORY(ActionCategory.ECONOMY),
     DEMOLISH_ROBOT_FACTORY(ActionCategory.ECONOMY),
@@ -66,6 +67,7 @@ public enum ActionType {
     HOLD_PARADE(ActionCategory.DIPLOMACY),
     PRAISE_LEADER(ActionCategory.DIPLOMACY),
     HOLD_ELECTION(ActionCategory.DIPLOMACY),
+    HOLD_FEAST(ActionCategory.DIPLOMACY),
     ATTACK(ActionCategory.DIPLOMACY),
     SPECIAL_WEAPON_ATTACK(ActionCategory.DIPLOMACY),
     THERMONUCLEAR_STRIKE(ActionCategory.DIPLOMACY),
@@ -90,6 +92,7 @@ public enum ActionType {
 
     /** Building an economy building takes a plot of the nation's land (demolishing frees one). */
     public boolean usesLand() {
-        return this == BUILD_FARM || this == BUILD_FACTORY || this == BUILD_ROBOT_FACTORY || this == BUILD_BANK;
+        return this == BUILD_FARM || this == BUILD_FACTORY || this == BUILD_ROBOT_FACTORY || this == BUILD_BANK
+                || this == BUILD_RESEARCH_LAB;
     }
 }

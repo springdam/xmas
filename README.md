@@ -83,6 +83,32 @@ curl -X POST http://localhost:8080/account/register -H 'Content-Type: applicatio
 curl -X POST http://localhost:8080/account/login    -H 'Content-Type: application/json' -d '{"username":"alice","password":"secret1"}'
 ```
 
+## Headlines 2026
+
+Real 2026 news the game master can start as world events (`game-engine/src/main/resources/world-headlines.json`,
+type `HEADLINE` with a `headlineKey`). Each hits every nation with small effects: building yields (±5–10%),
+prices of a category of actions, build or research time while it lasts, and one-off popularity or cash. Boosts,
+nerfs and mixed ones (e.g. farms +10%, factories −5%). `game.world-events.headline-strength` scales them all.
+The GM draws a random one, searches them or browses them by theme (CONTROL → WORLD EVENTS → HEADLINES 2026).
+
+## War spoils and popularity
+
+- **War spoils** (`game.war`): a won battle plunders `plunder-share` of the loser's cash times the share of their
+  forces destroyed, capped at `plunder-max-income-ticks` of their income. A crushing win (60%+ destroyed) also takes
+  one plot of land, never below `land-floor` (30) for the loser or above `land-ceiling` (50) for the winner; a plot
+  with a building on it takes the building too.
+- **Unrest** (`game.popularity.unrest-*`): above 50% popularity drifts down one point every 5 minutes, above 75%
+  every 2.5 minutes. Below 50% it doesn't fall by itself.
+- **Public feast** (`HOLD_FEAST`): costs the action's price ($20k) plus 5% of the treasury, +6 popularity,
+  once every 10 minutes.
+- **Palace**: an upgrade lifts popularity at once by `game.palace.popularity-per-tier` (+1 wood … +4 gold).
+
+- **Research labs** (`BUILD_RESEARCH_LAB`, `game.research.research-lab-*`): a nation starts with one lab and may
+  build up to five. Each lab runs one more research project at a time and makes research 7.5% faster (five labs:
+  -30%). Each takes a plot of land and costs double the last: $75k, $150k, $300k, $600k.
+
+All of these are on the site admin's balance sheet.
+
 ## Conventions
 
 - API-first: OpenAPI spec per business area → generated controller interfaces → hand-written `@RestController` → `@Service` → repository.
