@@ -24,13 +24,12 @@ public class EspionageProperties {
     private double cyberFraction = 0.2;
 
     /**
-     * Stoking an insurgency: the insurgents hide among the people, so the target's secret police
-     * count only this share against it, and a success kills between min and max of them (rolled).
-     * Keep the op's price above what max cost to hire, so even a sure success is a net loss.
+     * Stoking an insurgency is a street battle between the attacker's spies and the target's secret
+     * police, by headcount (no research). Each side loses its own count x this x the other side's
+     * share x (0.5 + its own roll), which averages to the same number on both sides: an even trade,
+     * so the op's fee is always the attacker's net cost. Higher means bloodier fighting.
      */
-    private double insurgencyDefenseFactor = 0.25;
-    private int insurgencyPoliceKilledMin = 1;
-    private int insurgencyPoliceKilledMax = 3;
+    private double insurgencyCasualtyScale = 0.3;
 
     /** Fraction of the target's cash lost when their leader is assassinated. */
     private double assassinationCashPenalty = 0.25;

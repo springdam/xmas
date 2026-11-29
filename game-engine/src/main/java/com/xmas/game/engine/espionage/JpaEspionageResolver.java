@@ -255,25 +255,29 @@ public class JpaEspionageResolver implements EspionageResolver {
     public void stokeInsurgency(UUID actorId, UUID targetId) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        // The insurgents hide among the people: only part of the secret police can find them.
-        double police = espionage(targetId).getCounterIntel() * researchModifierService.counterIntelMultiplier(targetId);
-        Attempt attempt = attempt(actorId, targetId, -police * (1 - properties.getInsurgencyDefenseFactor()), 0.0);
-        if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "to stoke an insurgency", attempt.getSpiesCaught());
+        PlayerEspionageEntity actorEsp = espionage(actorId);
+        PlayerEspionageEntity targetEsp = espionage(targetId);
+        int spies = actorEsp.getSpies();
+        int police = targetEsp.getCounterIntel();
+        if (police == 0) {
+            record(actor, target, "%s stoked an insurgency in %s, but it had no secret police to fight.".formatted(
+                    actor.getNation(), target.getNation()));
             return;
         }
-        PlayerEspionageEntity targetEsp = espionage(targetId);
-        int min = properties.getInsurgencyPoliceKilledMin();
-        int max = Math.max(min, properties.getInsurgencyPoliceKilledMax());
-        int rolled = Math.min(max, min + (int) (random.nextDouble() * (max - min + 1)));
-        int killed = Math.min(targetEsp.getCounterIntel(), rolled);
-        targetEsp.setCounterIntel(targetEsp.getCounterIntel() - killed);
+        // A street battle by headcount: each side's losses scale with the other side's share, so on
+        // average both lose k x spies x police / (spies + police). A wall bleeds as fast as the spies.
+        double k = properties.getInsurgencyCasualtyScale();
+        double spyShare = (double) spies / (spies + police);
+        int policeKilled = Math.min(police, (int) Math.round(police * k * spyShare * (0.5 + random.nextDouble())));
+        int spiesLost = Math.min(spies, (int) Math.round(spies * k * (1 - spyShare) * (0.5 + random.nextDouble())));
+        targetEsp.setCounterIntel(police - policeKilled);
+        actorEsp.setSpies(spies - spiesLost);
         espionageRepository.save(targetEsp);
-        record(actor, target, killed == 0
-                ? "%s stoked an insurgency in %s, but it had no secret police to turn on.".formatted(
-                        actor.getNation(), target.getNation())
-                : "%s stoked an insurgency in %s: the mob killed %s of the secret police.".formatted(
-                        actor.getNation(), target.getNation(), count(killed, "officer", "officers")));
+        espionageRepository.save(actorEsp);
+        record(actor, target, "%s stoked an insurgency in %s: the mob killed %s of the secret police%s.".formatted(
+                actor.getNation(), target.getNation(), count(policeKilled, "officer", "officers"),
+                spiesLost == 0 ? ", and every spy got away"
+                        : " and %s died in the fighting".formatted(count(spiesLost, "spy", "spies"))));
     }
 
     private Attempt attempt(UUID actorId, UUID targetId, double extraDefense, double extraAttack) {

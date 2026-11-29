@@ -305,11 +305,11 @@ game:
         public-visibility: false
         description: "Send your spies to deface a rival's palace. Pure humiliation: costs them palace tiers, nothing else."
       stoke-insurgency:
-        cost-cash: 17000                # more than the most secret police it can kill cost to hire (3 x 6000)
+        cost-cash: 8000                 # spies and police trade evenly on average, so this is the attacker's net cost
         duration-millis: 45000
         targeted: true
         public-visibility: false
-        description: "Stir up the people against a rival's secret police. Their police count for only a quarter against it, and a success kills 1 to 3 officers. Costly: it chips at a wall rather than paying for itself."
+        description: "Send all your spies to stir up a street battle with a rival's secret police. Both sides take losses, on average the same number; the more of either, the bloodier. Wears down any wall of secret police, at a price."
       hire-doubleganger:
         cost-cash: 15000
         duration-millis: 0

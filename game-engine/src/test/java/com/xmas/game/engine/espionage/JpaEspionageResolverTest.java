@@ -202,48 +202,46 @@ class JpaEspionageResolverTest {
     }
 
     @Test
-    void anInsurgencyGetsPastAWallOfSecretPoliceAndKillsOneToThreeOfThem() {
-        targetEsp.setCounterIntel(100);   // a "wall": sabotage would succeed only 10 / (10 + 100 + 2) = 9%
-        // The police count a quarter: 10 / (10 + 25 + 2) = 27%, so a roll of 0.2 succeeds;
-        // the second roll picks how many die: 0.99 -> 3.
-        resolver(0.2, 0.99).stokeInsurgency(actorId, targetId);
+    void anInsurgencyIsAnEvenBattleEvenAgainstAWall() {
+        targetEsp.setCounterIntel(100);
+        // 10 spies vs 100 police: each side averages 0.3 x 10 x 100 / 110 = 2.7 losses; neutral rolls of 0.5.
+        resolver(0.5, 0.5).stokeInsurgency(actorId, targetId);
 
         assertThat(targetEsp.getCounterIntel()).isEqualTo(97);
+        assertThat(actorEsp.getSpies()).isEqualTo(7);
+        verify(newsService).record(any(), any(), any(), eq(actorId), eq(targetId),
+                eq("RUSSIA stoked an insurgency in DENMARK: the mob killed 3 officers of the secret police"
+                        + " and 3 spies died in the fighting."), any());
+    }
+
+    @Test
+    void eachSideRollsItsOwnLuck() {
+        targetEsp.setCounterIntel(100);
+        // Police roll low (2.7 x 0.5 = 1.4 -> 1), spies roll high (2.7 x 1.49 = 4.1 -> 4).
+        resolver(0.0, 0.99).stokeInsurgency(actorId, targetId);
+
+        assertThat(targetEsp.getCounterIntel()).isEqualTo(99);
+        assertThat(actorEsp.getSpies()).isEqualTo(6);
+    }
+
+    @Test
+    void aBigForceAgainstASmallOneStillTradesEvenly() {
+        actorEsp.setSpies(50);
+        targetEsp.setCounterIntel(5);
+        // Both sides average 0.3 x 50 x 5 / 55 = 1.4 losses.
+        resolver(0.5, 0.5).stokeInsurgency(actorId, targetId);
+
+        assertThat(targetEsp.getCounterIntel()).isEqualTo(4);
+        assertThat(actorEsp.getSpies()).isEqualTo(49);
+    }
+
+    @Test
+    void noSecretPoliceMeansNoBattle() {
+        targetEsp.setCounterIntel(0);
+        resolver().stokeInsurgency(actorId, targetId);
+
         assertThat(actorEsp.getSpies()).isEqualTo(10);
         verify(newsService).record(any(), any(), any(), any(), any(),
-                eq("RUSSIA stoked an insurgency in DENMARK: the mob killed 3 officers of the secret police."), any());
-    }
-
-    @Test
-    void aFailedInsurgencyLeavesThePoliceAndMayCostSpies() {
-        targetEsp.setCounterIntel(100);
-        // Roll 0.3 misses the 27%; each spy is then caught with chance 0.5 x 25 / 35 = 36%: rolls 0.1 catch.
-        double[] rolls = new double[11];
-        rolls[0] = 0.3;
-        java.util.Arrays.fill(rolls, 1, 11, 0.9);
-        rolls[1] = 0.1;
-        rolls[2] = 0.1;
-        resolver(rolls).stokeInsurgency(actorId, targetId);
-
-        assertThat(targetEsp.getCounterIntel()).isEqualTo(100);
-        assertThat(actorEsp.getSpies()).isEqualTo(8);
-        verify(newsService).record(any(), any(), any(), any(), any(),
-                eq("DENMARK's secret police caught 2 spies from RUSSIA attempting to stoke an insurgency."), any());
-    }
-
-    @Test
-    void theMobKillsBetweenOneAndThree() {
-        targetEsp.setCounterIntel(100);
-        resolver(0.0, 0.0).stokeInsurgency(actorId, targetId);    // lowest roll: 1
-        assertThat(targetEsp.getCounterIntel()).isEqualTo(99);
-        resolver(0.0, 0.5).stokeInsurgency(actorId, targetId);    // middle: 2
-        assertThat(targetEsp.getCounterIntel()).isEqualTo(97);
-    }
-
-    @Test
-    void aSmallForceIsWipedOutButNeverBelowZero() {
-        targetEsp.setCounterIntel(2);
-        resolver(0.0, 0.99).stokeInsurgency(actorId, targetId);   // rolled 3, only 2 to kill
-        assertThat(targetEsp.getCounterIntel()).isZero();
+                eq("RUSSIA stoked an insurgency in DENMARK, but it had no secret police to fight."), any());
     }
 }
