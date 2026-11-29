@@ -73,8 +73,6 @@ game:
         duration-millis: 0
       research-thermonuclear-program:
         duration-millis: 0
-      research-stealth-technology:
-        duration-millis: 0
       research-special-forces-training:
         duration-millis: 0
       research-satellite-network:
@@ -86,8 +84,6 @@ game:
       research-war-economy:
         duration-millis: 0
       research-fortifications:
-        duration-millis: 0
-      research-air-superiority:
         duration-millis: 0
       research-mirv:
         duration-millis: 0

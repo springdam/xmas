@@ -230,7 +230,6 @@ game:
         duration-millis: 150000
         targeted: false
         public-visibility: false
-        required-research: RESEARCH_STEALTH_TECHNOLOGY
         description: "Build a stealth bomber: a strong air unit."
       recruit-special-ops:
         cost-cash: 15000
@@ -396,12 +395,6 @@ game:
         public-visibility: true
         required-research: RESEARCH_NUCLEAR_PROGRAM
         description: "Use a fission bomb to ignite fusion: unlock fusion warheads (hydrogen bombs). Needs the fission program."
-      research-stealth-technology:
-        cost-cash: 160000
-        duration-millis: 600000
-        targeted: false
-        public-visibility: false
-        description: "Unlock the ability to build stealth bombers."
       research-special-forces-training:
         cost-cash: 140000
         duration-millis: 540000
@@ -442,13 +435,6 @@ game:
         targeted: false
         public-visibility: false
         description: "Your forces are much stronger when defending against attacks."
-      research-air-superiority:
-        cost-cash: 150000
-        max-level: 3
-        duration-millis: 480000
-        targeted: false
-        public-visibility: false
-        description: "Stealth bombers are far more effective in decapitation strikes."
       research-mirv:
         cost-cash: 220000
         max-level: 3

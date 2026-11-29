@@ -40,8 +40,6 @@ public class ResearchProperties {
     private List<Double> warEconomyMultiplier = List.of(1.15, 1.30, 1.50);
     /** RESEARCH_FORTIFICATIONS: defender combat-power multiplier. */
     private List<Double> fortificationsMultiplier = List.of(1.2, 1.4, 1.7);
-    /** RESEARCH_AIR_SUPERIORITY: decapitation strike power multiplier from stealth bombers. */
-    private List<Double> airSuperiorityMultiplier = List.of(1.3, 1.6, 2.0);
     /** RESEARCH_MIRV: each launched warhead counts as this many. */
     private List<Integer> mirvWarheadMultiplier = List.of(2, 3, 4);
     /** RESEARCH_COUNTER_INTELLIGENCE_DOCTRINE: counter-intel effectiveness multiplier on defense. */

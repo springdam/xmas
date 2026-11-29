@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 033-drop-stealth-and-air-superiority
+      author: xmas
+      comment: RESEARCH_STEALTH_TECHNOLOGY (bombers are now available from the start) and RESEARCH_AIR_SUPERIORITY (unused since decapitation strikes went) were removed.
+      changes:
+        - delete:
+            tableName: player_research
+            where: research_type IN ('RESEARCH_STEALTH_TECHNOLOGY', 'RESEARCH_AIR_SUPERIORITY')
+        - delete:
+            tableName: pending_action
+            where: action_type IN ('RESEARCH_STEALTH_TECHNOLOGY', 'RESEARCH_AIR_SUPERIORITY')
+        - delete:
+            tableName: balance_override
+            where: setting_key LIKE '%research-stealth-technology%' OR setting_key LIKE '%research-air-superiority%' OR setting_key LIKE '%air-superiority-multiplier%'

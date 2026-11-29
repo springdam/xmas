@@ -59,12 +59,6 @@ public class ResearchModifierService {
     }
 
     @Transactional(readOnly = true)
-    public double airSuperiorityMultiplier(UUID playerId) {
-        return value(properties.getAirSuperiorityMultiplier(),
-                level(playerId, ActionType.RESEARCH_AIR_SUPERIORITY), 1.0);
-    }
-
-    @Transactional(readOnly = true)
     public int warheadMultiplier(UUID playerId) {
         return value(properties.getMirvWarheadMultiplier(), level(playerId, ActionType.RESEARCH_MIRV), 1);
     }
