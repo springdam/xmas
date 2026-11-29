@@ -100,6 +100,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         actor.setPopularity(Popularity.clamp(actor.getPopularity() + gain));
         actor.setPopularityBoostCount(actor.getPopularityBoostCount() + 1);
         actor.setLastParadeTick(currentTick(actor));
+        actor.setParadesSinceElection(actor.getParadesSinceElection() + 1);
         playerRepository.save(actor);
         newsService.record(actor.getGameId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, actorId, null,
                 "%s held a grand military parade, rallying popular support (+%d).".formatted(actor.getNation(), gain),
@@ -124,6 +125,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
     public void holdElection(UUID actorId) {
         PlayerEntity actor = player(actorId);
         actor.setPopularityBoostCount(0);
+        actor.setParadesSinceElection(0);
         actor.setFrozenUntilTick(currentTick(actor) + properties.getElectionFreezeTicks());
         playerRepository.save(actor);
         newsService.record(actor.getGameId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, actorId, null,
@@ -137,6 +139,10 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         PlayerEntity actor = player(actorId);
         GameEntity game = gameRepository.findById(actor.getGameId())
                 .orElseThrow(() -> new NotFoundException("Game not found: " + actor.getGameId()));
+        if (boosts.paradesLeft(actor) <= 0) {
+            throw new BadRequestException("You have held %d parades since your last election: hold an election first"
+                    .formatted(actor.getParadesSinceElection()));
+        }
         long ticksLeft = boosts.paradeReadyAtTick(actor) - game.getCurrentTick();
         if (ticksLeft > 0) {
             long seconds = ticksLeft * game.getTickDurationMillis() / 1000;

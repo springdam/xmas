@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 029-player-parades-since-election
+      author: xmas
+      changes:
+        - addColumn:
+            tableName: player
+            columns:
+              - column: { name: parades_since_election, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }

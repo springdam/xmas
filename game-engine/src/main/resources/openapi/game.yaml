@@ -811,6 +811,10 @@ components:
           type: integer
           format: int64
           description: First tick the player may hold a parade again (only on your own state).
+        paradesLeft:
+          type: integer
+          format: int32
+          description: Parades left before an election is required (only on your own state).
     GamePlayerSummary:
       type: object
       required:

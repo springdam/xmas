@@ -58,6 +58,10 @@ public class PlayerEntity {
     @Column(name = "last_parade_tick")
     private Long lastParadeTick;
 
+    /** Parades held since the last election; at the limit the next one needs an election first. */
+    @Column(name = "parades_since_election", nullable = false)
+    private int paradesSinceElection;
+
     /** Recent battles lost; each makes the next defeat hurt popularity less. Recovers over time. */
     @Column(name = "war_strain", nullable = false)
     private int warStrain;

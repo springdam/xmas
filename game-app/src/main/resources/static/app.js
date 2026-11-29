@@ -2135,6 +2135,7 @@ function blockReason(def, me, info) {
     if (pending.some((p) => p.actionType.startsWith("SPACE_"))) return "Engineers busy";
   }
   if (def.actionType === "HOLD_PARADE") {
+    if (p.paradesLeft === 0) return "Hold an election first";
     const ticksLeft = (p.paradeReadyAtTick ?? 0) - info.currentTick;
     if (ticksLeft > 0) return `Next parade in ${fmtDuration(ticksLeft * (info.tickDurationMillis || 5000))}`;
     if (p.nextParadeGain === 0) return "Crowds are tired";
@@ -2363,6 +2364,7 @@ function openSheet(type, opener, targetId = null) {
   }
   if (isStrike(type)) facts.push(["WARHEADS", String(warheadsFor(me, type))]);
   if (type === "HOLD_PARADE" && me.player.nextParadeGain != null) facts.push(["GAIN", `+${me.player.nextParadeGain}%`]);
+  if (type === "HOLD_PARADE" && me.player.paradesLeft != null) facts.push(["BEFORE ELECTION", `${me.player.paradesLeft} left`]);
   if ((def.maxLevel || 1) > 1) facts.push(["LEVEL", `${def.level} → ${def.nextLevel} of ${def.maxLevel}`]);
   if (COVERT.has(type)) facts.push(["YOUR SPIES", String(spyCount(me))]);
   if (usesLand(def) && freeLand(me) !== Infinity) facts.push(["FREE LAND", String(freeLand(me))]);

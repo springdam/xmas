@@ -173,7 +173,8 @@ public class GameController implements GameApi {
             // Your own parade outlook; rivals (even with satellites) don't see it.
             state.getPlayer()
                     .nextParadeGain(popularityBoostService.nextParadeGain(player))
-                    .paradeReadyAtTick(popularityBoostService.paradeReadyAtTick(player));
+                    .paradeReadyAtTick(popularityBoostService.paradeReadyAtTick(player))
+                    .paradesLeft(popularityBoostService.paradesLeft(player));
         }
         return ResponseEntity.ok(state);
     }

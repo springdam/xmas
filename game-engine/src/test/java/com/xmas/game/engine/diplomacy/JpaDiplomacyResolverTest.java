@@ -131,4 +131,24 @@ class JpaDiplomacyResolverTest {
         actor.setPopularityBoostCount(5);   // 8 x 0.6^5 = 0.62 rounds to +1
         assertThatCode(() -> resolver.assertCanHoldParade(actorId)).doesNotThrowAnyException();
     }
+
+    @Test
+    void afterThreeParadesOnlyAnElectionAllowsAnother() {
+        for (int i = 0; i < 3; i++) {
+            assertThatCode(() -> resolver.assertCanHoldParade(actorId)).doesNotThrowAnyException();
+            resolver.holdParade(actorId);
+            game.setCurrentTick(game.getCurrentTick() + 36);   // past the cooldown
+        }
+        actor.setPopularityBoostCount(0);   // keep the crowds keen: only the election rule may stop this one
+
+        assertThat(actor.getParadesSinceElection()).isEqualTo(3);
+        assertThatThrownBy(() -> resolver.assertCanHoldParade(actorId))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("You have held 3 parades since your last election: hold an election first");
+
+        resolver.holdElection(actorId);
+
+        assertThat(actor.getParadesSinceElection()).isZero();
+        assertThatCode(() -> resolver.assertCanHoldParade(actorId)).doesNotThrowAnyException();
+    }
 }

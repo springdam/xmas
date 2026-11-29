@@ -40,6 +40,11 @@ public class PopularityBoostService {
         return gainFor(player, properties.getParadeBonus(), player.getId());
     }
 
+    /** Parades the player may still hold before they must call an election. */
+    public int paradesLeft(PlayerEntity player) {
+        return Math.max(0, properties.getParadesPerElection() - player.getParadesSinceElection());
+    }
+
     /** The first tick the player may hold a parade again (0 if they never held one). */
     public long paradeReadyAtTick(PlayerEntity player) {
         return player.getLastParadeTick() == null ? 0 : player.getLastParadeTick() + properties.getParadeCooldownTicks();
