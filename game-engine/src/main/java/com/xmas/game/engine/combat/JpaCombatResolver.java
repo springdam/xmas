@@ -148,7 +148,8 @@ public class JpaCombatResolver implements CombatResolver {
 
     /** If the loser now has more buildings than land, the plot taken had one on it: their most numerous kind. */
     private static String clearPlot(PlayerEconomyEntity economy, int land) {
-        int buildings = economy.getFarms() + economy.getFactories() + economy.getRobotFactories() + economy.getBanks();
+        int buildings = economy.getFarms() + economy.getFactories() + economy.getRobotFactories() + economy.getBanks()
+                + economy.getResearchLabs();   // labs stand on land too, but a plot taken never takes a lab
         if (buildings <= land) {
             return null;
         }

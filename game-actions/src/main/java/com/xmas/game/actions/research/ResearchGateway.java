@@ -18,4 +18,33 @@ public interface ResearchGateway {
 
     /** Raises the player's level in this tech by one (from 0 to 1 the first time). */
     void advanceResearch(UUID playerId, ActionType research);
+
+    /** Research projects the player may run at once: one per research lab. */
+    default int researchSlots(UUID playerId) {
+        return 1;
+    }
+
+    /** Research times are multiplied by this (each lab beyond the first makes research faster). */
+    default double researchTimeFactor(UUID playerId) {
+        return 1.0;
+    }
+
+    /** Whether another research lab may be built (labs standing and under construction are below the limit). */
+    default boolean canBuildResearchLab(UUID playerId) {
+        return false;
+    }
+
+    /** Price of the next research lab: each one costs more than the last. */
+    default long nextResearchLabCost(UUID playerId) {
+        return 0;
+    }
+
+    /** Build time of the next research lab, at normal game speed. */
+    default long nextResearchLabBuildMillis(UUID playerId) {
+        return 0;
+    }
+
+    default void addResearchLab(UUID playerId) {
+        throw new UnsupportedOperationException("No research labs here");
+    }
 }

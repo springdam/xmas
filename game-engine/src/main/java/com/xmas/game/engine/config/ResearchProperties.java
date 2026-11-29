@@ -14,6 +14,15 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "game.research")
 public class ResearchProperties {
 
+    /** Research labs: a nation starts with one (in game.nations.start) and may run this many at most. */
+    private int maxResearchLabs = 5;
+    /** Price of the 2nd, 3rd, ... lab; labs past the list reuse its last price. */
+    private List<Long> researchLabPrices = List.of(75_000L, 150_000L, 300_000L, 600_000L);
+    /** Build time of the 2nd, 3rd, ... lab at normal speed. */
+    private List<Long> researchLabBuildMillis = List.of(120_000L, 180_000L, 240_000L, 300_000L);
+    /** Each lab beyond the first cuts research time by this share (4 more labs: -30%). */
+    private double researchLabTimeReduction = 0.075;
+
     /** RESEARCH_ADVANCED_FARMING: income multiplier. */
     private List<Double> economyMultiplier = List.of(1.10, 1.20, 1.35);
 

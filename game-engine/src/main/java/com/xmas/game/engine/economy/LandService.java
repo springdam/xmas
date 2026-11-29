@@ -56,6 +56,7 @@ public class LandService {
     }
 
     private static int buildings(PlayerEconomyEntity economy) {
-        return economy.getFarms() + economy.getFactories() + economy.getRobotFactories() + economy.getBanks();
+        return economy.getFarms() + economy.getFactories() + economy.getRobotFactories() + economy.getBanks()
+                + economy.getResearchLabs();
     }
 }

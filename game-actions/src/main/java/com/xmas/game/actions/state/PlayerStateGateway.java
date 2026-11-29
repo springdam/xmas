@@ -3,6 +3,7 @@ package com.xmas.game.actions.state;
 import com.xmas.game.actions.domain.ActionCategory;
 import com.xmas.game.actions.domain.ActionType;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,6 +39,11 @@ public interface PlayerStateGateway {
     /** The research project the player has under way, if any. */
     default Optional<ActionType> pendingResearch(UUID playerId) {
         return pendingIn(playerId, ActionCategory.RESEARCH);
+    }
+
+    /** Every research project the player has under way (one per research lab at most). */
+    default List<ActionType> pendingResearchProjects(UUID playerId) {
+        return pendingResearch(playerId).map(List::of).orElse(List.of());
     }
 
     /** Whether the player already has an action of one of these types under way against the target. */

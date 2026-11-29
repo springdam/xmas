@@ -165,6 +165,7 @@ public class GameService {
                     .factories(start.getFactories())
                     .robotFactories(start.getRobotFactories())
                     .banks(start.getBanks())
+                    .researchLabs(start.getResearchLabs())
                     .build());
             seedSupportState(player.getId());
         }

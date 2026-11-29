@@ -95,6 +95,10 @@ curl -X POST http://localhost:8080/account/login    -H 'Content-Type: applicatio
   once every 10 minutes.
 - **Palace**: an upgrade lifts popularity at once by `game.palace.popularity-per-tier` (+1 wood … +4 gold).
 
+- **Research labs** (`BUILD_RESEARCH_LAB`, `game.research.research-lab-*`): a nation starts with one lab and may
+  build up to five. Each lab runs one more research project at a time and makes research 7.5% faster (five labs:
+  -30%). Each takes a plot of land and costs double the last: $75k, $150k, $300k, $600k.
+
 All of these are on the site admin's balance sheet.
 
 ## Conventions

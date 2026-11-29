@@ -1039,7 +1039,9 @@ function renderNation(me) {
   const techs = state.actions.filter((a) => a.category === "RESEARCH");
   const levels = done.reduce((n, r) => n + techLevel(me, r), 0);
   const total = techs.reduce((n, a) => n + (a.maxLevel || 1), 0);
-  $("researchTitle").textContent = total ? `RESEARCH ${levels}/${total}` : `RESEARCH ${levels}`;
+  const labs = me.economy?.researchLabs || 1;
+  const busy = pending.filter((p) => p.actionType.startsWith("RESEARCH_")).length;
+  $("researchTitle").textContent = `${total ? `RESEARCH ${levels}/${total}` : `RESEARCH ${levels}`} · LABS ${busy}/${labs}`;
   const chips = done.length
     ? done.map((r) => el("span", "chip", techLabel(r, techLevel(me, r))))
     : [el("span", "dim", "Nothing researched yet.")];
@@ -1632,7 +1634,8 @@ function nationDetail(st, info) {
   const pal = st.palace || {};
   box.append(
     block("ECONOMY", [["Cash", fmtCash(st.player.cash)], ["Farms", e.farms], ["Factories", e.factories],
-      ["Robot fac.", e.robotFactories], ["Banks", e.banks], ["Land", `${e.landInUse}/${e.landCapacity}`]]),
+      ["Robot fac.", e.robotFactories], ["Banks", e.banks], ["Research labs", e.researchLabs ?? 1],
+      ["Land", `${e.landInUse}/${e.landCapacity}`]]),
     block("MILITARY", [["Infantry", m.infantry], ["Tanks", m.tanks], ["Missiles", m.missileBatteries],
       ["Nuke def.", m.airDefenseBatteries], ["Bombers", m.stealthBombers], ["Spec. ops", m.specialOps],
       ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
@@ -2016,6 +2019,7 @@ const LABELS = {
 const OWNED = {
   BUILD_FARM: ["economy", "farms"], BUILD_FACTORY: ["economy", "factories"],
   BUILD_ROBOT_FACTORY: ["economy", "robotFactories"], BUILD_BANK: ["economy", "banks"],
+  BUILD_RESEARCH_LAB: ["economy", "researchLabs"],
   RECRUIT_INFANTRY: ["military", "infantry"], RECRUIT_TANK: ["military", "tanks"],
   BUILD_MISSILE_BATTERY: ["military", "missileBatteries"], BUILD_AIR_DEFENSE_BATTERY: ["military", "airDefenseBatteries"],
   BUILD_STEALTH_BOMBER: ["military", "stealthBombers"], RECRUIT_SPECIAL_OPS: ["military", "specialOps"],
@@ -2050,6 +2054,7 @@ const WARNINGS = {
   HOLD_ELECTION: "Resets your parade bonus, but freezes all non-military actions for a while.",
   HOLD_PARADE: "Each parade adds less than the last; crowds slowly recover over time. One parade every 3 minutes.",
   HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
+  BUILD_RESEARCH_LAB: "Each lab runs one more research project at a time and makes research 7.5% faster. The 2nd costs $75k, then $150k, $300k and $600k for the 5th.",
   DEMOLISH_FARM: "Torn down at once, with no refund. The land is free to build on. " + FOOD_RULE,
   BUILD_FACTORY: FOOD_RULE,
   BUILD_ROBOT_FACTORY: FOOD_RULE,
@@ -2084,8 +2089,13 @@ const uiGroup = (def) =>
 /** The server lets military actions through an election freeze. */
 const isMilitary = (def) =>
   def.category === "ARMY" || def.actionType === "ATTACK" || isStrike(def.actionType);
-const takesQuantity = (def) =>
-  def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType);
+const takesQuantity = (def) => def.actionType !== "BUILD_RESEARCH_LAB"   // labs: one at a time, each dearer
+  && (def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType));
+/** What a project really takes: the game's speed, and for research the labs' speed-up. */
+const actionMs = (def) => realMs(def.durationMillis)
+  * (def.category === "RESEARCH" ? (game.me?.economy?.researchTimeFactor || 1) : 1);
+/** A research lab's price depends on how many the nation has; the catalog shows the first. */
+const labCost = () => game.me?.economy?.nextResearchLabCost ?? null;
 const ownedCount = (me, type) => (OWNED[type] ? me[OWNED[type][0]]?.[OWNED[type][1]] ?? 0 : null);
 
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
@@ -2110,6 +2120,7 @@ function forMe(def, me) {
 const costLabel = (def) =>
   def.actionType === "SEND_MONEY" ? "any sum"
     : def.actionType === "HOLD_FEAST" ? `${fmtCash(def.costCash)} + 5%`   // plus a share of the treasury
+    : def.actionType === "BUILD_RESEARCH_LAB" ? (labCost() === null ? "Max" : fmtCash(labCost()))
       : def.costCash > 0 ? fmtCash(def.costCash) : "Free";
 
 function fmtDuration(ms) {
@@ -2128,7 +2139,12 @@ function blockReason(def, me, info) {
     return (def.maxLevel || 1) > 1 ? "Max level" : "Researched";
   }
   if (def.category === "RESEARCH" && pendingOf(def.actionType).length) return "Research under way";
-  if (def.category === "RESEARCH" && pending.some((p) => p.actionType.startsWith("RESEARCH_"))) return "Lab busy";
+  const labs = me.economy?.researchLabs || 1;
+  if (def.category === "RESEARCH" && pending.filter((p) => p.actionType.startsWith("RESEARCH_")).length >= labs) {
+    return labs === 1 ? "Lab busy: build another to run more" : `All ${labs} labs busy`;
+  }
+  if (def.actionType === "BUILD_RESEARCH_LAB" && labCost() === null) return "Five labs: the most a nation can run";
+  if (def.actionType === "BUILD_RESEARCH_LAB" && p.cash < labCost()) return "Not enough cash";
   if (def.requiredResearch && !research.includes(def.requiredResearch)) {
     return `Needs ${titleCase(researchName(def.requiredResearch))}`;
   }
@@ -2241,7 +2257,7 @@ function renderActions(me, info) {
     row.cost.textContent = done ? "" : costLabel(def);
     const busyCount = pendingOf(def.actionType).reduce((n, p) => n + p.quantity, 0);
     const levelNote = (def.maxLevel || 1) > 1 ? `Level ${def.level}/${def.maxLevel} · ` : "";
-    let text = `${levelNote}${reason || `${fmtDuration(realMs(def.durationMillis))} · ${def.description || ""}`}`;
+    let text = `${levelNote}${reason || `${fmtDuration(actionMs(def))} · ${def.description || ""}`}`;
     if (busyCount && !reason) text = `${busyCount} under way · ${text}`;
     row.meta.textContent = text;
   }
@@ -2368,7 +2384,7 @@ function openSheet(type, opener, targetId = null) {
 
   const facts = [];
   if (type !== "SEND_MONEY") facts.push([takesQuantity(def) && !isStrike(type) ? "EACH" : "COST", costLabel(def)]);
-  facts.push(["TIME", fmtDuration(realMs(def.durationMillis))]);
+  facts.push(["TIME", fmtDuration(actionMs(def))]);
   if (type in OWNED) {
     const n = ownedCount(me, type);
     facts.push(["OWNED", def.maxTotal != null ? `${n}/${def.maxTotal}` : String(n)]);
