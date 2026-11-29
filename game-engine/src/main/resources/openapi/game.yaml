@@ -10,6 +10,12 @@ tags:
     description: Game lifecycle and player state
   - name: un
     description: The United Nations - proposals, votes and vetoes
+  - name: world-events
+    description: World events the game admin starts on a running game
+  - name: admin
+    description: >
+      The site admin's balance sheet: every price and stat in the game, changed live. Only the accounts
+      listed in game.admin.usernames may use it (not the game master of a game, who is a player role).
 paths:
   /games:
     get:
@@ -145,6 +151,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GameResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/activity:
+    get:
+      tags:
+        - game
+      operationId: getGameActivity
+      summary: Every action the nations have started, newest first (admin only)
+      description: >
+        For the game master's overview of what each nation does and prioritises. Includes actions
+        still under way (PENDING) with when they complete.
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 500
+      responses:
+        '200':
+          description: The game's actions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameActivity'
         '400':
           $ref: '#/components/responses/BadRequest'
   /players/{playerId}:
@@ -314,6 +348,160 @@ paths:
                 $ref: '#/components/schemas/UnProposal'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /admin/me:
+    get:
+      tags:
+        - admin
+      operationId: getAdminStatus
+      summary: Whether the caller is a site admin
+      parameters:
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The caller's admin status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStatus'
+  /admin/balance:
+    get:
+      tags:
+        - admin
+      operationId: getBalanceSheet
+      summary: Every balance setting with its current and default value (site admin only)
+      parameters:
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The balance sheet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceSheet'
+        '403':
+          $ref: '#/components/responses/BadRequest'
+  /admin/balance/settings:
+    put:
+      tags:
+        - admin
+      operationId: changeBalanceSetting
+      summary: Change one setting; it takes effect at once in every game and is saved (site admin only)
+      parameters:
+        - $ref: '#/components/parameters/SessionToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BalanceChange'
+      responses:
+        '200':
+          description: The setting as it now stands
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceSetting'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      tags:
+        - admin
+      operationId: resetBalanceSetting
+      summary: Put one setting back to its default from the server config (site admin only)
+      parameters:
+        - $ref: '#/components/parameters/SessionToken'
+        - name: key
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The setting, back at its default
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceSetting'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /world-events/types:
+    get:
+      tags:
+        - world-events
+      operationId: listWorldEventTypes
+      summary: The world events an admin can start and the durations to pick from (fetch once, cache)
+      responses:
+        '200':
+          description: World event types and durations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorldEventCatalog'
+  /games/{gameId}/world-events:
+    get:
+      tags:
+        - world-events
+      operationId: getWorldEvents
+      summary: Events in force, then recent past ones (anyone in the game)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The game's world events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorldEventOverview'
+        '404':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+        - world-events
+      operationId: startWorldEvent
+      summary: Start a world event (admin only, running game)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorldEventRequest'
+      responses:
+        '201':
+          description: The event, already applied and announced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorldEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/world-events/{eventId}/end:
+    post:
+      tags:
+        - world-events
+      operationId: endWorldEvent
+      summary: End a world event in force before its time (admin only)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The event, now over
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorldEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 components:
   parameters:
     GameId:
@@ -337,6 +525,152 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
   schemas:
+    AdminStatus:
+      type: object
+      required:
+        - admin
+      properties:
+        admin:
+          type: boolean
+        username:
+          type: string
+    BalanceSheet:
+      type: object
+      required:
+        - groups
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceGroup'
+    BalanceGroup:
+      type: object
+      required:
+        - key
+        - title
+        - settings
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceSetting'
+    BalanceSetting:
+      type: object
+      required:
+        - key
+        - label
+        - type
+        - value
+        - defaultValue
+        - overridden
+      properties:
+        key:
+          type: string
+          description: The setting's config path, e.g. game.economy.farm-yield.
+        section:
+          type: string
+          description: A sub-heading inside the group (the item, for the shop).
+        label:
+          type: string
+        hint:
+          type: string
+          description: The explanation from the server config, where there is one.
+        type:
+          type: string
+          enum:
+            - INTEGER
+            - DECIMAL
+            - BOOLEAN
+            - TEXT
+            - INTEGER_LIST
+            - DECIMAL_LIST
+        unit:
+          type: string
+          description: ms for durations (shown in seconds), otherwise absent.
+        value:
+          type: string
+          description: The value now in force; lists are comma-separated.
+        defaultValue:
+          type: string
+        overridden:
+          type: boolean
+        updatedBy:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    BalanceChange:
+      type: object
+      required:
+        - key
+        - value
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+    GameActivity:
+      type: object
+      required:
+        - currentTick
+        - serverTime
+        - actions
+      properties:
+        currentTick:
+          type: integer
+          format: int64
+        serverTime:
+          type: string
+          format: date-time
+          description: The server's clock now; startedAt and completesAt are on the same clock.
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActionRecord'
+    ActionRecord:
+      type: object
+      required:
+        - id
+        - actorPlayerId
+        - actionType
+        - quantity
+        - status
+        - startedAt
+        - completesAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorPlayerId:
+          type: string
+          format: uuid
+        targetPlayerId:
+          type: string
+          format: uuid
+        actionType:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+            - PENDING
+            - COMPLETED
+            - CANCELLED
+        startedAt:
+          type: string
+          format: date-time
+          description: When the action started (server clock). Instant actions complete at the same moment.
+        completesAt:
+          type: string
+          format: date-time
     GameStatus:
       type: string
       enum:
@@ -387,6 +721,13 @@ components:
           type: string
           format: uuid
           description: Set when the game ends - the player who launched the Mars mission.
+        normalTickMillis:
+          type: integer
+          format: int64
+          description: >
+            The tick length the game's durations are configured for. Build times, research and other
+            durations in the action catalog are at this speed: multiply them by
+            tickDurationMillis / normalTickMillis for how long they really take in this game.
         pausedMillis:
           type: integer
           format: int64
@@ -951,3 +1292,152 @@ components:
           type: integer
           format: int64
           description: First tick you may file another proposal (absent if you may now).
+    WorldEventType:
+      type: string
+      enum:
+        - CHRISTMAS_TRUCE
+        - MARKET_CRASH
+        - SANTAS_GIFT
+        - PANDEMIC
+        - ECONOMIC_BOOM
+        - GOLD_RUSH
+        - GREAT_BLIZZARD
+        - INTERNET_BLACKOUT
+        - STEEL_SHORTAGE
+        - NUCLEAR_SUMMIT
+        - BANK_HOLIDAY
+        - EARTHQUAKE
+        - ROYAL_SCANDAL
+        - CHRISTMAS_MIRACLE
+        - MUTINY
+        - ROBIN_HOOD
+        - SPY_SCANDAL
+        - BUMPER_HARVEST
+        - TRADE_DEAL
+        - AI_BOOM
+        - RATE_CUT
+        - REBATE_CHECKS
+        - VIRAL_MOMENT
+        - AI_HOTLINE
+        - HEATWAVE
+        - POWER_CUTS
+        - CHIP_CURBS
+        - TECH_SELLOFF
+        - TYCOON_SPY_AFFAIR
+        - EMAIL_OUTAGE
+        - GAFFE
+    WorldEventTypeInfo:
+      type: object
+      required:
+        - type
+        - label
+        - description
+        - targetable
+        - timed
+        - effect
+        - minor
+        - forbiddenActions
+      properties:
+        type:
+          $ref: '#/components/schemas/WorldEventType'
+        label:
+          type: string
+        description:
+          type: string
+        targetable:
+          type: boolean
+          description: Whether the event may name one nation (optional; it picks one itself otherwise).
+        timed:
+          type: boolean
+          description: Whether it stays in force for a chosen number of minutes; false for a one-off effect.
+        effect:
+          type: string
+          enum: [BOOST, NERF, MIXED]
+          description: Whether nations will welcome it.
+        minor:
+          type: boolean
+          description: A small nudge (a few percent or points) rather than a major event.
+        defaultDurationMinutes:
+          type: integer
+          description: The duration preselected for a timed event (0 for a one-off).
+        banner:
+          type: string
+          description: Short banner line while a timed event is in force; "{nation}" stands for the nation it hit.
+        forbiddenActions:
+          type: array
+          description: Action types no nation may take while the event is in force.
+          items:
+            type: string
+    WorldEventCatalog:
+      type: object
+      required:
+        - types
+        - durationMinutes
+        - defaultDurationMinutes
+      properties:
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorldEventTypeInfo'
+        durationMinutes:
+          type: array
+          description: The durations a timed event may be given.
+          items:
+            type: integer
+        defaultDurationMinutes:
+          type: integer
+    WorldEventRequest:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          $ref: '#/components/schemas/WorldEventType'
+        targetPlayerId:
+          type: string
+          format: uuid
+          description: Only for a targetable event.
+        durationMinutes:
+          type: integer
+          description: Only for a timed event; one of the catalog's durationMinutes (default if left out).
+    WorldEvent:
+      type: object
+      required:
+        - id
+        - type
+        - startedTick
+        - effectiveUntilTick
+        - inForce
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/WorldEventType'
+        targetPlayerId:
+          type: string
+          format: uuid
+          description: The nation the event hit or named, if any.
+        startedTick:
+          type: integer
+          format: int64
+        effectiveUntilTick:
+          type: integer
+          format: int64
+          description: In force until this tick (equal to startedTick for a one-off event).
+        inForce:
+          type: boolean
+    WorldEventOverview:
+      type: object
+      required:
+        - currentTick
+        - events
+      properties:
+        currentTick:
+          type: integer
+          format: int64
+        events:
+          type: array
+          description: Events in force first, then recent past ones, newest first.
+          items:
+            $ref: '#/components/schemas/WorldEvent'

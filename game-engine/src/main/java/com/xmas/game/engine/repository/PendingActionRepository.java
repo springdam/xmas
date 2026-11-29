@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,6 +25,14 @@ public interface PendingActionRepository extends JpaRepository<PendingActionEnti
             """)
     List<PendingActionEntity> findByGameIdAndStatus(@Param("gameId") UUID gameId,
                                                     @Param("status") PendingActionStatus status);
+
+    /** Every action ordered by any player in the game, newest first (the game master's activity view). */
+    @Query("""
+            select p from PendingActionEntity p, PlayerEntity player
+            where player.id = p.actorPlayerId and player.gameId = :gameId
+            order by p.startedAt desc
+            """)
+    List<PendingActionEntity> findByGameIdNewestFirst(@Param("gameId") UUID gameId, Pageable pageable);
 
     Optional<PendingActionEntity> findFirstByActorPlayerIdAndActionTypeInAndStatus(
             UUID actorPlayerId, Collection<ActionType> actionTypes, PendingActionStatus status);

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.xmas.game.common.domain.Nation;
@@ -14,6 +15,7 @@ import com.xmas.game.engine.config.NationProperties;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.domain.GameStatus;
 import com.xmas.game.engine.entity.GameEntity;
+import com.xmas.game.engine.entity.PendingActionEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
@@ -32,6 +34,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageRequest;
 
 class GameServiceLobbyTest {
 
@@ -146,5 +149,29 @@ class GameServiceLobbyTest {
         assertThat(game.getStatus()).isEqualTo(GameStatus.PAUSED);
         assertThat(game.getPausedAt()).isNotNull();
         assertThat(game.totalPausedMillis(game.getPausedAt().plusSeconds(5))).isEqualTo(5_000);
+    }
+
+    @Test
+    void theGameMasterReadsEveryActionNewestFirst() {
+        GameEntity running = game(GameStatus.RUNNING, "2026-10-05T09:00:00Z");
+        PlayerEntity gm = player(running, me, true);
+        PendingActionEntity build = PendingActionEntity.builder().id(UUID.randomUUID()).build();
+        when(gameRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        when(playerRepository.findById(gm.getId())).thenReturn(Optional.of(gm));
+        when(pendingActionRepository.findByGameIdNewestFirst(any(), any())).thenReturn(List.of(build));
+
+        assertThat(service.activity(running.getId(), gm.getId(), 5000)).containsExactly(build);
+        verify(pendingActionRepository).findByGameIdNewestFirst(running.getId(), PageRequest.of(0, 1000));
+    }
+
+    @Test
+    void nationsMayNotReadEachOthersActions() {
+        GameEntity running = game(GameStatus.RUNNING, "2026-10-05T09:00:00Z");
+        PlayerEntity nation = player(running, me, false);
+        when(gameRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        when(playerRepository.findById(nation.getId())).thenReturn(Optional.of(nation));
+
+        assertThatThrownBy(() -> service.activity(running.getId(), nation.getId(), 50))
+                .isInstanceOf(BadRequestException.class);
     }
 }

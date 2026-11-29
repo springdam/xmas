@@ -41,6 +41,41 @@ for 10 minutes; whoever holds the USA, UK, France, China or Russia can veto. Rul
 resolution's effect: [frontend guide §9](docs/frontend-implementation-guide.md#9-the-united-nations-un-tab).
 Tuning lives under `game.un` in `application.yaml`.
 
+## World events
+
+The game admin (who has no nation) can start world events from the console while the game runs.
+Timed events last 5, 10 or 15 minutes (the admin picks; 10 by default) and can be ended early:
+
+| Event | Effect |
+|---|---|
+| Christmas Truce | No strikes; parades and praise count double |
+| Market Crash | Everyone loses 10% cash at once; income -25% |
+| Pandemic | Every leader -5 popularity; no parades |
+| Economic Boom | Income +50% for everyone |
+| Gold Rush | One nation (named or random) earns double |
+| Great Blizzard | No space building or launches |
+| Internet Blackout | No covert operations (intel gathering still works) |
+| Steel Shortage | No army, battery, bomber, nuke or satellite building |
+| Nuclear Summit | No nukes built or fired |
+| Bank Holiday | No money transfers or heists |
+
+One-off events hit at once: Santa's Gift ($100k to a named or the poorest nation), Earthquake (a
+named or random nation loses 25% of each building type), Royal Scandal (a named or the most popular
+leader -15 popularity), Christmas Miracle (every leader +10), Mutiny (a named nation or the biggest
+army loses 25% of its troops), Robin Hood (20% of the richest nation's cash goes to the poorest) and
+Spy Scandal (everyone loses half their spies).
+
+Small events are gentle nudges, 15 minutes by default, inspired by the year's headlines: Bumper
+Harvest / Heatwave (farms ±5%), Trade Deal / Power Cuts (factories ±5%), AI Boom / Chip Export Curbs
+(robot factories ±5%), Rate Cut / Tech Selloff (banks ±5%), Tycoon's Spy Affair (one nation: leader -3
+popularity, robot factories -5%), AI Hotline (no declarations of war), Email Outage (no intelligence
+gathering), Rebate Checks ($10k for everyone), Viral Moment (+3 popularity) and Gaffe (-3 popularity).
+
+The admin's console groups events into collapsible sections: Boosts, Nerfs, Shake-ups, Small boosts
+and Small nerfs. Events are announced in everyone's news as `WORLD`, show as banners, and what they forbid is greyed
+out. API: `GET /world-events/types`, `GET|POST /games/{gameId}/world-events`,
+`POST /games/{gameId}/world-events/{eventId}/end`. Tuning lives under `game.world-events` in `application.yaml`.
+
 Then:
 
 ```bash

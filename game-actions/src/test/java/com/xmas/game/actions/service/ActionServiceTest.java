@@ -103,6 +103,9 @@ class ActionServiceTest {
         assertThat(result.isCompletedImmediately()).isTrue();
         assertThat(state.getCash(player)).isEqualTo(before - 20_000);
         assertThat(state.getAssetCount(player, ActionType.BUILD_FARM)).isEqualTo(2);
+        // Logged for the game master's activity view, but never queued for the tick.
+        assertThat(queue.completed).containsExactly(ActionType.BUILD_FARM);
+        assertThat(queue.calls).isEmpty();
     }
 
     @Test
@@ -158,9 +161,16 @@ class ActionServiceTest {
     private static final class RecordingQueue implements PendingActionQueue {
         private final List<ActionType> calls = new ArrayList<>();
 
+        private final List<ActionType> completed = new ArrayList<>();
+
         @Override
         public void enqueue(ActionType type, UUID actor, UUID target, int quantity, Instant completesAt) {
             calls.add(type);
+        }
+
+        @Override
+        public void recordCompleted(ActionType type, UUID actor, UUID target, int quantity, Instant at) {
+            completed.add(type);
         }
     }
 }

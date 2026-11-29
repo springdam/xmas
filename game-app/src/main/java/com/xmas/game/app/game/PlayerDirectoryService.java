@@ -21,4 +21,10 @@ public class PlayerDirectoryService implements PlayerDirectory {
                 .orElseThrow(() -> new NotFoundException("Player not found: " + playerId))
                 .getGameId();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isAdmin(UUID playerId) {
+        return playerRepository.findById(playerId).map(p -> p.isAdmin()).orElse(false);
+    }
 }

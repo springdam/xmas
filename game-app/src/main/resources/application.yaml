@@ -21,6 +21,8 @@ spring:
       port: ${REDIS_PORT:6379}
 
 game:
+  admin:
+    usernames: []                   # site admins (the balance page); set per stage: GAME_ADMIN_USERNAMES=xell
   special-weapons:
     interception-per-battery: 0.10        # chance per ICBM/nuke defence battery to stop each warhead
     max-interception-probability: 0.5     # five batteries (the most a nation may hold)
@@ -93,6 +95,27 @@ game:
     asset-freeze-boost-factor: 0.5
     espionage-convention-ticks: 180 # 15 minutes
     space-moratorium-ticks: 180     # 15 minutes
+  world-events:
+    duration-minutes: [5, 10, 15]   # the game master picks how long a timed event lasts
+    default-duration-minutes: 10
+    minor-default-duration-minutes: 15   # small events last a quarter of an hour unless picked otherwise
+    ticks-per-minute: 12            # at 5-second ticks
+    truce-boost-factor: 2.0         # Christmas Truce: parades/praise lift twice as much (and no strikes)
+    crash-cash-loss: 0.10           # Market Crash: everyone loses 10% of their cash at once
+    crash-income-factor: 0.75       # ...and earns 25% less while it lasts
+    gift-amount: 100000             # Santa's Gift
+    pandemic-popularity-loss: 5     # Pandemic: every leader loses 5 popularity (and no parades)
+    boom-income-factor: 1.5         # Economic Boom: everyone earns 50% more
+    gold-rush-income-factor: 2.0    # Gold Rush: one nation earns double
+    earthquake-building-loss: 0.25  # Earthquake: one nation loses 25% of each kind of building
+    scandal-popularity-loss: 15     # Royal Scandal: one leader loses 15 popularity
+    miracle-popularity-gain: 10     # Christmas Miracle: every leader gains 10
+    mutiny-troop-loss: 0.25         # Mutiny: one nation loses 25% of its troops
+    robin-hood-share: 0.20          # Robin Hood: 20% of the richest nation's cash goes to the poorest
+    spy-scandal-loss: 0.50          # Spy Scandal: every nation loses half its spies
+    minor-yield-change: 0.05        # small events: one kind of building yields 5% more or less
+    minor-popularity-change: 3      # small events: a leader gains or loses 3 popularity
+    rebate-amount: 10000            # Rebate Checks: $10k for every nation
   nations:
     # Every nation starts with the same assets; the nation is only a flag and a name.
     start: { starting-cash: 350000, farms: 8, factories: 7, robot-factories: 2, banks: 4, land: 40 }

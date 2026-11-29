@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 028-create-balance-override
+      author: xmas
+      changes:
+        - createTable:
+            tableName: balance_override
+            columns:
+              - column: { name: setting_key, type: VARCHAR(200), constraints: { primaryKey: true, nullable: false } }
+              - column: { name: setting_value, type: VARCHAR(1000), constraints: { nullable: false } }
+              - column: { name: updated_by, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }

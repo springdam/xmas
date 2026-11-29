@@ -4,6 +4,7 @@ import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.research.ResearchModifierService;
 import com.xmas.game.engine.un.UnService;
+import com.xmas.game.engine.worldevent.WorldEventService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ public class PopularityBoostService {
     private final PopularityProperties properties;
     private final ResearchModifierService researchModifierService;
     private final UnService unService;
+    private final WorldEventService worldEventService;
 
     /** A boost of {@code baseBonus} after {@code boostCount} earlier ones, at {@code decayOwner}'s decay. */
     public int gain(int baseBonus, int boostCount, UUID decayOwner) {
@@ -27,10 +29,10 @@ public class PopularityBoostService {
         return (int) Math.round(baseBonus * Math.pow(decay, boostCount));
     }
 
-    /** A boost lifting {@code beneficiary}, weakened while a UN Asset Freeze is on them. */
+    /** A boost lifting {@code beneficiary}: weakened under a UN Asset Freeze, strengthened during a Christmas Truce. */
     public int gainFor(PlayerEntity beneficiary, int baseBonus, UUID decayOwner) {
         return (int) Math.round(gain(baseBonus, beneficiary.getPopularityBoostCount(), decayOwner)
-                * unService.boostFactor(beneficiary));
+                * unService.boostFactor(beneficiary) * worldEventService.boostFactor(beneficiary));
     }
 
     /** What the player's next parade would add to their popularity. */

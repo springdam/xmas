@@ -25,6 +25,7 @@ import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.repository.UnProposalRepository;
 import com.xmas.game.engine.repository.UnVoteRepository;
+import com.xmas.game.engine.worldevent.WorldEventService;
 import com.xmas.game.newsfeed.domain.NewsType;
 import com.xmas.game.newsfeed.domain.NewsVisibility;
 import com.xmas.game.newsfeed.service.NewsService;
@@ -256,7 +257,10 @@ class UnServiceTest {
         when(playerRepository.findById(usa.getId())).thenReturn(Optional.of(usa));
         GameRepository gameRepository = mock(GameRepository.class);
         when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
-        JpaUnRestrictionGateway gateway = new JpaUnRestrictionGateway(service, playerRepository, gameRepository);
+        WorldEventService worldEventService = mock(WorldEventService.class);
+        when(worldEventService.forbids(any(), any())).thenReturn(Optional.empty());
+        JpaUnRestrictionGateway gateway = new JpaUnRestrictionGateway(service, worldEventService, playerRepository,
+                gameRepository);
 
         game.setCurrentTick(130);
         assertThatThrownBy(() -> gateway.assertAllowed(usa.getId(), ActionType.ATTACK, iran.getId()))

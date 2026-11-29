@@ -48,10 +48,20 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 | Action catalog | `GET /actions` | no | → `ActionDefinition[]` (fetch once, cache) |
 | Submit action | `POST /actions` | yes | `{gameId, actionType, targetPlayerId?, quantity?}` → `ActionResult` (you act as your player in `gameId`) |
 | News feed | `GET /players/{playerId}/news?limit=50` | yes | → `NewsEvent[]` filtered for that player; you may only read **your own** (403 otherwise) |
+| All news (GM) | `GET /games/{gameId}/news?limit=80` | yes | → every `NewsEvent` in the game, secret ones included, newest first; **game admin only** (403 otherwise) |
+| Action history (GM) | `GET /games/{gameId}/activity?limit=500` | yes | → `GameActivity`: every action the nations started (instant ones included), newest first, with `serverTime`; **game admin only** (400 otherwise) |
+| Site admin? | `GET /admin/me` | yes | → `AdminStatus` (`admin` true for the usernames in `game.admin.usernames`) |
+| Balance sheet | `GET /admin/balance` | yes | → `BalanceSheet`: every price and stat with current and default value; **site admin only** (403) |
+| Change a setting | `PUT /admin/balance/settings` `{key, value}` | yes | → `BalanceSetting`; live in all games and saved; lists comma-separated, durations in ms |
+| Reset a setting | `DELETE /admin/balance/settings?key=…` | yes | → `BalanceSetting` back at the config default |
 | UN resolution types | `GET /un/resolution-types` | no | → `UnResolutionTypeInfo[]` (fetch once, cache) |
 | UN overview | `GET /games/{gameId}/un` | yes | → `UnOverview`: open proposals, then the last 20 closed; veto holders; your cooldown |
 | Propose | `POST /games/{gameId}/un/proposals` | yes | `{type, targetPlayerId?, repealProposalId?}` → `UnProposal` (201); costs the filing fee |
 | Vote | `POST /un/proposals/{proposalId}/votes` | yes | `{vote: YES\|NO\|ABSTAIN\|VETO}` → `UnProposal`; change your vote any time until it closes |
+| World event types | `GET /world-events/types` | no | → `WorldEventCatalog`: `types` (each with `effect` BOOST/NERF/MIXED, `minor`, `timed`, `targetable`, `defaultDurationMinutes`, `banner` with `{nation}` for the nation hit, `forbiddenActions`), `durationMinutes`, `defaultDurationMinutes` (fetch once, cache) |
+| World events | `GET /games/{gameId}/world-events` | yes | → `WorldEventOverview`: events in force, then recent past ones; poll it with the rest |
+| Start world event | `POST /games/{gameId}/world-events` | yes | admin only: `{type, targetPlayerId?, durationMinutes?}` (duration only for timed events) → `WorldEvent` (201), applied and announced at once |
+| End world event | `POST /games/{gameId}/world-events/{eventId}/end` | yes | admin only → `WorldEvent` |
 
 ### Response shapes
 
@@ -86,12 +96,14 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
   "completesAt":"2026-01-01T00:00:05Z", "message":"Completed" }
 
 // NewsEvent
-{ "id":"uuid", "gameId":"uuid", "type":"ATTACK|ESPIONAGE|DIPLOMACY|UN|GAME_STARTED",
+{ "id":"uuid", "gameId":"uuid", "type":"ATTACK|ESPIONAGE|DIPLOMACY|UN|WORLD|GAME_STARTED",
   "visibility":"PUBLIC|INVOLVED_ONLY|ACTOR_ONLY", "actorPlayerId":"uuid",
   "targetPlayerId":"uuid", "headline":"...", "gameTime":"..." }
 ```
 
 The news poll must use **your own** `playerId` with your token; requesting another player's feed returns 403.
+
+The game admin (GM) is the exception for player state: `GET /players/{id}` gives the GM every nation in full, Mars program (`spaceProgram`) included, which the GM overview polls for each nation alongside `GET /games/{gameId}/news`.
 
 ---
 

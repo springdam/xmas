@@ -22,6 +22,7 @@ import com.xmas.game.engine.research.ResearchModifierService;
 import com.xmas.game.newsfeed.service.NewsService;
 import com.xmas.game.engine.palace.PalaceService;
 import com.xmas.game.engine.un.UnService;
+import com.xmas.game.engine.worldevent.WorldEventService;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,8 +62,10 @@ class JpaDiplomacyResolverTest {
         PopularityProperties properties = new PopularityProperties();
         UnService unService = mock(UnService.class);
         when(unService.boostFactor(any())).thenReturn(1.0);
+        WorldEventService worldEventService = mock(WorldEventService.class);
+        when(worldEventService.boostFactor(any())).thenReturn(1.0);
         resolver = new JpaDiplomacyResolver(playerRepository, relationRepository, gameRepository,
-                properties, mock(NewsService.class), new PopularityBoostService(properties, modifiers, unService), mock(PalaceService.class));
+                properties, mock(NewsService.class), new PopularityBoostService(properties, modifiers, unService, worldEventService), mock(PalaceService.class));
     }
 
     @Test

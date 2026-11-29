@@ -5,5 +5,6 @@ public enum NewsType {
     ATTACK,
     ESPIONAGE,
     DIPLOMACY,
-    UN
+    UN,
+    WORLD
 }

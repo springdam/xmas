@@ -50,13 +50,13 @@ public class UnService {
     private static final int CLOSED_SHOWN = 20;
 
     /** Every way of striking another nation: what ceasefires and peacekeepers stop. */
-    private static final Set<ActionType> STRIKES = Set.of(
+    public static final Set<ActionType> STRIKES = Set.of(
             ActionType.ATTACK, ActionType.SPECIAL_WEAPON_ATTACK, ActionType.THERMONUCLEAR_STRIKE);
     private static final Set<ActionType> NUCLEAR = Set.of(
             ActionType.BUILD_NUKE, ActionType.BUILD_FUSION_NUKE, ActionType.RESEARCH_NUCLEAR_PROGRAM,
             ActionType.RESEARCH_THERMONUCLEAR_PROGRAM, ActionType.RESEARCH_MIRV);
     /** Covert operations against other nations; gathering intelligence stays allowed. */
-    private static final Set<ActionType> COVERT_OPS = Set.of(
+    public static final Set<ActionType> COVERT_OPS = Set.of(
             ActionType.PERFORM_CYBER_ATTACK, ActionType.PERFORM_SABOTAGE, ActionType.PERFORM_HEIST,
             ActionType.STEAL_TECHNOLOGY, ActionType.ASSASSINATE_LEADER, ActionType.VANDALIZE_PALACE);
 

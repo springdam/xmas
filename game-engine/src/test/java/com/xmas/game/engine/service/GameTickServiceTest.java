@@ -19,6 +19,8 @@ import com.xmas.game.common.domain.Nation;
 import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.config.UpkeepProperties;
 import com.xmas.game.engine.economy.IncomeService;
+import com.xmas.game.engine.economy.YieldFactors;
+import com.xmas.game.engine.config.GameClockProperties;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.domain.GameStatus;
 import com.xmas.game.engine.domain.PendingActionStatus;
@@ -38,6 +40,7 @@ import com.xmas.game.engine.research.ResearchModifierService;
 import com.xmas.game.newsfeed.service.NewsService;
 import com.xmas.game.engine.palace.PalaceService;
 import com.xmas.game.engine.un.UnService;
+import com.xmas.game.engine.worldevent.WorldEventService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +61,7 @@ class GameTickServiceTest {
     private NewsService newsService;
     private PlayerMilitaryRepository militaryRepository;
     private UnService unService;
+    private WorldEventService worldEventService;
     private GameTickService tickService;
 
     @BeforeEach
@@ -79,12 +83,16 @@ class GameTickServiceTest {
                 .thenReturn(1.0);
         unService = mock(UnService.class);
         when(unService.incomeFactor(any(), any())).thenReturn(1.0);
+        worldEventService = mock(WorldEventService.class);
+        when(worldEventService.incomeFactor(any(), any())).thenReturn(1.0);
+        when(worldEventService.yieldFactors(any(), any())).thenReturn(YieldFactors.NONE);
         IncomeService incomeService = new IncomeService(new EconomyProperties(), researchModifierService,
                 new PopularityProperties(), relationRepository);
         tickService = new GameTickService(gameRepository, playerRepository, economyRepository,
                 pendingActionRepository, incomeService, handlerRegistry,
                 definitionCatalog, researchModifierService, new PopularityProperties(), newsService,
-                militaryRepository, new UpkeepService(new UpkeepProperties()), mock(PalaceService.class), unService);
+                militaryRepository, new UpkeepService(new UpkeepProperties()), mock(PalaceService.class), unService,
+                worldEventService, new GameClockProperties());
     }
 
     @Test
@@ -148,6 +156,16 @@ class GameTickServiceTest {
         // 435 income x 0.7 = 304.5, rounded
         assertThat(player.getCash()).isEqualTo(100 + 305);
         verify(unService).onTick(game);
+
+        // A market crash on top of the sanctions: 435 x 0.7 x 0.75 = 228.4, rounded
+        when(worldEventService.incomeFactor(game, playerId)).thenReturn(0.75);
+        tickService.tick();
+        assertThat(player.getCash()).isEqualTo(100 + 305 + 228);
+
+        // A heatwave too: farms yield 5% less, 125 + 114 + 190 = 429 x 0.7 x 0.75 = 225.2, rounded
+        when(worldEventService.yieldFactors(game, playerId)).thenReturn(new YieldFactors(0.95, 1, 1, 1));
+        tickService.tick();
+        assertThat(player.getCash()).isEqualTo(100 + 305 + 228 + 225);
     }
 
     @Test

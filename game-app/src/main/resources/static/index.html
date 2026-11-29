@@ -21,6 +21,19 @@
 <div id="app">
   <header class="screenbar hd">
     <span id="screenTitle" class="grow">XMAS-GAME WORKBENCH</span>
+    <!-- Game master's bar: the clock's state and the two views, in one place -->
+    <span id="gmBar" class="gm-bar" hidden>
+      <span id="gmStatus" class="tag good">RUNNING</span>
+      <span class="gm-tick"><span class="gm-tick-word">TICK </span><span id="gmTick">0</span></span>
+      <button id="pauseBtn" class="gm-clock pause" type="button" title="Pausing stops income, timers and elections for everyone">PAUSE</button>
+      <button id="resumeBtn" class="gm-clock resume" type="button" title="Start the clock again" hidden>RESUME</button>
+      <span class="grow"></span>
+      <span class="gm-views" role="group" aria-label="Game master views">
+        <button type="button" class="gm-tab" data-gm-view="overview">OVERVIEW</button>
+        <button type="button" class="gm-tab" data-gm-view="control">CONTROL</button>
+      </span>
+    </span>
+    </span>
     <button id="themeBtn" class="gadget" type="button" aria-label="Change colour theme" title="Change colour theme">
       <span class="gad" aria-hidden="true"></span><span class="gad" aria-hidden="true"></span>
     </button>
@@ -111,8 +124,16 @@
       <section class="win" aria-labelledby="newGameTitle">
         <div class="tbar"><span class="gad"></span><h2 id="newGameTitle" class="ttl hd">NEW GAME</h2><span class="grow"></span><span class="gad"></span></div>
         <div class="win-body stack">
-          <p>Host a game for your group. You become the admin: you run the clock but don't play a nation.</p>
+          <p>Host a game for your group. You become the game master: you run the clock but don't play a nation.</p>
           <button id="createBtn" class="btn pri" type="button">CREATE GAME</button>
+        </div>
+      </section>
+
+      <section id="adminEntry" class="win" aria-labelledby="adminEntryTitle" hidden>
+        <div class="tbar"><span class="gad"></span><h2 id="adminEntryTitle" class="ttl hd">SITE ADMIN</h2><span class="grow"></span><span class="gad"></span></div>
+        <div class="win-body stack">
+          <p>Every price and stat in the game. Changes take effect at once in all games and are saved.</p>
+          <button id="adminOpenBtn" class="btn pri" type="button">OPEN BALANCE SHEET</button>
         </div>
       </section>
 
@@ -145,7 +166,7 @@
         <div class="tbar"><span class="gad"></span><h2 id="rosterTitle" class="ttl hd">PLAYERS</h2><span class="grow"></span><span class="gad"></span></div>
         <div class="win-body">
           <ol id="roster" class="roster"></ol>
-          <p class="dim small roster-note">Up to 13 nations + 1 admin. The admin runs the game but has no nation.</p>
+          <p class="dim small roster-note">Up to 13 nations + 1 game master. The game master runs the game but has no nation.</p>
         </div>
       </section>
 
@@ -154,9 +175,21 @@
         <button id="startBtn" class="btn pri big" type="button">START GAME</button>
         <p id="startHint" class="dim small center"></p>
       </div>
-      <p id="waitHint" class="center" hidden>Waiting for the admin to start the game<span class="cursor">_</span></p>
+      <p id="waitHint" class="center" hidden>Waiting for the game master to start the game<span class="cursor">_</span></p>
       <button id="leaveBtn" class="btn link" type="button">Wrong game? Back to menu</button>
     </div>
+  </main>
+
+  <!-- ADMIN: the site admin's balance sheet --------------------------- -->
+  <main id="admin" class="screen" hidden>
+    <div class="admin-head">
+      <button id="adminBackBtn" class="btn" type="button">BACK</button>
+      <input id="adminSearch" class="admin-search" type="search" placeholder="Search: price, tank, nuke…" aria-label="Search the settings">
+      <span id="adminCount" class="dim admin-count"></span>
+    </div>
+    <p class="dim admin-intro">Changes take effect at once in every game, the running ones too, and are saved.
+      A changed value is orange; ↺ puts the default from the server config back. Times are in seconds.</p>
+    <div id="adminGroups" class="stack6"></div>
   </main>
 
   <!-- GAME ------------------------------------------------------------ -->
@@ -265,22 +298,66 @@
       <p class="dim small">Every vote is public. A vote closes when time runs out or every nation has voted. USA, UK, France, China and Russia can veto, at a cost in popularity.</p>
     </div>
 
-    <!-- Admin console (admin has no nation) -->
-    <div id="adminPanel" class="tabpanel" hidden>
-      <section class="win" aria-labelledby="controlTitle">
-        <div class="tbar"><span class="gad"></span><h2 id="controlTitle" class="ttl hd">GAME CONTROL</h2><span class="grow"></span><span class="gad"></span></div>
-        <div class="win-body stack">
-          <p class="status-line"><span id="adminStatus" class="tag good">RUNNING</span><span id="adminTick" class="grow">Tick 0</span></p>
-          <button id="pauseBtn" class="btn pri" type="button">PAUSE GAME</button>
-          <button id="resumeBtn" class="btn pri" type="button" hidden>RESUME GAME</button>
-          <p class="dim small">You run the clock. Pausing stops income, timers and elections for everyone.</p>
+    <!-- Admin console (admin has no nation): two views.
+         CONTROL is where the GM acts (clock, world events, alerts); OVERVIEW is where the GM watches
+         (every nation in full, what each one does and prioritises, who targets whom, all news).
+         On a wide screen (iPad landscape) each view is two columns; on a phone, one. -->
+    <div id="adminPanel" class="tabpanel gm" data-view="control" hidden>
+      <div class="gm-main">
+        <section class="win gm-events" data-view="control" aria-labelledby="eventsTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="eventsTitle" class="ttl hd">WORLD EVENTS</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="eventsActive" class="un-list"></div>
+          <div id="eventsStart" class="un-list"></div>
+          <p class="dim small win-body">Events hit the whole world at once and appear in every nation's news.</p>
+        </section>
+        <section class="win gm-log" data-view="control" aria-labelledby="eventsRecordTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="eventsRecordTitle" class="ttl hd">EVENT LOG</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="eventsRecord" class="un-list"></div>
+        </section>
+
+        <section class="win gm-nations" data-view="overview" aria-labelledby="adminRosterTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="adminRosterTitle" class="ttl hd">NATIONS</h2><span class="grow"></span><span class="gad"></span></div>
+          <div class="gm-scroll"><table id="gmTable" class="gm-table"></table></div>
+          <p class="dim gm-note">Ranked by palace value. ARMY = infantry · tanks. Tap a nation for everything about it. Arrows: change over the last 5 minutes.</p>
+        </section>
+        <section class="win gm-activity" data-view="overview" aria-labelledby="gmActivityTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="gmActivityTitle" class="ttl hd">PRIORITIES</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="gmLegend" class="gm-legend"></div>
+          <div id="gmPriorities" class="gm-prio-list"></div>
+          <p class="dim gm-note">Where each nation puts its money: the big bar is the last 10 minutes, the thin one the whole game (moves that cost nothing count as $5k). Tap a nation for its latest moves.</p>
+        </section>
+        <section class="win gm-targets" data-view="overview" aria-labelledby="gmTargetsTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="gmTargetsTitle" class="ttl hd">WHO TARGETS WHOM</h2><span class="grow"></span><span class="gad"></span></div>
+          <div class="gm-scroll"><table id="gmMatrix" class="gm-matrix"></table></div>
+          <p class="dim gm-note">Row attacks column: wars, attacks, strikes and spy operations over the whole game. Green: money and praise.</p>
+        </section>
+        <div class="gm-pair" data-view="overview">
+          <section class="win gm-diplo" aria-labelledby="gmDiploTitle">
+            <div class="tbar"><span class="gad"></span><h2 id="gmDiploTitle" class="ttl hd">WARS &amp; UN</h2><span class="grow"></span><span class="gad"></span></div>
+            <div id="gmDiplo" class="gm-body"></div>
+          </section>
+          <section class="win gm-board" aria-labelledby="gmBoardTitle">
+            <div class="tbar"><span class="gad"></span><h2 id="gmBoardTitle" class="ttl hd">STANDINGS</h2><span class="grow"></span><span class="gad"></span></div>
+            <div id="gmBoard" class="gm-body"></div>
+          </section>
         </div>
-      </section>
-      <section class="win" aria-labelledby="adminRosterTitle">
-        <div class="tbar"><span class="gad"></span><h2 id="adminRosterTitle" class="ttl hd">NATIONS</h2><span class="grow"></span><span class="gad"></span></div>
-        <div class="win-body"><ol id="adminRoster" class="roster plain"></ol></div>
-      </section>
-      <button class="btn link logout-link" type="button" data-logout>Log out</button>
+        <button class="btn link logout-link gm-logout" type="button" data-logout>Log out</button>
+      </div>
+      <aside class="gm-side">
+        <section class="win gm-alerts" aria-labelledby="gmAlertsTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="gmAlertsTitle" class="ttl hd">ALERTS</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="gmAlerts" class="gm-list" aria-live="polite"></div>
+        </section>
+        <section class="win gm-roster" data-view="control" aria-labelledby="gmRosterTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="gmRosterTitle" class="ttl hd">NATIONS NOW</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="gmRoster" class="gm-list"></div>
+        </section>
+        <section class="win gm-news" data-view="overview" aria-labelledby="gmNewsTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="gmNewsTitle" class="ttl hd">ALL NEWS</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="gmNewsFilters" class="chips gm-filters" role="group" aria-label="Filter the news"></div>
+          <div id="gmNews" class="gm-list"></div>
+        </section>
+      </aside>
     </div>
 
     <nav id="tabbar" class="tabbar" aria-label="Game sections">
