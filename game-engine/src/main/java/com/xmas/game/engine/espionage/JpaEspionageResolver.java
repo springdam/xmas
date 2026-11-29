@@ -283,7 +283,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         if (spiesCaught > 0) {
             newsService.record(actor.getGameId(), NewsType.ESPIONAGE, NewsVisibility.INVOLVED_ONLY,
                     actor.getId(), target.getId(),
-                    "%s caught %s from %s attempting %s.".formatted(target.getNation(),
+                    "%s's secret police caught %s from %s attempting %s.".formatted(target.getNation(),
                             count(spiesCaught, "spy", "spies"), actor.getNation(), operation),
                     when);
             return;

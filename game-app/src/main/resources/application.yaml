@@ -228,7 +228,7 @@ game:
         duration-millis: 0
         targeted: false
         public-visibility: false
-        description: "Hire counter-intelligence to defend against espionage."
+        description: "Hire secret police to hunt down foreign spies: every agent makes enemy espionage against you less likely to succeed."
       perform-cyber-attack:
         cost-cash: 5000
         duration-millis: 60000
@@ -428,7 +428,7 @@ game:
         duration-millis: 420000
         targeted: false
         public-visibility: false
-        description: "Your counter-intelligence is far more effective against enemy espionage."
+        description: "Your secret police are far more effective against enemy espionage."
       research-praetorian-guard:
         cost-cash: 120000
         max-level: 3

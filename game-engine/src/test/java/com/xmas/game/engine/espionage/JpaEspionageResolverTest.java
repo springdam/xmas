@@ -109,7 +109,7 @@ class JpaEspionageResolverTest {
         assertThat(actorEsp.getSpies()).isEqualTo(7);
         assertThat(targetEco.getFactories()).isEqualTo(10);
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.INVOLVED_ONLY), eq(actorId), eq(targetId),
-                argThat(h -> h.contains("caught 3 spies from RUSSIA attempting a cyber attack")), any());
+                argThat(h -> h.contains("'s secret police caught 3 spies from RUSSIA attempting a cyber attack")), any());
     }
 
     @Test

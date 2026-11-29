@@ -686,6 +686,7 @@ const realMs = (ms) => Math.round((ms || 0) * speedScale());
 const popLevel = (p) => (p >= 50 ? "good" : p >= VULNERABLE_BELOW ? "warn" : "bad");
 /** "RESEARCH_ADVANCED_FARMING" → "ADVANCED FARMING" */
 const researchName = (type) => (type === "RESEARCH_NUCLEAR_PROGRAM" ? "FISSION PROGRAM"
+  : type === "RESEARCH_COUNTER_INTELLIGENCE_DOCTRINE" ? "SECRET POLICE DOCTRINE"
   : type.replace(/^RESEARCH_/, "").replaceAll("_", " "));
 /** Nuclear strikes and the stockpile field each one launches from. */
 const WARHEADS = { SPECIAL_WEAPON_ATTACK: "nukes", THERMONUCLEAR_STRIKE: "fusionNukes" };
@@ -816,7 +817,7 @@ function selectTab(name) {
 const SECTIONS = [
   { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["fed", "Fed ind."]] },
   { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Missiles"]] },
-  { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Counter"]] },
+  { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"]] },
   { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
   { key: "protection", title: "PROTECTION", fields: [["doublegangers", "Doubles"], ["bunkers", "Bunkers"], ["bodyguards", "Guards"], ["ninjaBodyguards", "Ninjas"]] },
 ];
@@ -1628,7 +1629,7 @@ function nationDetail(st, info) {
     block("MILITARY", [["Infantry", m.infantry], ["Tanks", m.tanks], ["Missiles", m.missileBatteries],
       ["Nuke def.", m.airDefenseBatteries], ["Bombers", m.stealthBombers], ["Spec. ops", m.specialOps],
       ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
-    block("COVERT & NUKES", [["Spies", s.spies], ["Counter-intel", s.counterIntel], ["Satellites", w.espionageSatellites],
+    block("COVERT & NUKES", [["Spies", s.spies], ["Secret police", s.counterIntel], ["Satellites", w.espionageSatellites],
       ["Fission", w.nukes], ["Fusion", w.fusionNukes ?? 0]]),
     block("LEADER", [["Popularity", `${st.player.popularity}%`], ["Bodyguards", pr.bodyguards], ["Ninjas", pr.ninjaBodyguards],
       ["Doubles", pr.doublegangers], ["Bunkers", pr.bunkers]]),
@@ -1998,6 +1999,7 @@ const LABELS = {
   THERMONUCLEAR_STRIKE: "THERMONUCLEAR STRIKE",
   BUILD_NUKE: "BUILD FISSION WARHEAD",
   BUILD_AIR_DEFENSE_BATTERY: "BUILD ICBM/NUKE DEFENCE BATTERY",
+  HIRE_COUNTER_INTEL: "HIRE SECRET POLICE",
   BUILD_FUSION_NUKE: "BUILD FUSION WARHEAD",
   ATTACK: "ATTACK",
 };
