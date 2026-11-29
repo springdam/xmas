@@ -23,6 +23,13 @@ public class EspionageProperties {
     /** Strike strength of a successful cyber attack: each building is destroyed with chance this × its fragility. */
     private double cyberFraction = 0.2;
 
+    /**
+     * Stoking an insurgency: the insurgents hide among the people, so the target's secret police
+     * count only this share against it, and a success kills this share of them (at least one).
+     */
+    private double insurgencyDefenseFactor = 0.25;
+    private double insurgencyPoliceFraction = 0.4;
+
     /** Fraction of the target's cash lost when their leader is assassinated. */
     private double assassinationCashPenalty = 0.25;
 

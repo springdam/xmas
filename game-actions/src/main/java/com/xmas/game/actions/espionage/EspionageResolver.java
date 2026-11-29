@@ -22,4 +22,7 @@ public interface EspionageResolver {
     void assassinateLeader(UUID actorPlayerId, UUID targetPlayerId);
 
     void vandalizePalace(UUID actorPlayerId, UUID targetPlayerId);
+
+    /** Turns the target's people against its secret police, killing a share of them. */
+    void stokeInsurgency(UUID actorPlayerId, UUID targetPlayerId);
 }

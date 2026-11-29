@@ -200,4 +200,44 @@ class JpaEspionageResolverTest {
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.INVOLVED_ONLY), eq(actorId), eq(targetId),
                 argThat(h -> h.contains("found no new technology")), any());
     }
+
+    @Test
+    void anInsurgencyGetsPastAWallOfSecretPoliceAndThinsItOut() {
+        targetEsp.setCounterIntel(100);   // a "wall": sabotage would succeed only 10 / (10 + 100 + 2) = 9%
+        // The police count a quarter: 10 / (10 + 25 + 2) = 27%, so a roll of 0.2 succeeds.
+        resolver(0.2).stokeInsurgency(actorId, targetId);
+
+        assertThat(targetEsp.getCounterIntel()).isEqualTo(60);   // 40% killed
+        assertThat(actorEsp.getSpies()).isEqualTo(10);
+        verify(newsService).record(any(), any(), any(), any(), any(),
+                eq("RUSSIA stoked an insurgency in DENMARK: the mob killed 40 officers of the secret police."), any());
+    }
+
+    @Test
+    void aFailedInsurgencyLeavesThePoliceAndMayCostSpies() {
+        targetEsp.setCounterIntel(100);
+        // Roll 0.3 misses the 27%; each spy is then caught with chance 0.5 x 25 / 35 = 36%: rolls 0.1 catch.
+        double[] rolls = new double[11];
+        rolls[0] = 0.3;
+        java.util.Arrays.fill(rolls, 1, 11, 0.9);
+        rolls[1] = 0.1;
+        rolls[2] = 0.1;
+        resolver(rolls).stokeInsurgency(actorId, targetId);
+
+        assertThat(targetEsp.getCounterIntel()).isEqualTo(100);
+        assertThat(actorEsp.getSpies()).isEqualTo(8);
+        verify(newsService).record(any(), any(), any(), any(), any(),
+                eq("DENMARK's secret police caught 2 spies from RUSSIA attempting to stoke an insurgency."), any());
+    }
+
+    @Test
+    void evenASmallForceIsWorthOneOfficer() {
+        targetEsp.setCounterIntel(2);   // 40% of 2 rounds to 1
+        resolver(0.0).stokeInsurgency(actorId, targetId);
+        assertThat(targetEsp.getCounterIntel()).isEqualTo(1);
+
+        targetEsp.setCounterIntel(1);   // 40% of 1 rounds to 0, but at least one goes
+        resolver(0.0).stokeInsurgency(actorId, targetId);
+        assertThat(targetEsp.getCounterIntel()).isZero();
+    }
 }

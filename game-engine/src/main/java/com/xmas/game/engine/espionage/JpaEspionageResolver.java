@@ -250,6 +250,30 @@ public class JpaEspionageResolver implements EspionageResolver {
      * (counter-intel, Counter-Intelligence Doctrine, extra protection). On failure each of
      * the actor's spies may be caught; they are removed here.
      */
+    @Override
+    @Transactional
+    public void stokeInsurgency(UUID actorId, UUID targetId) {
+        PlayerEntity actor = player(actorId);
+        PlayerEntity target = player(targetId);
+        // The insurgents hide among the people: only part of the secret police can find them.
+        double police = espionage(targetId).getCounterIntel() * researchModifierService.counterIntelMultiplier(targetId);
+        Attempt attempt = attempt(actorId, targetId, -police * (1 - properties.getInsurgencyDefenseFactor()), 0.0);
+        if (!attempt.isSuccess()) {
+            recordFailure(actor, target, "to stoke an insurgency", attempt.getSpiesCaught());
+            return;
+        }
+        PlayerEspionageEntity targetEsp = espionage(targetId);
+        int killed = targetEsp.getCounterIntel() == 0 ? 0
+                : Math.max(1, scaled(targetEsp.getCounterIntel(), properties.getInsurgencyPoliceFraction()));
+        targetEsp.setCounterIntel(targetEsp.getCounterIntel() - killed);
+        espionageRepository.save(targetEsp);
+        record(actor, target, killed == 0
+                ? "%s stoked an insurgency in %s, but it had no secret police to turn on.".formatted(
+                        actor.getNation(), target.getNation())
+                : "%s stoked an insurgency in %s: the mob killed %s of the secret police.".formatted(
+                        actor.getNation(), target.getNation(), count(killed, "officer", "officers")));
+    }
+
     private Attempt attempt(UUID actorId, UUID targetId, double extraDefense, double extraAttack) {
         PlayerEspionageEntity actorEsp = espionage(actorId);
         double attack = actorEsp.getSpies() * researchModifierService.espionageMultiplier(actorId) + extraAttack;

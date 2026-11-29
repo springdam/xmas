@@ -290,7 +290,7 @@ Any standing nation can put a resolution to a public vote. Poll `GET /games/{gam
 | `AID_PACKAGE` | a nation | every other standing nation pays it 2% of its cash | instant |
 | `PEACEKEEPING_MISSION` | a nation | no strikes on it, and it may strike no one | 10 min |
 | `ASSET_FREEZE` | a nation | no `SEND_MONEY` to or from it; parades and praise for it are halved | 20 min |
-| `ESPIONAGE_CONVENTION` | a nation | no covert ops (heist, sabotage, cyber attack, steal technology, assassination, vandalism); intel gathering is allowed | 15 min |
+| `ESPIONAGE_CONVENTION` | a nation | no covert ops (heist, sabotage, cyber attack, steal technology, assassination, vandalism, stoking an insurgency); intel gathering is allowed | 15 min |
 | `SPACE_MORATORIUM` | a nation | no SPACE-category actions (parts or launch) | 15 min |
 | `REPEAL` | a resolution in force | lifts it early; send `repealProposalId` | instant |
 

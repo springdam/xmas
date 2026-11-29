@@ -25,6 +25,8 @@ game:
     definitions:
       vandalize-palace:
         duration-millis: 5000
+      stoke-insurgency:
+        duration-millis: 5000
       build-factory:
         duration-millis: 0
       build-robot-factory:
