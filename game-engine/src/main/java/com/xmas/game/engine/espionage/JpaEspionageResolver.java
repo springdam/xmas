@@ -5,7 +5,6 @@ import com.xmas.game.combat.random.RandomSource;
 import com.xmas.game.common.error.NotFoundException;
 import com.xmas.game.engine.config.EspionageProperties;
 import com.xmas.game.engine.config.PopularityProperties;
-import com.xmas.game.engine.config.SpecialForcesProperties;
 import com.xmas.game.engine.domain.Popularity;
 import com.xmas.game.engine.economy.BuildingDamageService;
 import com.xmas.game.engine.economy.IncomeService;
@@ -57,7 +56,6 @@ public class JpaEspionageResolver implements EspionageResolver {
     private final ResearchGateway researchGateway;
     private final ProtectionService protectionService;
     private final LeaderKillService leaderKillService;
-    private final SpecialForcesProperties specialForcesProperties;
     private final NewsService newsService;
     private final BuildingDamageService buildingDamageService;
     private final IncomeService incomeService;
@@ -215,20 +213,9 @@ public class JpaEspionageResolver implements EspionageResolver {
     public void assassinateLeader(UUID actorId, UUID targetId) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        PlayerMilitaryEntity attackerMil = military(actorId);
-        int specialOps = attackerMil.getSpecialOps();
-        double opsBonus = specialOps * specialForcesProperties.getSpecialOpsAssassinationWeight();
-
         boolean vulnerable = target.getPopularity() < popularityProperties.getVulnerabilityThreshold();
-        Attempt attempt = attempt(actorId, targetId, protectionService.defenseScore(targetId), opsBonus);
+        Attempt attempt = attempt(actorId, targetId, protectionService.defenseScore(targetId), 0.0);
         boolean success = vulnerable && attempt.isSuccess();
-
-        int opsLost = Math.min(specialOps, (int) Math.round(
-                protectionService.bodyguards(targetId) * specialForcesProperties.getSpecialOpsLossPerBodyguard()));
-        if (opsLost > 0) {
-            attackerMil.setSpecialOps(specialOps - opsLost);
-            militaryRepository.save(attackerMil);
-        }
 
         if (!success) {
             recordFailure(actor, target, "an assassination", attempt.getSpiesCaught());

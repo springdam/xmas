@@ -13,7 +13,7 @@ public class UpkeepProperties {
     private long infantry = 5;
     private long tank = 20;
     private long stealthBomber = 60;
-    private long specialOps = 50;
+    private long specialOps = 35;
 
     /** Share of each unit type that deserts in a tick the nation can't pay its army. */
     private double desertionFraction = 0.1;

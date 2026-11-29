@@ -51,7 +51,7 @@ game:
     infantry: 5
     tank: 20
     stealth-bomber: 60
-    special-ops: 50
+    special-ops: 35
     desertion-fraction: 0.1
   research:
     max-research-labs: 5                                   # a nation starts with one research lab and may run five
@@ -233,12 +233,12 @@ game:
         required-research: RESEARCH_STEALTH_TECHNOLOGY
         description: "Build a stealth bomber: a strong air unit."
       recruit-special-ops:
-        cost-cash: 20000
+        cost-cash: 15000
         duration-millis: 150000
         targeted: false
         public-visibility: false
         required-research: RESEARCH_SPECIAL_FORCES_TRAINING
-        description: "Recruit a special ops unit: elite troops that also boost assassination success."
+        description: "Recruit a special ops unit: elite troops that hit harder per dollar than anything else. Attack 9, defence 5; they beat stealth bombers and lose to infantry."
       attack:
         cost-cash: 15000
         duration-millis: 60000

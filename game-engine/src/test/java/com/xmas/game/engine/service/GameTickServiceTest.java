@@ -307,8 +307,8 @@ class GameTickServiceTest {
 
         tickService.tick();
 
-        // income 125 + 2*60 = 245; upkeep 10*5 + 5*20 + 2*60 + 1*50 = 320
-        assertThat(player.getCash()).isEqualTo(9_925);
+        // income 125 + 2*60 = 245; upkeep 10*5 + 5*20 + 2*60 + 1*35 = 305
+        assertThat(player.getCash()).isEqualTo(9_940);
     }
 
     @Test

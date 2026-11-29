@@ -2493,11 +2493,7 @@ function blockReason(def, me, info) {
     if (ticksLeft > 0) return `Next parade in ${fmtDuration(ticksLeft * (info.tickDurationMillis || 5000))}`;
     if (p.nextParadeGain === 0) return "Crowds are tired";
   }
-  if (COVERT.has(def.actionType) && spyCount(me) === 0) {
-    // Special ops can carry out an assassination on their own.
-    if (def.actionType !== "ASSASSINATE_LEADER") return "Needs spies";
-    if (!(me.military?.specialOps > 0)) return "Needs spies or special ops";
-  }
+  if (COVERT.has(def.actionType) && spyCount(me) === 0) return "Needs spies";
   if (p.frozenUntilTick > info.currentTick && !isMilitary(def)) return "Frozen by the election";
   const banned = unBan(def.actionType) || eventBan(def.actionType);
   if (banned) return banned;

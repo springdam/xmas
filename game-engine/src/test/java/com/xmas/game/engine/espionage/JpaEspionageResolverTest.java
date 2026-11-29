@@ -16,7 +16,6 @@ import com.xmas.game.common.domain.Nation;
 import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.config.EspionageProperties;
 import com.xmas.game.engine.config.PopularityProperties;
-import com.xmas.game.engine.config.SpecialForcesProperties;
 import com.xmas.game.engine.economy.BuildingDamageService;
 import com.xmas.game.engine.economy.IncomeService;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
@@ -93,7 +92,7 @@ class JpaEspionageResolverTest {
                 militaryRepository, researchRepository, gameRepository,
                 random, new EspionageProperties(), new PopularityProperties(), modifiers,
                 researchGateway, mock(ProtectionService.class), mock(LeaderKillService.class),
-                new SpecialForcesProperties(), newsService,
+                newsService,
                 // building rolls of 0.15 against cyber strength 0.2 x fragility:
                 // farms 0.05, factories 0.12 survive; banks 0.16, robot factories 0.2 fall
                 new BuildingDamageService(new EconomyProperties(), () -> 0.15),

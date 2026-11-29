@@ -12,7 +12,6 @@ import com.xmas.game.engine.config.NationProperties;
 import com.xmas.game.engine.config.PalaceProperties;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.config.ResearchProperties;
-import com.xmas.game.engine.config.SpecialForcesProperties;
 import com.xmas.game.engine.config.SpecialWeaponProperties;
 import com.xmas.game.engine.config.UnProperties;
 import com.xmas.game.engine.config.UpkeepProperties;
@@ -84,7 +83,7 @@ public class BalanceService implements SmartInitializingSingleton {
     public BalanceService(BalanceOverrideRepository repository, ActionDefinitionCatalog catalog,
                           ActionProperties actions, NationProperties nations, EconomyProperties economy,
                           UpkeepProperties upkeep, CombatProperties combat, SpecialWeaponProperties specialWeapons,
-                          EspionageProperties espionage, SpecialForcesProperties specialForces,
+                          EspionageProperties espionage,
                           ResearchProperties research, PalaceProperties palace, PopularityProperties popularity,
                           UnProperties un, WorldEventProperties worldEvents, WarProperties war) {
         this.repository = repository;
@@ -115,7 +114,6 @@ public class BalanceService implements SmartInitializingSingleton {
                 "game.special-weapons", specialWeapons);
         bean("espionage", "Espionage and protection", "Spy operations and how well leaders are protected.",
                 "game.espionage", espionage);
-        bean("special-forces", "Special forces", "Special ops in assassinations.", "game.special-forces", specialForces);
         bean("research", "Research", "What each research level does (one value per level), and how levels cost more.",
                 "game.research", research);
         bean("research", null, null, "game.actions", actions);

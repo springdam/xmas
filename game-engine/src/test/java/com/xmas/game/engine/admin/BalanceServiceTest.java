@@ -22,7 +22,6 @@ import com.xmas.game.engine.config.NationProperties;
 import com.xmas.game.engine.config.PalaceProperties;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.config.ResearchProperties;
-import com.xmas.game.engine.config.SpecialForcesProperties;
 import com.xmas.game.engine.config.SpecialWeaponProperties;
 import com.xmas.game.engine.config.UnProperties;
 import com.xmas.game.engine.config.UpkeepProperties;
@@ -70,7 +69,7 @@ class BalanceServiceTest {
     private BalanceService newService() {
         BalanceService s = new BalanceService(repository, catalog, actions, nations, economy, new UpkeepProperties(),
                 new CombatProperties(), new SpecialWeaponProperties(), new EspionageProperties(),
-                new SpecialForcesProperties(), research, new PalaceProperties(), new PopularityProperties(),
+                research, new PalaceProperties(), new PopularityProperties(),
                 new UnProperties(), new WorldEventProperties(), new WarProperties());
         s.afterSingletonsInstantiated();
         return s;

@@ -13,12 +13,12 @@ public class CombatProperties {
     private double infantryAttack = 1.0;
     private double tankAttack = 4.0;
     private double stealthBomberAttack = 9.0;
-    private double specialOpsAttack = 6.0;
+    private double specialOpsAttack = 9.0;
 
     private double infantryDefense = 1.2;
     private double tankDefense = 3.0;
     private double stealthBomberDefense = 2.0;
-    private double specialOpsDefense = 2.5;
+    private double specialOpsDefense = 5.0;
     /** Defensive power of each missile battery (no counters, no upkeep, never destroyed). */
     private double missileBatteryDefense = 10.0;
 
