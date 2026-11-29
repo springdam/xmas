@@ -948,6 +948,10 @@ components:
           type: integer
           format: int32
           description: Plots taken by standing buildings plus those under construction.
+        landReclaimed:
+          type: integer
+          format: int32
+          description: Plots reclaimed from the sea (part of landCapacity).
         researchLabs:
           type: integer
           format: int32

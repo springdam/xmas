@@ -65,3 +65,5 @@ databaseChangeLog:
       file: db/changelog/changes/032-headline-events.yaml
   - include:
       file: db/changelog/changes/033-drop-stealth-and-air-superiority.yaml
+  - include:
+      file: db/changelog/changes/034-land-reclaimed.yaml

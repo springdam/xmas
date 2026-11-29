@@ -41,4 +41,13 @@ public class PlayerEconomyEntity {
     /** Plots won (+) or lost (-) in battle, on top of the starting land. */
     @Column(name = "land_change", nullable = false)
     private int landChange;
+
+    /** Plots reclaimed from the sea, on top of the starting land. */
+    @Column(name = "land_reclaimed", nullable = false)
+    private int landReclaimed;
+
+    /** All the land the nation has: the start, plus reclaimed plots, plus or minus plots won or lost in battle. */
+    public int land(int startingLand) {
+        return startingLand + landChange + landReclaimed;
+    }
 }

@@ -2325,6 +2325,7 @@ const GROUP_ICONS = {
 };
 
 const LABELS = {
+  RECLAIM_LAND: "RECLAIM LAND FROM THE SEA",
   HIRE_DOUBLEGANGER: "HIRE BODY DOUBLE",
   BUILD_ESPIONAGE_SATELLITE: "BUILD SPY SATELLITE",
   PERFORM_CYBER_ATTACK: "CYBER ATTACK",
@@ -2345,7 +2346,7 @@ const LABELS = {
 const OWNED = {
   BUILD_FARM: ["economy", "farms"], BUILD_FACTORY: ["economy", "factories"],
   BUILD_ROBOT_FACTORY: ["economy", "robotFactories"], BUILD_BANK: ["economy", "banks"],
-  BUILD_RESEARCH_LAB: ["economy", "researchLabs"],
+  BUILD_RESEARCH_LAB: ["economy", "researchLabs"], RECLAIM_LAND: ["economy", "landReclaimed"],
   RECRUIT_INFANTRY: ["military", "infantry"], RECRUIT_TANK: ["military", "tanks"],
   BUILD_MISSILE_BATTERY: ["military", "missileBatteries"], BUILD_AIR_DEFENSE_BATTERY: ["military", "airDefenseBatteries"],
   BUILD_STEALTH_BOMBER: ["military", "stealthBombers"], RECRUIT_SPECIAL_OPS: ["military", "specialOps"],
@@ -2380,6 +2381,7 @@ const WARNINGS = {
   HOLD_ELECTION: "Resets your parade bonus, but freezes all non-military actions for a while.",
   HOLD_PARADE: "Each parade adds less than the last; crowds slowly recover over time. One parade every 3 minutes.",
   HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
+  RECLAIM_LAND: "Each reclaimed plot is one more building slot for good; it doesn't use up a plot itself. Ten at most.",
   BUILD_RESEARCH_LAB: "Each lab runs one more research project at a time and makes research 7.5% faster. The 2nd costs $75k, then $150k, $300k and $600k for the 5th.",
   DEMOLISH_FARM: "Torn down at once, with no refund. The land is free to build on. " + FOOD_RULE,
   BUILD_FACTORY: FOOD_RULE,

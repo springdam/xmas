@@ -102,6 +102,7 @@ public final class GameMapper {
                 .banks(economy.getBanks())
                 .landCapacity(landCapacity)
                 .landInUse(landInUse)
+                .landReclaimed(economy.getLandReclaimed())
                 .industryCapacity(industryCapacity);
     }
 

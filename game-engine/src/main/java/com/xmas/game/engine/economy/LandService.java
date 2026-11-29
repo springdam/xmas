@@ -31,13 +31,14 @@ public class LandService {
     private final PendingActionRepository pendingActionRepository;
     private final NationProperties nationProperties;
 
-    /** Plots the player's nation has: the starting land plus plots won or lost in battle; 0 for the game master. */
+    /** Plots the player's nation has: the starting land, reclaimed plots and plots won or lost in battle; 0 for the game master. */
     @Transactional(readOnly = true)
     public int capacity(UUID playerId) {
         return playerRepository.findById(playerId)
                 .filter(player -> player.getNation() != null)
-                .map(player -> nationProperties.getStart().getLand()
-                        + economyRepository.findById(playerId).map(PlayerEconomyEntity::getLandChange).orElse(0))
+                .map(player -> economyRepository.findById(playerId)
+                        .map(economy -> economy.land(nationProperties.getStart().getLand()))
+                        .orElse(nationProperties.getStart().getLand()))
                 .orElse(0);
     }
 

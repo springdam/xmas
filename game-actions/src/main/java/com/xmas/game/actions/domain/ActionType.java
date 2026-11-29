@@ -10,6 +10,7 @@ public enum ActionType {
     BUILD_ROBOT_FACTORY(ActionCategory.ECONOMY),
     BUILD_BANK(ActionCategory.ECONOMY),
     BUILD_RESEARCH_LAB(ActionCategory.ECONOMY),
+    RECLAIM_LAND(ActionCategory.ECONOMY),
     DEMOLISH_FARM(ActionCategory.ECONOMY),
     DEMOLISH_FACTORY(ActionCategory.ECONOMY),
     DEMOLISH_ROBOT_FACTORY(ActionCategory.ECONOMY),

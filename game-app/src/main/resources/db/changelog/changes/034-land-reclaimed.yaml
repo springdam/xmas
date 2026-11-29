@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 034-land-reclaimed
+      author: xmas
+      changes:
+        - addColumn:
+            tableName: player_economy
+            columns:
+              - column: { name: land_reclaimed, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }

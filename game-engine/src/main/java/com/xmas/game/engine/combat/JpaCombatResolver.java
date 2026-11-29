@@ -131,8 +131,8 @@ public class JpaCombatResolver implements CombatResolver {
         if (lossFraction >= warProperties.getLandCaptureLossFraction()) {
             PlayerEconomyEntity attackerEconomy = economy(attacker.getId());
             int start = nationProperties.getStart().getLand();
-            int defenderLand = start + defenderEconomy.getLandChange();
-            int attackerLand = start + attackerEconomy.getLandChange();
+            int defenderLand = defenderEconomy.land(start);
+            int attackerLand = attackerEconomy.land(start);
             if (defenderLand > warProperties.getLandFloor() && attackerLand < warProperties.getLandCeiling()) {
                 defenderEconomy.setLandChange(defenderEconomy.getLandChange() - 1);
                 attackerEconomy.setLandChange(attackerEconomy.getLandChange() + 1);

@@ -78,6 +78,7 @@ components:
         - BUILD_ROBOT_FACTORY
         - BUILD_BANK
         - BUILD_RESEARCH_LAB
+        - RECLAIM_LAND
         - DEMOLISH_FARM
         - DEMOLISH_FACTORY
         - DEMOLISH_ROBOT_FACTORY
