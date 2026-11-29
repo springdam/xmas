@@ -61,3 +61,5 @@ databaseChangeLog:
       file: db/changelog/changes/030-war-spoils-and-feasts.yaml
   - include:
       file: db/changelog/changes/031-research-labs.yaml
+  - include:
+      file: db/changelog/changes/032-headline-events.yaml

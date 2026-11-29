@@ -8,6 +8,7 @@ import com.xmas.game.actions.domain.ActionResult;
 import com.xmas.game.actions.domain.ActionType;
 import com.xmas.game.actions.handler.economy.BuildFarmHandler;
 import com.xmas.game.actions.handler.economy.DemolishFarmHandler;
+import com.xmas.game.actions.modifier.ActionModifiers;
 import com.xmas.game.actions.queue.PendingActionQueue;
 import com.xmas.game.actions.state.InMemoryPlayerStateGateway;
 import com.xmas.game.common.error.BadRequestException;
@@ -42,7 +43,8 @@ class ActionServiceTest {
         catalog.load();
         ActionHandlerRegistry registry = new ActionHandlerRegistry(
                 List.of(new BuildFarmHandler(state), new DemolishFarmHandler(state)));
-        return new ActionService(catalog, registry, queue, state, new AllResearchGateway(), (actor, type, target) -> { });
+        return new ActionService(catalog, registry, queue, state, new AllResearchGateway(), (actor, type, target) -> { },
+                ActionModifiers.NONE);
     }
 
     private ActionProperties.Definition definition(long cost, long durationMillis, boolean targeted) {
@@ -63,7 +65,7 @@ class ActionServiceTest {
                 new ActionHandlerRegistry(List.of(new BuildFarmHandler(state))), queue, state,
                 new AllResearchGateway(), (actor, type, target) -> {
                     throw new BadRequestException("Forbidden by the UN Arms Embargo against IRAN (3:20 left)");
-                });
+                }, ActionModifiers.NONE);
         long before = state.getCash(player);
 
         assertThatThrownBy(() -> embargoed.submit(ActionType.BUILD_FARM, player, null, 1))
@@ -156,6 +158,32 @@ class ActionServiceTest {
         @Override
         public void advanceResearch(UUID playerId, ActionType research) {
         }
+    }
+
+    @Test
+    void aWorldEventCanMakeActionsDearerAndSlower() {
+        ActionModifiers dearAndSlow = new ActionModifiers() {
+            @Override
+            public double priceFactor(UUID actor, ActionType type) {
+                return 1.10;
+            }
+
+            @Override
+            public double timeFactor(UUID actor, ActionType type) {
+                return 1.5;
+            }
+        };
+        ActionProperties properties = new ActionProperties();
+        properties.getDefinitions().put(ActionType.BUILD_FARM, definition(10_000, 0, false));
+        ActionDefinitionCatalog catalog = new ActionDefinitionCatalog(properties);
+        catalog.load();
+        ActionService pricey = new ActionService(catalog, new ActionHandlerRegistry(List.of(new BuildFarmHandler(state))),
+                queue, state, new AllResearchGateway(), (actor, type, target) -> { }, dearAndSlow);
+        long before = state.getCash(player);
+
+        pricey.submit(ActionType.BUILD_FARM, player, null, 2);
+
+        assertThat(state.getCash(player)).isEqualTo(before - 22_000);   // $10k farms, 10% dearer
     }
 
     private static final class RecordingQueue implements PendingActionQueue {

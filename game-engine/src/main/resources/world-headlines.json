@@ -1,0 +1,1509 @@
+[
+ {
+  "key": "venezuela-night-raid",
+  "title": "Midnight Raid in Caracas",
+  "theme": "Security",
+  "headline": "US forces grab Venezuela's leader in a night raid. Rally-round-the-flag: leaders +2 popularity, but ARMY actions cost 5% more.",
+  "basis": "On 3 January 2026 US forces struck Caracas and captured Venezuela's president and his wife, flying them to the US to face charges.",
+  "month": "2026-01",
+  "source": "https://news.usni.org/2026/01/03/maduro-wife-captured-by-american-forces-u-s-to-oversee-venezuela-ahead-of-new-government-trump-says",
+  "effects": {
+   "popularity": 2,
+   "price": {
+    "ARMY": 0.05
+   }
+  }
+ },
+ {
+  "key": "venezuela-oil-taps",
+  "title": "Venezuela's Oil Taps Reopen",
+  "theme": "Energy",
+  "headline": "Washington licenses drillers and fast-tracks repairs to Venezuela's oilfields. Extra crude flows: factories yield 5% more.",
+  "basis": "In January 2026 the US moved to license oil production and fast-track oilfield repairs to lift Venezuelan output after the change of power.",
+  "month": "2026-01",
+  "source": "https://worldoil.com/news/2026/1/23/u-s-moves-to-fast-track-oilfield-repairs-to-lift-venezuela-output/",
+  "effects": {
+   "yield": {
+    "factories": 0.05
+   }
+  }
+ },
+ {
+  "key": "eu-mercosur-pact",
+  "title": "Trade Pact After 25 Years",
+  "theme": "Trade",
+  "headline": "Europe and South America sign a giant free trade deal. Factories export 5% more, but cheap beef arrives: farms yield 5% less.",
+  "basis": "The EU and Mercosur signed their free trade agreement in Asuncion on 17 January 2026 after 25 years of talks, despite farmer protests.",
+  "month": "2026-01",
+  "source": "https://www.aljazeera.com/news/2026/1/17/eu-mercosur-bloc-sign-free-trade-deal-after-25-years-of-negotiations",
+  "effects": {
+   "yield": {
+    "farms": -0.05,
+    "factories": 0.05
+   }
+  }
+ },
+ {
+  "key": "eu-india-mother-deal",
+  "title": "The Mother of All Deals",
+  "theme": "Trade",
+  "headline": "The EU and India clinch a trade deal covering two billion people. ECONOMY actions cost 5% less and factories yield 5% more.",
+  "basis": "The EU and India concluded negotiations on the largest free trade agreement either has signed at their summit in New Delhi on 27 January 2026.",
+  "month": "2026-01",
+  "source": "https://www.npr.org/2026/01/27/nx-s1-5689875/india-eu-trade-agreement",
+  "effects": {
+   "yield": {
+    "factories": 0.05
+   },
+   "price": {
+    "ECONOMY": -0.05
+   }
+  }
+ },
+ {
+  "key": "greenland-tariff-threat",
+  "title": "Tariffs Over an Icy Island",
+  "theme": "Politics",
+  "headline": "The US threatens eight European nations with tariffs over Greenland. DIPLOMACY costs 10% more and ECONOMY 5% more.",
+  "basis": "On 17 January 2026 the US president said goods from eight European countries would face a 10% tariff for opposing US control of Greenland.",
+  "month": "2026-01",
+  "source": "https://www.npr.org/2026/01/17/nx-s1-5680839/trump-eu-greenland-tariffs",
+  "effects": {
+   "price": {
+    "DIPLOMACY": 0.1,
+    "ECONOMY": 0.05
+   }
+  }
+ },
+ {
+  "key": "gold-tops-5000",
+  "title": "Gold Smashes $5,000",
+  "theme": "Finance",
+  "headline": "Gold blasts past $5,000 an ounce as nervous money hunts for safety. Vaults are full: banks earn 10% more.",
+  "basis": "Gold crossed $5,000 and then $5,100 an ounce for the first time on 26 January 2026 on safe-haven buying.",
+  "month": "2026-01",
+  "source": "https://www.aljazeera.com/news/2026/1/26/gold-prices-cross-5100-for-the-first-time-amid-geopolitical-uncertainties",
+  "effects": {
+   "yield": {
+    "banks": 0.1
+   }
+  }
+ },
+ {
+  "key": "monster-winter-storm",
+  "title": "Monster Winter Storm",
+  "theme": "Weather & climate",
+  "headline": "A huge winter storm cancels over 10,000 flights and cuts power to a million homes. Build times +10%, factories yield 5% less.",
+  "basis": "A winter storm on 24-26 January 2026 cancelled more than 10,000 US flights and left over a million people without power.",
+  "month": "2026-01",
+  "source": "https://aljazeera.com/news/2026/1/25/us-storm-causes-widespread-power-outages-thousands-of-flights-cancelled",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   },
+   "time": {
+    "build": 0.1
+   }
+  }
+ },
+ {
+  "key": "giant-reactor-wakes",
+  "title": "Giant Reactor Wakes Up",
+  "theme": "Energy",
+  "headline": "Japan restarts a reactor at the world's biggest nuclear plant after 14 years. Factories and robot factories yield 5% more.",
+  "basis": "TEPCO restarted Kashiwazaki-Kariwa Unit 6 in January 2026, its first run in about 14 years, and it reached commercial operation in April.",
+  "month": "2026-01",
+  "source": "https://www.ans.org/news/2026-01-21/article-7689/tepco-restarts-kashiwazaki-kariwa-unit-6/",
+  "effects": {
+   "yield": {
+    "factories": 0.05,
+    "robotFactories": 0.05
+   }
+  }
+ },
+ {
+  "key": "spanish-album-grammy",
+  "title": "Spanish Album Takes Top Grammy",
+  "theme": "Culture & sport",
+  "headline": "For the first time a Spanish-language album wins the top Grammy. Everyone dances: leaders gain 2 popularity.",
+  "basis": "At the 68th Grammy Awards on 1 February 2026 a Puerto Rican star's record became the first mainly Spanish-language Album of the Year.",
+  "month": "2026-02",
+  "source": "https://www.npr.org/2026/02/02/nx-s1-5693043/grammys-2026-bad-bunny-album",
+  "effects": {
+   "popularity": 2
+  }
+ },
+ {
+  "key": "ram-prices-double",
+  "title": "RAM Prices Double",
+  "theme": "Tech & AI",
+  "headline": "AI data centers gobble up the world's memory chips and prices double. Robot factories yield 5% less, research takes 5% longer.",
+  "basis": "DRAM contract prices were expected to roughly double in Q1 2026 as AI demand pushed memory factories to their limits.",
+  "month": "2026-02",
+  "source": "https://www.theregister.com/2026/02/02/dram_prices_expected_to_double/",
+  "effects": {
+   "yield": {
+    "robotFactories": -0.05
+   },
+   "time": {
+    "research": 0.05
+   }
+  }
+ },
+ {
+  "key": "japan-record-landslide",
+  "title": "Japan's Record Landslide",
+  "theme": "Politics",
+  "headline": "Japan's ruling party wins a postwar-record supermajority on a defence platform. Leaders +2 popularity, ARMY costs 5% more.",
+  "basis": "Japan's ruling LDP won 316 of 465 lower-house seats in the 8 February 2026 snap election, promising more defence and security spending.",
+  "month": "2026-02",
+  "source": "https://www.pbs.org/newshour/world/japanese-prime-ministers-party-secures-supermajority-in-a-key-parliamentary-election",
+  "effects": {
+   "popularity": 2,
+   "price": {
+    "ARMY": 0.05
+   }
+  }
+ },
+ {
+  "key": "seattle-super-bowl",
+  "title": "Seattle Wins the Super Bowl",
+  "theme": "Culture & sport",
+  "headline": "Seattle's defence crushes New England 29-13 in the big game. Snack sales soar: farms yield 5% more, leaders +1 popularity.",
+  "basis": "The Seattle Seahawks beat the New England Patriots 29-13 in Super Bowl LX on 8 February 2026.",
+  "month": "2026-02",
+  "source": "https://www.aljazeera.com/sports/2026/2/9/super-bowl-2026-seahawks-ride-defence-walker-to-super-bowl-lx-win",
+  "effects": {
+   "yield": {
+    "farms": 0.05
+   },
+   "popularity": 1
+  }
+ },
+ {
+  "key": "bangladesh-votes",
+  "title": "Bangladesh Votes Again",
+  "theme": "Politics",
+  "headline": "Bangladesh holds its first election since the 2024 uprising and a new government wins big. Leaders gain 2 popularity.",
+  "basis": "The BNP won a large majority in Bangladesh's 12 February 2026 election, the first since the 2024 uprising.",
+  "month": "2026-02",
+  "source": "https://www.dawn.com/news/1972890",
+  "effects": {
+   "popularity": 2
+  }
+ },
+ {
+  "key": "nuclear-talks-start",
+  "title": "Nuclear Talks Get Going",
+  "theme": "Politics",
+  "headline": "Iran and the US sit down for nuclear talks in Oman, called 'a good start'. DIPLOMACY costs 5% less while hope lasts.",
+  "basis": "Iran's foreign minister called the indirect, Oman-mediated nuclear talks with the US in Muscat on 6 February 2026 a good start.",
+  "month": "2026-02",
+  "source": "https://www.dawn.com/news/1971383",
+  "effects": {
+   "price": {
+    "DIPLOMACY": -0.05
+   }
+  }
+ },
+ {
+  "key": "messaging-app-blocked",
+  "title": "Messaging App Blocked",
+  "theme": "Tech & AI",
+  "headline": "Russia blocks a global messaging app and pushes a state app instead. Snooping gets easy: ESPIONAGE -10%, leaders -2 popularity.",
+  "basis": "Russia blocked WhatsApp in February 2026 and steered users to the state-backed Max app, which critics call a surveillance tool.",
+  "month": "2026-02",
+  "source": "https://www.techrepublic.com/article/news-russia-blocks-whatsapp/",
+  "effects": {
+   "popularity": -2,
+   "price": {
+    "ESPIONAGE": -0.1
+   }
+  }
+ },
+ {
+  "key": "norway-rules-snow",
+  "title": "Norway Rules the Snow",
+  "theme": "Culture & sport",
+  "headline": "The Milan-Cortina Winter Olympics end with Norway on 18 golds. Medal parades everywhere: leaders gain 3 popularity.",
+  "basis": "Norway topped the Milan-Cortina 2026 Winter Olympics medal table with 18 golds and 41 medals when the Games closed on 22 February.",
+  "month": "2026-02",
+  "source": "https://www.thestar.com.my/news/world/2026/02/23/final-medal-table-at-milan-cortina-winter-olympics",
+  "effects": {
+   "popularity": 3
+  }
+ },
+ {
+  "key": "court-kills-tariffs",
+  "title": "Court Strikes Down Tariffs",
+  "theme": "Trade",
+  "headline": "The US Supreme Court strikes down emergency tariffs and refunds loom. Every treasury gains 2%, ECONOMY costs 5% less.",
+  "basis": "On 20 February 2026 the US Supreme Court ruled 6-3 that the IEEPA law does not let the president impose tariffs, opening a fight over refunds.",
+  "month": "2026-02",
+  "source": "https://npr.org/2026/02/21/g-s1-110987/supreme-court-tariffs-refunds",
+  "effects": {
+   "cash": {
+    "share": 0.02
+   },
+   "price": {
+    "ECONOMY": -0.05
+   }
+  }
+ },
+ {
+  "key": "stopgap-tariff",
+  "title": "Stopgap 10% Tariff",
+  "theme": "Trade",
+  "headline": "Days after the court ruling, a temporary 10% tariff on imports kicks in. ECONOMY costs 5% more, factories yield 5% less.",
+  "basis": "After the ruling the US imposed a 10% tariff under Section 122 of the Trade Act for 150 days from 24 February 2026.",
+  "month": "2026-02",
+  "source": "https://www.cfr.org/articles/the-supreme-court-clipped-trumps-tariff-powers-and-opened-new-trade-battle-fronts",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   },
+   "price": {
+    "ECONOMY": 0.05
+   }
+  }
+ },
+ {
+  "key": "cartel-boss-falls",
+  "title": "Cartel Boss Falls",
+  "theme": "Security",
+  "headline": "Mexico's army takes down a cartel kingpin and roadblocks flare in 20 states. PERSONAL_PROTECTION costs 10% more, build times +5%.",
+  "basis": "On 22 February 2026 Mexican forces killed the leader of the Jalisco New Generation Cartel, and cartel members blocked roads in 20 states.",
+  "month": "2026-02",
+  "source": "https://www.pbs.org/newshour/world/mexican-army-kills-jalisco-new-generation-cartel-leader-el-mencho",
+  "effects": {
+   "price": {
+    "PERSONAL_PROTECTION": 0.1
+   },
+   "time": {
+    "build": 0.05
+   }
+  }
+ },
+ {
+  "key": "cocoa-collapse",
+  "title": "Cocoa Price Collapse",
+  "theme": "Food & farming",
+  "headline": "Cocoa crashes about 70% from its record high. Chocolate fans cheer (+1 popularity), but farms earn 5% less.",
+  "basis": "Cocoa prices fell close to 70% in a year by February 2026 as the supply outlook improved after record highs.",
+  "month": "2026-02",
+  "source": "https://www.confectionerynews.com/Article/2026/02/13/cocoa-prices-collapse-following-record-highs/",
+  "effects": {
+   "yield": {
+    "farms": -0.05
+   },
+   "popularity": 1
+  }
+ },
+ {
+  "key": "crypto-winter",
+  "title": "Crypto Winter Bites",
+  "theme": "Finance",
+  "headline": "Bitcoin slides toward $60,000, far below its peak. Banks earn 5% less and every treasury loses 1%.",
+  "basis": "Bitcoin fell to around $60,000 in early 2026, roughly half its October 2025 record, and was still 39% below the peak in May.",
+  "month": "2026-02",
+  "source": "https://247wallst.com/investing/2026/05/25/when-will-bitcoin-recover-to-its-126000-all-time-high/",
+  "effects": {
+   "yield": {
+    "banks": -0.05
+   },
+   "cash": {
+    "share": -0.01
+   }
+  }
+ },
+ {
+  "key": "hormuz-grinds-halt",
+  "title": "Hormuz Grinds to a Halt",
+  "theme": "Energy",
+  "headline": "War all but shuts the Strait of Hormuz and oil heads past $100. Factories yield 10% less, robot factories 5% less.",
+  "basis": "After US and Israeli strikes on Iran, tanker traffic through the Strait of Hormuz nearly stopped in March 2026 and oil rose above $100.",
+  "month": "2026-03",
+  "source": "https://fortune.com/2026/03/02/oil-prices-soar-strait-of-hormuz-attacked-global-recession/",
+  "effects": {
+   "yield": {
+    "factories": -0.1,
+    "robotFactories": -0.05
+   }
+  }
+ },
+ {
+  "key": "record-oil-release",
+  "title": "Record Oil Reserve Release",
+  "theme": "Energy",
+  "headline": "32 nations unleash a record 400 million barrels from emergency stocks. Factories and robot factories yield 5% more.",
+  "basis": "On 11 March 2026 IEA members agreed the largest emergency oil stock release in the agency's history, 400 million barrels.",
+  "month": "2026-03",
+  "source": "https://www.iea.org/news/iea-member-countries-to-carry-out-largest-ever-oil-stock-release-amid-market-disruptions-from-middle-east-conflict/",
+  "effects": {
+   "yield": {
+    "factories": 0.05,
+    "robotFactories": 0.05
+   }
+  }
+ },
+ {
+  "key": "fertiliser-shock",
+  "title": "Fertiliser Price Shock",
+  "theme": "Food & farming",
+  "headline": "Urea jumps over 30% in a week as Gulf fertiliser ships get stuck. Farms yield 10% less.",
+  "basis": "Fertiliser prices, led by urea, surged from March 2026 as the Hormuz disruption cut off a large share of global exports.",
+  "month": "2026-03",
+  "source": "https://blogs.worldbank.org/en/opendata/fertilizer-prices-surge-as-strait-of-hormuz-disruptions-tighten-",
+  "effects": {
+   "yield": {
+    "farms": -0.1
+   }
+  }
+ },
+ {
+  "key": "ten-missile-volley",
+  "title": "Ten-Missile Volley",
+  "theme": "Security",
+  "headline": "North Korea fires about 10 ballistic missiles into the sea during drills. SPECIAL_WEAPONS and PERSONAL_PROTECTION cost 5% more.",
+  "basis": "On 14 March 2026 North Korea fired about 10 ballistic missiles toward the sea during US-South Korean military drills.",
+  "month": "2026-03",
+  "source": "https://www.pbs.org/newshour/world/north-korea-fires-about-10-ballistic-missiles-toward-sea-in-show-of-force-south-korea-says",
+  "effects": {
+   "price": {
+    "SPECIAL_WEAPONS": 0.05,
+    "PERSONAL_PROTECTION": 0.05
+   }
+  }
+ },
+ {
+  "key": "india-cricket-crown",
+  "title": "India Keeps Cricket Crown",
+  "theme": "Culture & sport",
+  "headline": "India smash New Zealand to win a record third T20 World Cup on home soil. Leaders gain 2 popularity.",
+  "basis": "India beat New Zealand by 96 runs in Ahmedabad on 8 March 2026, the first team to win three T20 World Cups and to defend the title.",
+  "month": "2026-03",
+  "source": "https://www.aljazeera.com/sports/2026/3/8/t20-world-cup-final-india-defeat-new-zealand-by-96-runs-for-third-title",
+  "effects": {
+   "popularity": 2
+  }
+ },
+ {
+  "key": "egg-prices-crack",
+  "title": "Egg Prices Crack",
+  "theme": "Food & farming",
+  "headline": "Egg prices fall 42% as flocks recover from bird flu. Farms yield 5% more and breakfast lifts leaders +1 popularity.",
+  "basis": "US egg prices were down about 42% year on year by early 2026 as flocks recovered from avian flu.",
+  "month": "2026-03",
+  "source": "https://www.opb.org/article/2026/03/13/egg-prices-lower",
+  "effects": {
+   "yield": {
+    "farms": 0.05
+   },
+   "popularity": 1
+  }
+ },
+ {
+  "key": "battle-film-oscar",
+  "title": "A Battle Film Wins Big",
+  "theme": "Culture & sport",
+  "headline": "'One Battle After Another' wins Best Picture. Inspired generals hunt for bargains: ARMY actions cost 5% less.",
+  "basis": "'One Battle After Another' won Best Picture and six Oscars in total at the 98th Academy Awards on 15 March 2026.",
+  "month": "2026-03",
+  "source": "https://www.npr.org/nx-s1-5739287",
+  "effects": {
+   "price": {
+    "ARMY": -0.05
+   }
+  }
+ },
+ {
+  "key": "denmark-hung-vote",
+  "title": "Denmark Votes, Nobody Wins",
+  "theme": "Politics",
+  "headline": "Denmark's snap election ends in a hung parliament and long coalition talks. DIPLOMACY costs 5% more, leaders lose 1 popularity.",
+  "basis": "Denmark's 24 March 2026 snap election left neither bloc with a majority, and the ruling Social Democrats had their worst result since 1903.",
+  "month": "2026-03",
+  "source": "https://www.pbs.org/newshour/world/danish-prime-ministers-future-unclear-after-election-results-show-indecisive-outcome",
+  "effects": {
+   "popularity": -1,
+   "price": {
+    "DIPLOMACY": 0.05
+   }
+  }
+ },
+ {
+  "key": "island-grid-collapse",
+  "title": "Island Grid Collapses",
+  "theme": "Energy",
+  "headline": "Cuba's power grid collapses for the third time in a month amid fuel shortages. Factories yield 5% less.",
+  "basis": "Cuba's national grid collapsed three times in March 2026, leaving millions without power, amid fuel shortages and ageing plants.",
+  "month": "2026-03",
+  "source": "https://www.npr.org/2026/03/22/nx-s1-5756288/cubas-power-grid-collapses",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   }
+  }
+ },
+ {
+  "key": "baltic-port-drones",
+  "title": "Drones Hit Baltic Oil Ports",
+  "theme": "Security",
+  "headline": "Drone swarms halt Russia's Baltic oil ports. Cheap drones are the new trend: ARMY costs 5% less, but factories yield 5% less.",
+  "basis": "Ukrainian drones struck Russia's Primorsk and Ust-Luga oil ports in late March 2026, briefly halting oil exports from both.",
+  "month": "2026-03",
+  "source": "https://www.themoscowtimes.com/2026/03/25/ukraine-hits-ust-luga-oil-terminal-in-largest-drone-attack-of-the-year-a92329",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   },
+   "price": {
+    "ARMY": -0.05
+   }
+  }
+ },
+ {
+  "key": "medtech-hack",
+  "title": "Med-Tech Giant Hacked",
+  "theme": "Security",
+  "headline": "A cyberattack knocks a medical device giant's global network offline. Robot factories yield 5% less, hackers are cheap: ESPIONAGE -5%.",
+  "basis": "Stryker reported a global network disruption from a cyberattack on 11 March 2026.",
+  "month": "2026-03",
+  "source": "https://www.blackfog.com/the-state-of-ransomware-march-2026/",
+  "effects": {
+   "yield": {
+    "robotFactories": -0.05
+   },
+   "price": {
+    "ESPIONAGE": -0.05
+   }
+  }
+ },
+ {
+  "key": "truce-oil-tumbles",
+  "title": "Truce Sends Oil Tumbling",
+  "theme": "Energy",
+  "headline": "A two-week US-Iran truce sends oil down about 15% in a day. Factories yield 10% more.",
+  "basis": "Oil fell below $100 and posted its biggest one-day drop since 2020 after the US and Iran agreed a two-week ceasefire on 7-8 April 2026.",
+  "month": "2026-04",
+  "source": "https://www.thenationalnews.com/business/energy/2026/04/08/oil-prices-drop-after-two-week-us-iran-ceasefire-announced/",
+  "effects": {
+   "yield": {
+    "factories": 0.1
+   }
+  }
+ },
+ {
+  "key": "weight-loss-pill",
+  "title": "Weight-Loss Pill Approved",
+  "theme": "Health",
+  "headline": "US regulators approve a daily weight-loss pill in record time. Healthier voters: leaders +2 popularity, research 5% faster.",
+  "basis": "On 1 April 2026 the FDA approved Eli Lilly's oral GLP-1 drug orforglipron for obesity after a 50-day review.",
+  "month": "2026-04",
+  "source": "https://www.adn.com/nation-world/2026/04/01/fda-grants-approval-to-eli-lillys-weight-loss-pill-for-obesity/",
+  "effects": {
+   "popularity": 2,
+   "time": {
+    "research": -0.05
+   }
+  }
+ },
+ {
+  "key": "around-the-moon",
+  "title": "Humans Loop the Moon",
+  "theme": "Space",
+  "headline": "Four astronauts splash down after flying farther from Earth than anyone ever. SPACE actions cost 10% less.",
+  "basis": "Artemis II launched on 1 April 2026, flew around the Moon, set a human distance record and splashed down off San Diego on 10 April.",
+  "month": "2026-04",
+  "source": "https://www.opb.org/article/2026/04/10/artemis-ii-astronauts-return-from-moon-with-a-splashdown-to-close-out-a-record-breaking-lunar-voyage",
+  "effects": {
+   "price": {
+    "SPACE": -0.1
+   }
+  }
+ },
+ {
+  "key": "hungary-changes-course",
+  "title": "Hungary Changes Course",
+  "theme": "Politics",
+  "headline": "Hungary's 16-year leader loses in a landslide to a pro-EU newcomer. Brussels relaxes: DIPLOMACY costs 5% less.",
+  "basis": "The Tisza party won a two-thirds majority in Hungary's 12 April 2026 election, ending 16 years of Fidesz rule.",
+  "month": "2026-04",
+  "source": "https://www.aljazeera.com/news/2026/4/12/hungary-election-early-results-show-magyars-tisza-ahead-of-orbans-fidesz",
+  "effects": {
+   "price": {
+    "DIPLOMACY": -0.05
+   }
+  }
+ },
+ {
+  "key": "peace-hopes-rally",
+  "title": "Peace Hopes Lift Stocks",
+  "theme": "Finance",
+  "headline": "Hopes for an end to the Iran war push the S&P 500 to a record. Banks earn 5% more.",
+  "basis": "The S&P 500 hit a record on 15 April 2026 after a two-week rally on hopes for an end to the Iran war.",
+  "month": "2026-04",
+  "source": "https://www.pbs.org/newshour/economy/wall-street-hits-record-as-sp-500-continues-2-week-rally-boosted-by-hopes-for-iran-wars-end",
+  "effects": {
+   "yield": {
+    "banks": 0.05
+   }
+  }
+ },
+ {
+  "key": "new-ai-model",
+  "title": "New AI Model Drops",
+  "theme": "Tech & AI",
+  "headline": "An AI lab ships its newest model just six weeks after the last one. Research runs 10% faster.",
+  "basis": "OpenAI released GPT-5.5 to paid subscribers on 23 April 2026, six weeks after GPT-5.4.",
+  "month": "2026-04",
+  "source": "https://fortune.com/2026/04/23/openai-releases-gpt-5-5/",
+  "effects": {
+   "time": {
+    "research": -0.1
+   }
+  }
+ },
+ {
+  "key": "ransomware-record",
+  "title": "Ransomware's Record Month",
+  "theme": "Security",
+  "headline": "April sets a record for disclosed ransomware attacks. Banks yield 5% less, but ESPIONAGE costs 5% less.",
+  "basis": "BlackFog counted 105 publicly disclosed ransomware attacks in April 2026, the highest April since its tracking began in 2020.",
+  "month": "2026-04",
+  "source": "https://blackfog.com/the-state-of-ransomware-april-2026",
+  "effects": {
+   "yield": {
+    "banks": -0.05
+   },
+   "price": {
+    "ESPIONAGE": -0.05
+   }
+  }
+ },
+ {
+  "key": "india-hottest-cities",
+  "title": "Hottest Cities All in India",
+  "theme": "Weather & climate",
+  "headline": "India bakes near 47°C and hosts nearly all the world's hottest cities. Farms yield 5% less, build times +5%.",
+  "basis": "A severe pre-monsoon heatwave in late April 2026 put India at the top of global hottest-city rankings, with peaks near 47°C.",
+  "month": "2026-04",
+  "source": "https://www.businesstoday.in/india/story/scorching-reality-india-emerges-as-worlds-hottest-zone-amid-extreme-heatwave-527458-2026-04-25",
+  "effects": {
+   "yield": {
+    "farms": -0.05
+   },
+   "time": {
+    "build": 0.05
+   }
+  }
+ },
+ {
+  "key": "canada-strong-fund",
+  "title": "Canada's New Piggy Bank",
+  "theme": "Finance",
+  "headline": "Canada launches its first sovereign wealth fund with C$25 billion. Saving is in fashion: every treasury gains 1%.",
+  "basis": "On 27 April 2026 Canada announced the Canada Strong Fund, its first national sovereign wealth fund, with C$25 billion.",
+  "month": "2026-04",
+  "source": "https://www.pm.gc.ca/en/news/news-releases/2026/04/27/prime-minister-carney-announces-canada-strong-fund-canadas-first",
+  "effects": {
+   "cash": {
+    "share": 0.01
+   }
+  }
+ },
+ {
+  "key": "uae-quits-opec",
+  "title": "UAE Walks Out of OPEC",
+  "theme": "Energy",
+  "headline": "The UAE quits OPEC after 60 years. More oil later: factories yield 5% more, but oil diplomacy gets messy: DIPLOMACY +5%.",
+  "basis": "The UAE announced on 28 April 2026 that it would leave OPEC and OPEC+ from 1 May, citing a new market reality.",
+  "month": "2026-04",
+  "source": "https://www.aljazeera.com/news/2026/4/28/uae-leaves-opec-and-opec",
+  "effects": {
+   "yield": {
+    "factories": 0.05
+   },
+   "price": {
+    "DIPLOMACY": 0.05
+   }
+  }
+ },
+ {
+  "key": "ruling-party-thrashed",
+  "title": "Ruling Party Thrashed",
+  "theme": "Politics",
+  "headline": "Britain's ruling party loses hundreds of council seats in local elections. Every leader gets nervous: popularity -3.",
+  "basis": "In the 7 May 2026 English local elections Labour lost hundreds of councillors while Reform UK gained over 1,000 seats.",
+  "month": "2026-05",
+  "source": "https://www.rte.ie/news/uk/2026/0508/1572282-uk-election/",
+  "effects": {
+   "popularity": -3
+  }
+ },
+ {
+  "key": "eu-snoozes-ai-rules",
+  "title": "EU Hits Snooze on AI Rules",
+  "theme": "Tech & AI",
+  "headline": "The EU delays its high-risk AI rules by over a year. Labs speed up: research 5% faster, but privacy fears cost leaders 1 popularity.",
+  "basis": "On 7 May 2026 EU lawmakers agreed a Digital Omnibus deal pushing the AI Act's high-risk rules to December 2027 and August 2028.",
+  "month": "2026-05",
+  "source": "https://www.theregister.com/ai-and-ml/2026/05/07/eu-hits-snooze-on-ai-act-rules-after-industry-backlash/5234530",
+  "effects": {
+   "popularity": -1,
+   "time": {
+    "research": -0.05
+   }
+  }
+ },
+ {
+  "key": "bulgaria-eurovision",
+  "title": "Bulgaria Wins Eurovision",
+  "theme": "Culture & sport",
+  "headline": "Bulgaria wins Eurovision in Vienna with 'Bangaranga'. The whole world hums along: leaders gain 2 popularity.",
+  "basis": "Bulgaria won the 70th Eurovision Song Contest in Vienna on 16 May 2026 with 'Bangaranga', its first ever win.",
+  "month": "2026-05",
+  "source": "https://www.npr.org/2026/05/16/nx-s1-5824393/eurovision-winner-dara-bangaranga-bulgaria-vienna-austria",
+  "effects": {
+   "popularity": 2
+  }
+ },
+ {
+  "key": "chip-giant-record",
+  "title": "Chip Giant's Record Quarter",
+  "theme": "Tech & AI",
+  "headline": "A chip giant posts a record $81.6 billion quarter on AI demand. Robot factories yield 10% more.",
+  "basis": "Nvidia reported record quarterly revenue of $81.6 billion, up 85%, for the quarter ending April 2026.",
+  "month": "2026-05",
+  "source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/default.aspx",
+  "effects": {
+   "yield": {
+    "robotFactories": 0.1
+   }
+  }
+ },
+ {
+  "key": "data-center-power-bills",
+  "title": "Data Centers Spike Power",
+  "theme": "Energy",
+  "headline": "AI data centers push power prices up 76% on America's biggest grid. Factories and robot factories yield 5% less.",
+  "basis": "Wholesale power prices on the PJM grid rose about 76% year on year in Q1 2026, reported in May as driven by data center demand.",
+  "month": "2026-05",
+  "source": "https://www.eenews.net/articles/data-centers-drive-76-surge-in-pjm-power-prices/",
+  "effects": {
+   "yield": {
+    "factories": -0.05,
+    "robotFactories": -0.05
+   }
+  }
+ },
+ {
+  "key": "ebola-emergency",
+  "title": "Ebola Global Emergency",
+  "theme": "Health",
+  "headline": "WHO declares the Ebola outbreak in Congo and Uganda a global emergency. Build times +5%, PERSONAL_PROTECTION costs 5% more.",
+  "basis": "On 17 May 2026 WHO declared the Bundibugyo Ebola outbreak in the DRC and Uganda a public health emergency of international concern.",
+  "month": "2026-05",
+  "source": "https://www.who.int/news/item/17-05-2026-epidemic-of-ebola-disease-in-the-democratic-republic-of-the-congo-and-uganda-determined-a-public-health-emergency-of-international-concern",
+  "effects": {
+   "price": {
+    "PERSONAL_PROTECTION": 0.05
+   },
+   "time": {
+    "build": 0.05
+   }
+  }
+ },
+ {
+  "key": "gas-tops-450",
+  "title": "Gas Tops $4.50",
+  "theme": "Energy",
+  "headline": "US gasoline tops $4.50 a gallon, a four-year high. Factories yield 5% less and drivers grumble: leaders -2 popularity.",
+  "basis": "The US average gasoline price passed $4.54 a gallon on 6 May 2026, the highest in nearly four years, because of the Iran war.",
+  "month": "2026-05",
+  "source": "https://abc7.com/19050172/",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   },
+   "popularity": -2
+  }
+ },
+ {
+  "key": "bigger-rocket-debut",
+  "title": "Bigger Rocket, Lost Booster",
+  "theme": "Space",
+  "headline": "A giant rocket's new version debuts but loses its booster. Lessons learned: research 5% faster, but SPACE costs 5% more.",
+  "basis": "SpaceX's Starship V3 flew its first test flight in May 2026, reaching key milestones despite losing its booster.",
+  "month": "2026-05",
+  "source": "https://aiaa.org/?p=33627",
+  "effects": {
+   "price": {
+    "SPACE": 0.05
+   },
+   "time": {
+    "research": -0.05
+   }
+  }
+ },
+ {
+  "key": "moon-lander-tests",
+  "title": "Moon Lander Passes Tests",
+  "theme": "Space",
+  "headline": "A private robotic moon lander clears vacuum-chamber testing ahead of launch. SPACE actions cost 5% less.",
+  "basis": "In May 2026 NASA said Blue Origin's MK1 robotic moon lander had completed vacuum chamber testing ahead of a planned launch.",
+  "month": "2026-05",
+  "source": "https://space.com/space-exploration/artemis/blue-origin-tests-1st-moon-lander-ahead-of-lunar-launch-later-this-year-photo",
+  "effects": {
+   "price": {
+    "SPACE": -0.05
+   }
+  }
+ },
+ {
+  "key": "growth-forecast-slashed",
+  "title": "Growth Forecast Slashed",
+  "theme": "Finance",
+  "headline": "The World Bank cuts 2026 growth to 2.5%, the weakest since COVID. Banks and factories yield 5% less.",
+  "basis": "On 11 June 2026 the World Bank cut its 2026 global growth forecast to 2.5%, blaming the Middle East war and energy prices.",
+  "month": "2026-06",
+  "source": "https://www.worldbank.org/en/news/press-release/2026/06/11/global-economic-prospects-june-2026-press-release",
+  "effects": {
+   "yield": {
+    "factories": -0.05,
+    "banks": -0.05
+   }
+  }
+ },
+ {
+  "key": "el-nino-is-here",
+  "title": "El Niño Is Here",
+  "theme": "Weather & climate",
+  "headline": "Forecasters declare El Niño, maybe a 'super' one. Farms yield 5% less, but a calmer hurricane outlook cuts build times 5%.",
+  "basis": "NOAA declared El Niño on 11 June 2026, warned of a 63% chance of a very strong event, and forecasters downgraded the hurricane outlook.",
+  "month": "2026-06",
+  "source": "https://kpbs.org/news/environment/2026/06/11/el-nino-is-here-expect-very-strong-conditions-this-winter-forecasters-warn",
+  "effects": {
+   "yield": {
+    "farms": -0.05
+   },
+   "time": {
+    "build": -0.05
+   }
+  }
+ },
+ {
+  "key": "rocket-ipo-record",
+  "title": "Record $75B Rocket IPO",
+  "theme": "Finance",
+  "headline": "A rocket company raises a record $75 billion on the stock market. Banks earn 5% more and SPACE costs 5% less.",
+  "basis": "SpaceX priced a record $75 billion IPO at $135 a share and began trading on Nasdaq on 12 June 2026.",
+  "month": "2026-06",
+  "source": "https://www.npr.org/2026/06/11/nx-s1-5853199/spacex-is-poised-for-blastoff-with-an-ipo-likely-to-break-records",
+  "effects": {
+   "yield": {
+    "banks": 0.05
+   },
+   "price": {
+    "SPACE": -0.05
+   }
+  }
+ },
+ {
+  "key": "japan-rate-hike",
+  "title": "Japan Hikes to 31-Year High",
+  "theme": "Finance",
+  "headline": "Japan's central bank lifts rates to 1%, the highest since 1995. Banks earn 5% more, factories yield 5% less.",
+  "basis": "On 16 June 2026 the Bank of Japan raised its policy rate to 1.0%, its highest in 31 years, citing the energy-driven inflation risk.",
+  "month": "2026-06",
+  "source": "https://www.aljazeera.com/economy/2026/6/16/japans-central-bank-raises-interest-rates-to-highest-level-since-1995",
+  "effects": {
+   "yield": {
+    "factories": -0.05,
+    "banks": 0.05
+   }
+  }
+ },
+ {
+  "key": "ai-chip-club",
+  "title": "AI Chip Club Grows",
+  "theme": "Tech & AI",
+  "headline": "The EU joins a US-led pact to secure AI chip supply chains. Robot factories yield 5% more, research 5% faster.",
+  "basis": "The European Commission signed the US-led Pax Silica Declaration on AI and semiconductor supply chains on 25 June 2026.",
+  "month": "2026-06",
+  "source": "https://digital-strategy.ec.europa.eu/en/news/commission-signs-pax-silica-declaration",
+  "effects": {
+   "yield": {
+    "robotFactories": 0.05
+   },
+   "time": {
+    "research": -0.05
+   }
+  }
+ },
+ {
+  "key": "rare-earth-squeeze",
+  "title": "Rare Earth Squeeze",
+  "theme": "Trade",
+  "headline": "China blocks rare earth exports to ten US firms. Robot factories yield 10% less and SPECIAL_WEAPONS costs 5% more.",
+  "basis": "On 22 June 2026 China's commerce ministry imposed export controls on 10 US entities, including rare earth companies.",
+  "month": "2026-06",
+  "source": "https://www.spglobal.com/market-intelligence/en/news-insights/articles/2026/6/china-tightens-rare-earth-export-curbs-on-10-us-companies-103014947",
+  "effects": {
+   "yield": {
+    "robotFactories": -0.1
+   },
+   "price": {
+    "SPECIAL_WEAPONS": 0.05
+   }
+  }
+ },
+ {
+  "key": "record-coffee-crop",
+  "title": "Record Coffee Crop",
+  "theme": "Food & farming",
+  "headline": "Brazil heads for a record coffee crop and prices slide. Farms yield 5% more and coffee breaks get cheaper.",
+  "basis": "In June 2026 the USDA forecast a record 71.9 million-bag Brazilian coffee crop for 2026/27, up about 14%, weighing on prices.",
+  "month": "2026-06",
+  "source": "https://dailycoffeenews.com/2026/06/04/brazil-coffee-report-record-crop-and-exports-expected-for-2026-27/",
+  "effects": {
+   "yield": {
+    "farms": 0.05
+   }
+  }
+ },
+ {
+  "key": "texas-tropical-storm",
+  "title": "Early Storm Floods Texas",
+  "theme": "Weather & climate",
+  "headline": "An early tropical storm drenches Texas with flash floods. Farms yield 5% less.",
+  "basis": "Tropical Storm Arthur made landfall in Texas in June 2026, bringing heavy rain and life-threatening flooding.",
+  "month": "2026-06",
+  "source": "https://www.sedgwick.com/cat-alert/tropical-storm-arthur-moves-through-the-southeast/",
+  "effects": {
+   "yield": {
+    "farms": -0.05
+   }
+  }
+ },
+ {
+  "key": "missing-monsoon",
+  "title": "Monsoon Goes Missing",
+  "theme": "Food & farming",
+  "headline": "India's driest June in years leaves crop planting 20% behind. Farms yield 10% less.",
+  "basis": "A weak, El Niño-hit 2026 monsoon left India's June rainfall about 40% below normal and kharif sowing 20% behind last year.",
+  "month": "2026-07",
+  "source": "https://www.downtoearth.org.in/agriculture/el-niño-impact-monsoon-rainfall-deficit-slows-kharif-sowing-across-india-leaving-planting-20-behind-last-year",
+  "effects": {
+   "yield": {
+    "farms": -0.1
+   }
+  }
+ },
+ {
+  "key": "nato-ankara-summit",
+  "title": "NATO Summit in Ankara",
+  "theme": "Security",
+  "headline": "NATO pledges €70 billion for Ukraine and new arms deals in Ankara. ARMY costs 5% less, but every treasury chips in 2%.",
+  "basis": "At the NATO summit in Ankara on 7-8 July 2026 allies pledged at least €70 billion for Ukraine and announced new defence spending.",
+  "month": "2026-07",
+  "source": "https://www.brusselstimes.com/2222488/nato-doubles-down-on-defence-goals-with-e70b-ukraine-pledge-new-spending",
+  "effects": {
+   "cash": {
+    "share": -0.02
+   },
+   "price": {
+    "ARMY": -0.05
+   }
+  }
+ },
+ {
+  "key": "eu-steel-wall",
+  "title": "EU Steel Wall",
+  "theme": "Trade",
+  "headline": "The EU halves steel import quotas and puts 50% duty on the rest. Local mills cheer: factories +5%, but ARMY costs 5% more.",
+  "basis": "From 1 July 2026 a new EU steel regime cut import quotas by 47% versus 2024 and raised the out-of-quota duty to 50%.",
+  "month": "2026-07",
+  "source": "https://trade.ec.europa.eu/access-to-markets/en/news/new-eu-safeguards-steel-imports-third-countries",
+  "effects": {
+   "yield": {
+    "factories": 0.05
+   },
+   "price": {
+    "ARMY": 0.05
+   }
+  }
+ },
+ {
+  "key": "spain-world-cup",
+  "title": "Spain Wins the World Cup",
+  "theme": "Culture & sport",
+  "headline": "Spain beats Argentina 1-0 in extra time to win the World Cup. Leaders gain 3 popularity.",
+  "basis": "Spain beat Argentina 1-0 after extra time in the World Cup final in New Jersey on 19 July 2026.",
+  "month": "2026-07",
+  "source": "https://abcnews.com/culture/story/spain-argentina-win-2026-world-cup-134824556",
+  "effects": {
+   "popularity": 3
+  }
+ },
+ {
+  "key": "fifth-yellow-jersey",
+  "title": "Fifth Yellow Jersey",
+  "theme": "Culture & sport",
+  "headline": "A Slovenian rider ties the record with a fifth Tour de France win. Everyone hops on a bike: build times 5% faster.",
+  "basis": "A Slovenian rider won the 2026 Tour de France on 26 July, his fifth title, equalling the all-time record.",
+  "month": "2026-07",
+  "source": "https://euronews.com/2026/07/26/tour-de-france-2026-fifth-title-for-tadej-pogacar-van-der-poel-wins-on-champs-elysees",
+  "effects": {
+   "time": {
+    "build": -0.05
+   }
+  }
+ },
+ {
+  "key": "glasgow-games-open",
+  "title": "Glasgow Games Open",
+  "theme": "Culture & sport",
+  "headline": "Glasgow opens the Commonwealth Games with a Nessie in the arena. Leaders gain 2 popularity.",
+  "basis": "The Glasgow 2026 Commonwealth Games opened on 23 July 2026 at the OVO Hydro with athletes from 74 nations and territories.",
+  "month": "2026-07",
+  "source": "https://www.glasgow2026.com/news/4543964/glasgow-2026-commonwealth-games-officially-open",
+  "effects": {
+   "popularity": 2
+  }
+ },
+ {
+  "key": "us-saudi-nuclear-pact",
+  "title": "US-Saudi Nuclear Pact",
+  "theme": "Energy",
+  "headline": "The US and Saudi Arabia sign a civil nuclear pact. Factories yield 5% more, but enrichment fears lift SPECIAL_WEAPONS costs 5%.",
+  "basis": "The US and Saudi Arabia signed a 123 civil nuclear cooperation agreement on 22 July 2026, raising concerns about uranium enrichment.",
+  "month": "2026-07",
+  "source": "https://www.energy.gov/articles/united-states-and-saudi-arabia-reach-historic-nuclear-cooperation-agreement",
+  "effects": {
+   "yield": {
+    "factories": 0.05
+   },
+   "price": {
+    "SPECIAL_WEAPONS": 0.05
+   }
+  }
+ },
+ {
+  "key": "pakistan-monsoon-floods",
+  "title": "Monsoon Floods in Pakistan",
+  "theme": "Weather & climate",
+  "headline": "Monsoon floods sweep Pakistan, damaging homes and fields. Farms yield 5% less, build times +5%.",
+  "basis": "Monsoon rains and flash floods killed more than 100 people in Pakistan between late June and late July 2026.",
+  "month": "2026-07",
+  "source": "https://www.aljazeera.com/news/2026/7/27/death-toll-from-pakistan-monsoon-rains-floods-tops-100",
+  "effects": {
+   "yield": {
+    "farms": -0.05
+   },
+   "time": {
+    "build": 0.05
+   }
+  }
+ },
+ {
+  "key": "dairy-ransomware",
+  "title": "Hackers Halt a Dairy Giant",
+  "theme": "Security",
+  "headline": "Ransomware stops production at a big dairy maker's US plants. Farms yield 5% less, PERSONAL_PROTECTION costs 5% more.",
+  "basis": "Coca-Cola's Fairlife dairy unit suspended production at all US facilities after a cyberattack disclosed on 16 July 2026.",
+  "month": "2026-07",
+  "source": "https://www.kaseya.com/blog/the-week-in-breach-news-07-22-26/",
+  "effects": {
+   "yield": {
+    "farms": -0.05
+   },
+   "price": {
+    "PERSONAL_PROTECTION": 0.05
+   }
+  }
+ },
+ {
+  "key": "inflation-3yr-high",
+  "title": "Inflation Hits 3-Year High",
+  "theme": "Finance",
+  "headline": "War-driven fuel prices push US inflation to 4.2%. ECONOMY actions cost 5% more, leaders lose 1 popularity.",
+  "basis": "US inflation reached 4.2% in May 2026, the highest in over three years, as the Iran war pushed up gasoline; the Fed held rates in July.",
+  "month": "2026-07",
+  "source": "https://npr.org/2026/07/29/nx-s1-5910558/federal-reserve-interest-rates-inflation",
+  "effects": {
+   "popularity": -1,
+   "price": {
+    "ECONOMY": 0.05
+   }
+  }
+ },
+ {
+  "key": "humanoid-robot-boom",
+  "title": "Humanoid Robot Boom",
+  "theme": "Tech & AI",
+  "headline": "Humanoid robot shipments jump over 270% in six months. Robot factories yield 10% more.",
+  "basis": "Chinese makers shipped over 97% of the world's humanoid robots in H1 2026 as global shipments rose several-fold year on year.",
+  "month": "2026-08",
+  "source": "https://technode.com/2026/08/11/chinese-makers-accounted-for-more-than-97-of-global-humanoid-robot-shipments-in-h1-2026/",
+  "effects": {
+   "yield": {
+    "robotFactories": 0.1
+   }
+  }
+ },
+ {
+  "key": "europe-big-eclipse",
+  "title": "Europe's Big Eclipse",
+  "theme": "Space",
+  "headline": "Millions in Spain and Iceland watch a total solar eclipse. Leaders gain 2 popularity and SPACE costs 5% less.",
+  "basis": "Millions watched a total solar eclipse in Spain and Iceland on 12 August 2026, Spain's first in over a century.",
+  "month": "2026-08",
+  "source": "https://www.npr.org/2026/08/13/g-s1-138556/spain-solar-eclipse",
+  "effects": {
+   "popularity": 2,
+   "price": {
+    "SPACE": -0.05
+   }
+  }
+ },
+ {
+  "key": "flores-earthquake",
+  "title": "Strong Quake off Flores",
+  "theme": "Weather & climate",
+  "headline": "A 7.7 earthquake strikes off Indonesia, damaging over 1,300 homes. Rebuilding takes priority: build times +5%.",
+  "basis": "A magnitude 7.7 earthquake off Flores, Indonesia, on 15 August 2026 killed at least 51 people and displaced thousands.",
+  "month": "2026-08",
+  "source": "https://www.aljazeera.com/news/2026/8/16/indonesias-magnitude-7-7-quake-kills-at-least-51-displaces-thousands",
+  "effects": {
+   "time": {
+    "build": 0.05
+   }
+  }
+ },
+ {
+  "key": "freight-rates-surge",
+  "title": "Freight Rates Surge 36%",
+  "theme": "Trade",
+  "headline": "Dry bulk shipping rates hit a three-year high. ECONOMY costs 5% more and factories yield 5% less.",
+  "basis": "Dry bulk freight rates rose about 36% between February and July 2026 to a three-year high, amid the Iran war and high oil prices.",
+  "month": "2026-08",
+  "source": "https://www.newkerala.com/news/a/dry-bulk-freight-rates-surge-36-three-year-high-321.htm",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   },
+   "price": {
+    "ECONOMY": 0.05
+   }
+  }
+ },
+ {
+  "key": "moon-probe-delayed",
+  "title": "Moon Probe Delayed",
+  "theme": "Space",
+  "headline": "Typhoon weather pushes China's lunar south pole mission to 2027. Delays cost: SPACE actions cost 10% more.",
+  "basis": "China delayed its Chang'e-7 lunar south pole mission, planned for August 2026, until 2027 after typhoon weather near the launch site.",
+  "month": "2026-08",
+  "source": "https://scientificamerican.com/article/china-delays-ambitious-change-7-moon-mission-until-2027",
+  "effects": {
+   "price": {
+    "SPACE": 0.1
+   }
+  }
+ },
+ {
+  "key": "canada-fire-season",
+  "title": "Canada's Fire Season",
+  "theme": "Weather & climate",
+  "headline": "Canada heads for its fourth-worst wildfire season on record. Farms yield 5% less, build times +5%.",
+  "basis": "Canada's government said in August 2026 that the country was on track for its fourth-worst wildfire season on record.",
+  "month": "2026-08",
+  "source": "https://www.canada.ca/en/public-safety-canada/news/2026/08/the-government-of-canada-provides-an-update-regarding-the-2026-wildfire-season--august-update.html",
+  "effects": {
+   "yield": {
+    "farms": -0.05
+   },
+   "time": {
+    "build": 0.05
+   }
+  }
+ },
+ {
+  "key": "ad-overcharge-lawsuit",
+  "title": "Online Shop Sued Over Ads",
+  "theme": "Finance",
+  "headline": "Regulators sue an e-commerce giant for overcharging advertisers. Banks yield 5% less, but ECONOMY costs 5% less.",
+  "basis": "On 31 August 2026 the FTC and 22 states sued Amazon, alleging it overcharged advertisers through a secret ad surcharge scheme.",
+  "month": "2026-08",
+  "source": "https://ftc.gov/news-events/news/press-releases/2026/08/ftc-states-sue-amazon-over-secret-ad-surcharge-scheme",
+  "effects": {
+   "yield": {
+    "banks": -0.05
+   },
+   "price": {
+    "ECONOMY": -0.05
+   }
+  }
+ },
+ {
+  "key": "far-right-state-win",
+  "title": "Far Right Tops German State",
+  "theme": "Politics",
+  "headline": "A far-right party wins a German state vote with a record 43.8%. Leaders lose 2 popularity, DIPLOMACY costs 5% more.",
+  "basis": "The AfD won the Saxony-Anhalt state election on 6 September 2026 with 43.8%, while the CDU fell to a historic low.",
+  "month": "2026-09",
+  "source": "https://aljazeera.com/news/2026/9/7/germanys-afd-wins-in-key-state-is-far-right-on-cusp-of-national-rule",
+  "effects": {
+   "popularity": -2,
+   "price": {
+    "DIPLOMACY": 0.05
+   }
+  }
+ },
+ {
+  "key": "fed-hikes-again",
+  "title": "Fed Hikes, First in 3 Years",
+  "theme": "Finance",
+  "headline": "The Fed raises rates for the first time in three years. Banks earn 10% more, factories yield 5% less.",
+  "basis": "On 16 September 2026 the Federal Reserve raised rates by a quarter point to 3.75-4% to fight fuel-driven inflation.",
+  "month": "2026-09",
+  "source": "https://idahocapitalsun.com/2026/09/16/repub/fed-raises-interest-rates-for-first-time-in-3-years-battling-persistent-inflation/",
+  "effects": {
+   "yield": {
+    "factories": -0.05,
+    "banks": 0.1
+   }
+  }
+ },
+ {
+  "key": "ecb-hikes-again",
+  "title": "Europe Raises Rates Again",
+  "theme": "Finance",
+  "headline": "The ECB hikes again to fight energy-fuelled inflation. Banks earn 5% more, ECONOMY actions cost 5% more.",
+  "basis": "The ECB raised rates for the second time in 2026 on 10 September, lifting the deposit rate to 2.50% amid energy-driven inflation.",
+  "month": "2026-09",
+  "source": "https://www.euronews.com/2026/09/11/can-the-ecb-rate-hike-stop-an-inflation-shock-driven-by-energy-costs",
+  "effects": {
+   "yield": {
+    "banks": 0.05
+   },
+   "price": {
+    "ECONOMY": 0.05
+   }
+  }
+ },
+ {
+  "key": "diesel-record",
+  "title": "Diesel Hits Record $5.85",
+  "theme": "Energy",
+  "headline": "US diesel hits a record $5.85 a gallon. Trucks slow down: factories yield 5% less, build times +5%.",
+  "basis": "US diesel hit a record national average of $5.85 a gallon around Labor Day 2026 because of the Iran war and refinery issues.",
+  "month": "2026-09",
+  "source": "https://pbs.org/newshour/nation/gas-prices-in-u-s-hit-record-labor-day-high-thanks-to-iran-war-and-refinery-issues",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   },
+   "time": {
+    "build": 0.05
+   }
+  }
+ },
+ {
+  "key": "morocco-first-woman-pm",
+  "title": "Morocco's First Woman PM",
+  "theme": "Politics",
+  "headline": "Morocco gets its first woman prime minister after the election. History made: leaders gain 2 popularity.",
+  "basis": "Morocco's king named the mayor of Marrakesh as the country's first woman prime minister on 29 September 2026.",
+  "month": "2026-09",
+  "source": "https://www.aljazeera.com/news/2026/9/30/truly-historic-moroccos-king-appoints-first-woman-prime-minister",
+  "effects": {
+   "popularity": 2
+  }
+ },
+ {
+  "key": "megarocket-orbit",
+  "title": "Megarocket Reaches Orbit",
+  "theme": "Space",
+  "headline": "A giant rocket reaches orbit for the first time and drops off 26 satellites. SPACE costs 10% less.",
+  "basis": "SpaceX's Starship reached orbit for the first time on Flight 14 on 28 September 2026 and deployed 26 Starlink V3 satellites.",
+  "month": "2026-09",
+  "source": "https://space.com/space-exploration/launches-spacecraft/spacex-starship-megarocket-flight-14-orbital-launch-success",
+  "effects": {
+   "price": {
+    "SPACE": -0.1
+   }
+  }
+ },
+ {
+  "key": "copenhagen-runs",
+  "title": "Copenhagen Runs the World",
+  "theme": "Culture & sport",
+  "headline": "Copenhagen hosts the world road running champs, open to 65,000 runners. Fit nations: leaders +1 popularity, build times 5% faster.",
+  "basis": "Copenhagen hosted the World Athletics Road Running Championships on 19-20 September 2026, with mass races open to the public.",
+  "month": "2026-09",
+  "source": "https://worldathletics.org/competitions/world-athletics-road-running-championships/copenhagen26/news/news/largest-ever-65000-runners-can-participate-in-the-world-championships-in-copenhagen",
+  "effects": {
+   "popularity": 1,
+   "time": {
+    "build": -0.05
+   }
+  }
+ },
+ {
+  "key": "asian-games-close",
+  "title": "Asian Games Close",
+  "theme": "Culture & sport",
+  "headline": "The Asian Games close in Japan after 469 gold medal events. Leaders gain 2 popularity.",
+  "basis": "The Aichi-Nagoya Asian Games ended on 4 October 2026 with China topping the medal table and Japan second.",
+  "month": "2026-10",
+  "source": "https://www.aljazeera.com/sports/2026/10/4/amid-teen-triumph-and-organisational-chaos-asian-games-close-in-japan",
+  "effects": {
+   "popularity": 2
+  }
+ },
+ {
+  "key": "peace-prize-law",
+  "title": "Peace Prize for Rule of Law",
+  "theme": "Politics",
+  "headline": "A former UN human rights chief wins the Nobel Peace Prize. DIPLOMACY costs 10% less.",
+  "basis": "On 9 October 2026 the Nobel Peace Prize went to a South African jurist and former UN human rights chief, for promoting peace and international law.",
+  "month": "2026-10",
+  "source": "https://www.nobelprize.org/prizes/peace/2026/press-release/",
+  "effects": {
+   "price": {
+    "DIPLOMACY": -0.1
+   }
+  }
+ },
+ {
+  "key": "panhandle-hurricane",
+  "title": "Hurricane Hits Florida",
+  "theme": "Weather & climate",
+  "headline": "A Category 2 hurricane slams Florida's panhandle and 800,000 lose power. Factories yield 5% less, build times +5%.",
+  "basis": "Hurricane Isaias made landfall near Destin, Florida, on 9 October 2026, leaving about 800,000 without power across the Southeast.",
+  "month": "2026-10",
+  "source": "https://www.aljazeera.com/news/2026/10/10/hurricane-isaias-leaves-two-dead-and-800000-without-power-in-us-southeast",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   },
+   "time": {
+    "build": 0.05
+   }
+  }
+ },
+ {
+  "key": "diesel-from-reserves",
+  "title": "More Diesel From Reserves",
+  "theme": "Energy",
+  "headline": "Emergency stock releases speed up, including over 20 million barrels of diesel. Factories yield 5% more.",
+  "basis": "On 15 October 2026 the IEA said it would accelerate its stock releases, including more than 20 million barrels of diesel.",
+  "month": "2026-10",
+  "source": "https://www.spglobal.com/energy/en/news-research/latest-news/crude-oil/101526-iea-accelerates-oil-stock-release-plans-over-20-mil-barrels-of-diesel",
+  "effects": {
+   "yield": {
+    "factories": 0.05
+   }
+  }
+ },
+ {
+  "key": "alberta-stays",
+  "title": "Alberta Says Stay",
+  "theme": "Politics",
+  "headline": "Alberta votes about 75% to stay in Canada. Unity is in fashion: leaders +2 popularity, DIPLOMACY costs 5% less.",
+  "basis": "In a referendum on 19 October 2026 about 75% of Alberta voters chose to remain a province rather than start a separation process.",
+  "month": "2026-10",
+  "source": "https://www.opb.org/article/2026/10/20/alberta-rejects-independence-referendum-in-favor-of-canada-unity/",
+  "effects": {
+   "popularity": 2,
+   "price": {
+    "DIPLOMACY": -0.05
+   }
+  }
+ },
+ {
+  "key": "brazil-comeback",
+  "title": "Comeback Win in Brazil",
+  "theme": "Politics",
+  "headline": "Brazil's president wins a fourth term after losing round one. Leaders +2 popularity, but a disputed result makes DIPLOMACY 5% dearer.",
+  "basis": "Brazil's incumbent president won the 25 October 2026 runoff with about 51.8% after trailing in round one; his rival sought to annul it.",
+  "month": "2026-10",
+  "source": "https://aljazeera.com/news/2026/10/26/lula-holds-off-far-right-with-victory-in-brazil-presidential-election",
+  "effects": {
+   "popularity": 2,
+   "price": {
+    "DIPLOMACY": 0.05
+   }
+  }
+ },
+ {
+  "key": "emissions-gap-report",
+  "title": "Planet on a 2.6°C Path",
+  "theme": "Weather & climate",
+  "headline": "A UN report says the world is heading for 2.6°C of warming. Green research speeds up 5%, but factories yield 5% less.",
+  "basis": "UNEP's Emissions Gap Report 2026, released on 21 October, said pledges put the world on course for up to 2.6°C of warming.",
+  "month": "2026-10",
+  "source": "https://unep.org/en/publications/report/emissions-gap-report-2026",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   },
+   "time": {
+    "research": -0.05
+   }
+  }
+ },
+ {
+  "key": "ebola-reaches-nigeria",
+  "title": "Ebola Reaches Nigeria",
+  "theme": "Health",
+  "headline": "Nigeria confirms its first Ebola case in 12 years. Masks and guards in demand: PERSONAL_PROTECTION costs 10% more.",
+  "basis": "Nigeria confirmed its first Bundibugyo Ebola case, an imported one in Abuja, on 20 October 2026.",
+  "month": "2026-10",
+  "source": "https://www.aljazeera.com/news/2026/10/21/nigerias-first-ebola-case-matches-dr-congo-strain-health-officials-say",
+  "effects": {
+   "price": {
+    "PERSONAL_PROTECTION": 0.1
+   }
+  }
+ },
+ {
+  "key": "ai-lab-ipo",
+  "title": "AI Lab Files Record IPO",
+  "theme": "Tech & AI",
+  "headline": "An AI lab files for what could be a record-breaking IPO. Banks earn 5% more, research runs 5% faster.",
+  "basis": "Anthropic filed for an IPO on 26 October 2026 that could break records, with a planned Nasdaq listing.",
+  "month": "2026-10",
+  "source": "https://www.wunc.org/2026-10-26/ai-giant-anthropic-files-for-an-ipo-that-could-break-records",
+  "effects": {
+   "yield": {
+    "banks": 0.05
+   },
+   "time": {
+    "research": -0.05
+   }
+  }
+ },
+ {
+  "key": "profits-lift-stocks",
+  "title": "Fat Profits, Record Stocks",
+  "theme": "Finance",
+  "headline": "Expectations of fatter company profits push US stocks to a record. Banks earn 5% more.",
+  "basis": "US stocks rose to a record in October 2026 on expectations that companies would report even bigger profits.",
+  "month": "2026-10",
+  "source": "https://www.ajc.com/news/2026/10/us-stocks-rise-to-a-record-on-expectations-companies-will-make-even-fatter-profits/",
+  "effects": {
+   "yield": {
+    "banks": 0.05
+   }
+  }
+ },
+ {
+  "key": "midterm-shakeup",
+  "title": "Midterm Shake-Up",
+  "theme": "Politics",
+  "headline": "US voters hand the House to the opposition over prices and the war. Leaders lose 2 popularity, but DIPLOMACY costs 5% less.",
+  "basis": "Democrats won control of the US House in the 3 November 2026 midterms, campaigning on affordability, gas prices and the Iran war.",
+  "month": "2026-11",
+  "source": "https://www.aljazeera.com/news/2026/11/4/democratic-party-gains-us-house-majority-in-2026-midterm-elections",
+  "effects": {
+   "popularity": -2,
+   "price": {
+    "DIPLOMACY": -0.05
+   }
+  }
+ },
+ {
+  "key": "all-flights-grounded",
+  "title": "All US Flights Grounded",
+  "theme": "Tech & AI",
+  "headline": "A telecom failure at air traffic control grounds every US departure for four hours. Build times +10%.",
+  "basis": "On 13 November 2026 the FAA halted all US departures for over four hours after a telecom outage hit its en route control centers.",
+  "month": "2026-11",
+  "source": "https://www.aljazeera.com/news/2026/11/14/faa-ground-stop-disrupts-nba-nhl-and-college-football-weekend-travel",
+  "effects": {
+   "time": {
+    "build": 0.1
+   }
+  }
+ },
+ {
+  "key": "measles-status-lost",
+  "title": "Measles-Free Status Lost",
+  "theme": "Health",
+  "headline": "The US loses its measles-free status after 26 years. Leaders lose 2 popularity and research takes 5% longer.",
+  "basis": "In November 2026 PAHO ruled that the US had lost its measles elimination status after a year of continuous spread.",
+  "month": "2026-11",
+  "source": "https://www.axios.com/2026/11/14/us-loses-measles-elimination-status",
+  "effects": {
+   "popularity": -2,
+   "time": {
+    "research": 0.05
+   }
+  }
+ },
+ {
+  "key": "photo-peeking-fine",
+  "title": "Big Fine for Photo Peeking",
+  "theme": "Tech & AI",
+  "headline": "Italy fines a social media giant €805 million for peeking at phone photos. ESPIONAGE costs 10% more, leaders +1 popularity.",
+  "basis": "On 14 November 2026 Italy's data protection authority fined Meta €805 million over Facebook accessing Android users' photos.",
+  "month": "2026-11",
+  "source": "https://petapixel.com/2026/11/16/italy-fines-meta-887-million-for-accessing-users-photos-stored-in-their-phones/",
+  "effects": {
+   "popularity": 1,
+   "price": {
+    "ESPIONAGE": 0.1
+   }
+  }
+ },
+ {
+  "key": "mega-game-launch",
+  "title": "Mega Game Launch",
+  "theme": "Culture & sport",
+  "headline": "The year's biggest video game launches with record sales. Leaders +3 popularity, but factories yield 5% less as workers stay home.",
+  "basis": "Grand Theft Auto VI launched on 19 November 2026, with estimates of about $1.8 billion in sales by launch day.",
+  "month": "2026-11",
+  "source": "https://esports.gg/news/grand-theft-auto-6/how-much-money-has-gta-6-made-so-far-revenue-hits-1-84-billion-on-release-day/",
+  "effects": {
+   "yield": {
+    "factories": -0.05
+   },
+   "popularity": 3
+  }
+ },
+ {
+  "key": "prisoner-swap-agreed",
+  "title": "Big Prisoner Swap Agreed",
+  "theme": "Security",
+  "headline": "Russia and Ukraine agree a large prisoner exchange at talks in Abu Dhabi. DIPLOMACY costs 5% less, leaders +1 popularity.",
+  "basis": "On 11 November 2026 Russia and Ukraine agreed in principle to a large prisoner exchange after US-mediated talks in Abu Dhabi.",
+  "month": "2026-11",
+  "source": "https://www.adn.com/nation-world/2026/11/11/russia-ukraine-agree-to-large-prisoner-exchange-as-talks-end-with-no-major-breakthrough/",
+  "effects": {
+   "popularity": 1,
+   "price": {
+    "DIPLOMACY": -0.05
+   }
+  }
+ },
+ {
+  "key": "antalya-climate-talks",
+  "title": "Climate Talks in Antalya",
+  "theme": "Weather & climate",
+  "headline": "UN climate talks in Antalya get stuck on fossil fuels. DIPLOMACY costs 5% more, but green research is 5% faster.",
+  "basis": "The COP31 climate conference opened in Antalya in November 2026, with Turkey hosting, Australia leading talks and fossil fuel roadmaps in dispute.",
+  "month": "2026-11",
+  "source": "https://enb.iisd.org/sites/default/files/2026-11/enb12902e.pdf",
+  "effects": {
+   "price": {
+    "DIPLOMACY": 0.05
+   },
+   "time": {
+    "research": -0.05
+   }
+  }
+ }
+]

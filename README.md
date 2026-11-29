@@ -83,6 +83,14 @@ curl -X POST http://localhost:8080/account/register -H 'Content-Type: applicatio
 curl -X POST http://localhost:8080/account/login    -H 'Content-Type: application/json' -d '{"username":"alice","password":"secret1"}'
 ```
 
+## Headlines 2026
+
+Real 2026 news the game master can start as world events (`game-engine/src/main/resources/world-headlines.json`,
+type `HEADLINE` with a `headlineKey`). Each hits every nation with small effects: building yields (±5–10%),
+prices of a category of actions, build or research time while it lasts, and one-off popularity or cash. Boosts,
+nerfs and mixed ones (e.g. farms +10%, factories −5%). `game.world-events.headline-strength` scales them all.
+The GM draws a random one, searches them or browses them by theme (CONTROL → WORLD EVENTS → HEADLINES 2026).
+
 ## War spoils and popularity
 
 - **War spoils** (`game.war`): a won battle plunders `plunder-share` of the loser's cash times the share of their

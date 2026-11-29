@@ -50,6 +50,8 @@ public class WorldEventProperties {
     private int minorPopularityChange = 3;
     /** Rebate Checks: cash for every nation. */
     private long rebateAmount = 10_000;
+    /** Real 2026 headlines: every effect is multiplied by this (1 = as written; 0.5 = half as strong). */
+    private double headlineStrength = 1.0;
     /** Past events kept in the overview, after the ones in force. */
     private int historyShown = 20;
 }

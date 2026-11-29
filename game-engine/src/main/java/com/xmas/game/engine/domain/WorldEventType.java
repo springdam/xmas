@@ -43,7 +43,10 @@ public enum WorldEventType {
     TECH_SELLOFF("Tech Selloff", Effect.NERF, true, false, true),
     TYCOON_SPY_AFFAIR("Tycoon's Spy Affair", Effect.NERF, true, true, true),
     EMAIL_OUTAGE("Email Outage", Effect.NERF, true, false, true),
-    GAFFE("Gaffe", Effect.NERF, true, true, false);
+    GAFFE("Gaffe", Effect.NERF, true, true, false),
+
+    /** A real 2026 headline from the HeadlineCatalog; the event's headlineKey says which. */
+    HEADLINE("Headline", Effect.MIXED, true, false, true);
 
     /** Whether nations will welcome the event. */
     public enum Effect { BOOST, NERF, MIXED }

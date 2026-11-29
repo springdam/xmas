@@ -6,6 +6,7 @@ import com.xmas.game.actions.domain.ActionDefinition;
 import com.xmas.game.actions.domain.ActionResult;
 import com.xmas.game.actions.domain.ActionType;
 import com.xmas.game.actions.handler.ActionHandler;
+import com.xmas.game.actions.modifier.ActionModifiers;
 import com.xmas.game.actions.queue.PendingActionQueue;
 import com.xmas.game.actions.research.ResearchGateway;
 import com.xmas.game.actions.state.PlayerStateGateway;
@@ -29,6 +30,7 @@ public class ActionService {
     private final PlayerStateGateway playerStateGateway;
     private final ResearchGateway researchGateway;
     private final UnRestrictionGateway unRestrictionGateway;
+    private final ActionModifiers modifiers;
 
     public List<ActionDefinition> listDefinitions() {
         return catalog.all();
@@ -36,7 +38,7 @@ public class ActionService {
 
     public ActionResult submit(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity) {
         playerStateGateway.assertCanAct(actorPlayerId);
-        ActionDefinition definition = catalog.getDefinition(type);
+        ActionDefinition definition = priced(catalog.getDefinition(type), modifiers.priceFactor(actorPlayerId, type));
         playerStateGateway.assertNotFrozen(actorPlayerId, isMilitary(type, definition));
         requireResearch(definition, actorPlayerId);
         unRestrictionGateway.assertAllowed(actorPlayerId, type, targetPlayerId);
@@ -53,7 +55,8 @@ public class ActionService {
         handler.validate(ctx);
         handler.begin(ctx);
 
-        long durationMillis = pendingActionQueue.scaledDuration(actorPlayerId, handler.durationMillis(ctx));
+        long durationMillis = pendingActionQueue.scaledDuration(actorPlayerId,
+                Math.round(handler.durationMillis(ctx) * modifiers.timeFactor(actorPlayerId, type)));
         if (durationMillis <= 0) {
             handler.onComplete(ctx);
             pendingActionQueue.recordCompleted(type, actorPlayerId, targetPlayerId, quantity, Instant.now());
@@ -74,6 +77,18 @@ public class ActionService {
                 .completedImmediately(false)
                 .completesAt(completesAt)
                 .message("Scheduled")
+                .build();
+    }
+
+    /** The definition at today's prices (a world event can make a category dearer or cheaper for a while). */
+    private static ActionDefinition priced(ActionDefinition definition, double factor) {
+        if (factor == 1.0) {
+            return definition;
+        }
+        return definition.toBuilder()
+                .costCash(Math.round(definition.getCostCash() * factor))
+                .levelCosts(definition.getLevelCosts() == null ? null
+                        : definition.getLevelCosts().stream().map(c -> Math.round(c * factor)).toList())
                 .build();
     }
 
