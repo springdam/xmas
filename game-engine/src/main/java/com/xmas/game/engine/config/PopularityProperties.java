@@ -28,7 +28,7 @@ public class PopularityProperties {
     /** Every this many ticks a player's boost count drops by one, so parades and praise slowly regain strength. */
     private long boostRecoveryTicks = 120;
     /** How many ticks a player is frozen (military actions only) after holding an election. */
-    private long electionFreezeTicks = 60;
+    private long electionFreezeTicks = 20;
 
     // Popularity a target loses when their nation is hit (a weakened leader becomes vulnerable).
     private int nukeVictimPenalty = 15;
