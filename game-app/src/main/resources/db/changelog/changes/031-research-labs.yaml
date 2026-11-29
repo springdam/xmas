@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 031-research-labs
+      author: xmas
+      changes:
+        - addColumn:
+            tableName: player_economy
+            columns:
+              - column: { name: research_labs, type: INT, defaultValueNumeric: 1, constraints: { nullable: false } }

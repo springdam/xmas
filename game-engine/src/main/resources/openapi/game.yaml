@@ -873,6 +873,18 @@ components:
           type: integer
           format: int32
           description: Plots taken by standing buildings plus those under construction.
+        researchLabs:
+          type: integer
+          format: int32
+          description: Research labs; one research project at a time per lab.
+        researchTimeFactor:
+          type: number
+          format: double
+          description: Research times are multiplied by this (more labs, faster research).
+        nextResearchLabCost:
+          type: integer
+          format: int64
+          description: Price of the next research lab; absent when no more may be built.
         industryCapacity:
           type: integer
           format: int32

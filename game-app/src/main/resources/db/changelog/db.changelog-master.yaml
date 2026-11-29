@@ -59,3 +59,5 @@ databaseChangeLog:
       file: db/changelog/changes/029-player-parades-since-election.yaml
   - include:
       file: db/changelog/changes/030-war-spoils-and-feasts.yaml
+  - include:
+      file: db/changelog/changes/031-research-labs.yaml

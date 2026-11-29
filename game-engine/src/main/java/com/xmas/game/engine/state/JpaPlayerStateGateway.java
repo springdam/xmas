@@ -196,6 +196,15 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
 
     @Override
     @Transactional(readOnly = true)
+    public List<ActionType> pendingResearchProjects(UUID playerId) {
+        List<ActionType> types = Arrays.stream(ActionType.values())
+                .filter(t -> t.getCategory() == ActionCategory.RESEARCH).toList();
+        return pendingActionRepository.findByActorPlayerIdAndActionTypeInAndStatus(playerId, types, PendingActionStatus.PENDING)
+                .stream().map(PendingActionEntity::getActionType).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean hasPendingAgainst(UUID playerId, Collection<ActionType> types, UUID targetPlayerId) {
         return pendingActionRepository.existsByActorPlayerIdAndActionTypeInAndTargetPlayerIdAndStatus(
                 playerId, types, targetPlayerId, PendingActionStatus.PENDING);
@@ -209,6 +218,7 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
             case BUILD_FACTORY -> economy(playerId).getFactories();
             case BUILD_ROBOT_FACTORY -> economy(playerId).getRobotFactories();
             case BUILD_BANK -> economy(playerId).getBanks();
+            case BUILD_RESEARCH_LAB -> economy(playerId).getResearchLabs();
             case RECRUIT_INFANTRY -> military(playerId).getInfantry();
             case RECRUIT_TANK -> military(playerId).getTanks();
             case BUILD_MISSILE_BATTERY -> military(playerId).getMissileBatteries();

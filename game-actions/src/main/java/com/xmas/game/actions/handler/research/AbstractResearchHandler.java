@@ -1,10 +1,12 @@
 package com.xmas.game.actions.handler.research;
 
 import com.xmas.game.actions.domain.ActionContext;
+import com.xmas.game.actions.domain.ActionType;
 import com.xmas.game.actions.handler.ActionHandler;
 import com.xmas.game.actions.research.ResearchGateway;
 import com.xmas.game.actions.state.PlayerStateGateway;
 import com.xmas.game.common.error.BadRequestException;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -30,10 +32,18 @@ public abstract class AbstractResearchHandler implements ActionHandler {
                     ? type() + " has already been researched"
                     : type() + " is already at its highest level (" + maxLevel + ")");
         }
-        // One project at a time: the tech tree takes longer than a game, so picks matter.
-        state.pendingResearch(ctx.getActorPlayerId()).ifPresent(busy -> {
-            throw new BadRequestException("Your scientists are still working on " + busy);
-        });
+        // One project per research lab: the tech tree takes longer than a game, so picks matter.
+        List<ActionType> underWay = state.pendingResearchProjects(ctx.getActorPlayerId());
+        if (underWay.contains(type())) {
+            throw new BadRequestException("Your scientists are already working on " + type());
+        }
+        int slots = Math.max(1, research.researchSlots(ctx.getActorPlayerId()));
+        if (underWay.size() >= slots) {
+            throw new BadRequestException(slots == 1
+                    ? "Your scientists are still working on " + underWay.get(0)
+                            + ": build a research lab to run more projects at once"
+                    : "All " + slots + " research labs are busy");
+        }
         if (state.getCash(ctx.getActorPlayerId()) < ctx.getDefinition().costForLevel(next)) {
             throw new BadRequestException("Insufficient funds for " + type());
         }
@@ -46,7 +56,9 @@ public abstract class AbstractResearchHandler implements ActionHandler {
 
     @Override
     public long durationMillis(ActionContext ctx) {
-        return ctx.getDefinition().durationForLevel(nextLevel(ctx));
+        double factor = research.researchTimeFactor(ctx.getActorPlayerId());
+        long normal = ctx.getDefinition().durationForLevel(nextLevel(ctx));
+        return factor > 0 ? Math.round(normal * factor) : normal;
     }
 
     @Override

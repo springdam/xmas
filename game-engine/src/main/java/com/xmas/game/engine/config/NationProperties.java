@@ -20,6 +20,8 @@ public class NationProperties {
         private int factories = 7;
         private int robotFactories = 2;
         private int banks = 4;
+        /** Research labs: one research project at a time per lab. */
+        private int researchLabs = 1;
         /** Land plots: the most farms, factories, robot factories and banks the nation can hold. */
         private int land = 40;
     }

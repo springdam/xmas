@@ -53,6 +53,11 @@ game:
     stealth-bomber: 60
     special-ops: 50
     desertion-fraction: 0.1
+  research:
+    max-research-labs: 5                                   # a nation starts with one research lab and may run five
+    research-lab-prices: [75000, 150000, 300000, 600000]   # the 2nd, 3rd, 4th and 5th lab: each costs double
+    research-lab-build-millis: [120000, 180000, 240000, 300000]   # their build times at normal speed
+    research-lab-time-reduction: 0.075                     # each lab beyond the first: research 7.5% faster (five labs: -30%)
   palace:
     popularity-per-tier: [1, 2, 3, 4]   # popularity a palace upgrade brings at once: wood, stone, marble, gold
   war:
@@ -134,7 +139,7 @@ game:
     rebate-amount: 10000            # Rebate Checks: $10k for every nation
   nations:
     # Every nation starts with the same assets; the nation is only a flag and a name.
-    start: { starting-cash: 350000, farms: 8, factories: 7, robot-factories: 2, banks: 4, land: 40 }
+    start: { starting-cash: 350000, farms: 8, factories: 7, robot-factories: 2, banks: 4, research-labs: 1, land: 40 }
   actions:
     # Research level n costs cost x cost-factor[n-1] and takes duration x duration-factor[n-1].
     research-level-cost-factors: [1.0, 2.0, 3.0]
@@ -164,6 +169,13 @@ game:
         targeted: false
         public-visibility: false
         description: "Build a bank. Increases passive income each tick."
+      build-research-lab:
+        cost-cash: 75000              # shown in the catalog; the real price is game.research.research-lab-prices for the next lab
+        duration-millis: 120000
+        targeted: false
+        public-visibility: false
+        max-total: 5
+        description: "Build a research lab: run one more research project at a time, and research 7.5% faster. Each lab costs more than the last; five at most."
       demolish-farm:
         cost-cash: 0
         duration-millis: 0
