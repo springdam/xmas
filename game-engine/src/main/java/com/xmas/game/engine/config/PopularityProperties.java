@@ -55,7 +55,7 @@ public class PopularityProperties {
     private double maxIncomeFactor = 1.5;
 
     /** Below this popularity a leader can be assassinated. At 0 the government falls. */
-    private int vulnerabilityThreshold = 35;
+    private int vulnerabilityThreshold = 25;
 
     /**
      * Unrest: popularity drifts down towards unrestAbove by one point every unrestTicks, and every

@@ -75,7 +75,7 @@ game:
     feast-bonus: 6                  # popularity a public feast brings
     feast-cooldown-ticks: 120       # 10 minutes between feasts
     starting-popularity: 50
-    vulnerability-threshold: 35     # below this, leaders can be assassinated
+    vulnerability-threshold: 25     # below this, leaders can be assassinated
     nuke-victim-penalty: 15
     nuke-global-drop: 3
     nuke-attacker-penalty: 10

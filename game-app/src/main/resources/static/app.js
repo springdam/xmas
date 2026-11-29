@@ -660,7 +660,7 @@ function initLobby() {
 // Game screen
 // ---------------------------------------------------------------------
 
-const VULNERABLE_BELOW = 35;
+const VULNERABLE_BELOW = 25;
 /** At 0% popularity the government falls outright; warn from here down. */
 const TOPPLE_WARNING_AT = 5;
 const TAB_KEY = "xmas.tab";

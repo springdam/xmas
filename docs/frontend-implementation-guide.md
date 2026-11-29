@@ -218,7 +218,7 @@ function renderDashboard(me) {
 }
 ```
 
-Popularity is the key stat to surface prominently (it drives income and vulnerability). A colored bar (green ≥ 50, amber 35–49, red < 35) reads well on a phone. Below 35% a leader can be assassinated; at 0% the government falls.
+Popularity is the key stat to surface prominently (it drives income and vulnerability). A colored bar (green ≥ 50, amber 25–49, red < 25) reads well on a phone. Below 25% a leader can be assassinated; at 0% the government falls.
 
 ---
 
@@ -318,7 +318,7 @@ When a resolution forbids an action, `POST /actions` returns 400 with a message 
 - **401** on any call → token missing/expired → clear state and return to the auth screen.
 - **400** → the body's `message` is human-readable ("Insufficient funds…", "…requires researching…", "The admin does not control a nation…"). Show it as a toast; don't crash. Bean-validation failures (e.g. username < 3 chars, password < 4) come back in Spring's default shape *without* `message` — fall back to a generic text.
 - **Admin has no nation** — if `player.nation` is null and `player.admin` is true, render an *admin console* (game status + Start/Pause/Resume) instead of a nation dashboard; the admin can't take nation actions.
-- **Eliminated** — `player.eliminated === true` → show a defeated state; the server rejects further actions. A nation falls when its popularity hits 0% (on the next tick), or when its leader is killed by an assassination (possible only below 35% popularity).
+- **Eliminated** — `player.eliminated === true` → show a defeated state; the server rejects further actions. A nation falls when its popularity hits 0% (on the next tick), or when its leader is killed by an assassination (possible only below 25% popularity).
 - **Pauses** — while a game is `PAUSED` nothing advances: no ticks, no income, and builds, research and strikes under way stand still. On resume the server pushes every timer back by the length of the pause, so an `ActionResult.completesAt` you stored is late by however much `pausedMillis` has grown since you got it. Add that growth to keep countdowns honest; while paused, `pausedMillis` already includes the pause so far.
 - **Election freeze** — while `frozenUntilTick > currentTick`, only military actions succeed; others return 400. You can pre-dim non-military actions when frozen.
 - **Under attack** — your own state carries `incoming`: announced attacks marching on you, soonest first, each with `landsInMillis` (frozen while paused). The bundled client shows a blinking countdown banner, pulses a red frame round the screen, sounds a siren and vibrates on each new one. When a battle you lost or held, or a nuke, lands on you, it shows a full-screen card with a sound and a screen shake. Players can mute the alarms on the banner.
