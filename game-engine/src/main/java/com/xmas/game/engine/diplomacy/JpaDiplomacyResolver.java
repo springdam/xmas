@@ -135,6 +135,42 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
 
     @Override
     @Transactional(readOnly = true)
+    public long feastCost(UUID actorId, long minimumCost) {
+        return minimumCost + Math.round(player(actorId).getCash() * properties.getFeastTreasuryShare());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void assertCanHoldFeast(UUID actorId) {
+        PlayerEntity actor = player(actorId);
+        if (actor.getLastFeastTick() == null) {
+            return;
+        }
+        GameEntity game = gameRepository.findById(actor.getGameId())
+                .orElseThrow(() -> new NotFoundException("Game not found: " + actor.getGameId()));
+        long ticksLeft = actor.getLastFeastTick() + properties.getFeastCooldownTicks() - game.getCurrentTick();
+        if (ticksLeft > 0) {
+            long seconds = ticksLeft * game.getTickDurationMillis() / 1000;
+            throw new BadRequestException("The next feast is possible in %dm %02ds".formatted(seconds / 60, seconds % 60));
+        }
+    }
+
+    @Override
+    @Transactional
+    public void holdFeast(UUID actorId) {
+        PlayerEntity actor = player(actorId);
+        int before = actor.getPopularity();
+        actor.setPopularity(Popularity.clamp(before + properties.getFeastBonus()));
+        actor.setLastFeastTick(currentTick(actor));
+        playerRepository.save(actor);
+        newsService.record(actor.getGameId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, actorId, null,
+                "%s threw a great public feast: bread and Christmas cheer for all (+%d).".formatted(
+                        actor.getNation(), actor.getPopularity() - before),
+                gameTime(actor));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public void assertCanHoldParade(UUID actorId) {
         PlayerEntity actor = player(actorId);
         GameEntity game = gameRepository.findById(actor.getGameId())

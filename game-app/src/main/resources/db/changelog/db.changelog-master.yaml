@@ -57,3 +57,5 @@ databaseChangeLog:
       file: db/changelog/changes/028-balance-override.yaml
   - include:
       file: db/changelog/changes/029-player-parades-since-election.yaml
+  - include:
+      file: db/changelog/changes/030-war-spoils-and-feasts.yaml

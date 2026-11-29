@@ -16,6 +16,7 @@ import com.xmas.game.engine.config.SpecialForcesProperties;
 import com.xmas.game.engine.config.SpecialWeaponProperties;
 import com.xmas.game.engine.config.UnProperties;
 import com.xmas.game.engine.config.UpkeepProperties;
+import com.xmas.game.engine.config.WarProperties;
 import com.xmas.game.engine.config.WorldEventProperties;
 import com.xmas.game.engine.entity.BalanceOverrideEntity;
 import com.xmas.game.engine.repository.BalanceOverrideRepository;
@@ -85,7 +86,7 @@ public class BalanceService implements SmartInitializingSingleton {
                           UpkeepProperties upkeep, CombatProperties combat, SpecialWeaponProperties specialWeapons,
                           EspionageProperties espionage, SpecialForcesProperties specialForces,
                           ResearchProperties research, PalaceProperties palace, PopularityProperties popularity,
-                          UnProperties un, WorldEventProperties worldEvents) {
+                          UnProperties un, WorldEventProperties worldEvents, WarProperties war) {
         this.repository = repository;
         this.catalog = catalog;
         this.hints = ConfigHints.load("application.yaml");
@@ -108,6 +109,8 @@ public class BalanceService implements SmartInitializingSingleton {
         bean("upkeep", "Upkeep", "What each unit costs per tick, and what happens when it can't be paid.",
                 "game.upkeep", upkeep);
         bean("combat", "Combat", "Attack and defense of each unit and how battles end.", "game.combat", combat);
+        bean("war", "War spoils", "What a won battle brings home: plunder always, land for a crushing win.",
+                "game.war", war);
         bean("special-weapons", "Nukes and defence", "Warheads, interception and destruction.",
                 "game.special-weapons", specialWeapons);
         bean("espionage", "Espionage and protection", "Spy operations and how well leaders are protected.",

@@ -151,4 +151,25 @@ class JpaDiplomacyResolverTest {
         assertThat(actor.getParadesSinceElection()).isZero();
         assertThatCode(() -> resolver.assertCanHoldParade(actorId)).doesNotThrowAnyException();
     }
+
+    @Test
+    void aFeastCostsTheMinimumPlusAShareOfTheTreasury() {
+        assertThat(resolver.feastCost(actorId, 20_000)).isEqualTo(70_000);   // $20k + 5% of $1M
+        actor.setCash(0);
+        assertThat(resolver.feastCost(actorId, 20_000)).isEqualTo(20_000);   // the poor pay the minimum
+    }
+
+    @Test
+    void aFeastLiftsPopularityThenWaitsForItsCooldown() {
+        resolver.assertCanHoldFeast(actorId);   // never held one
+        resolver.holdFeast(actorId);
+
+        assertThat(actor.getPopularity()).isEqualTo(56);
+        assertThat(actor.getLastFeastTick()).isEqualTo(100);
+        game.setCurrentTick(219);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolver.assertCanHoldFeast(actorId))
+                .hasMessageContaining("next feast is possible in 0m 05s");
+        game.setCurrentTick(220);
+        resolver.assertCanHoldFeast(actorId);   // 10 minutes later
+    }
 }

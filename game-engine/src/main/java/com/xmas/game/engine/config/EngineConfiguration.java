@@ -23,7 +23,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         PalaceProperties.class,
         UnProperties.class,
         WorldEventProperties.class,
-        AdminProperties.class
+        AdminProperties.class,
+        WarProperties.class
 })
 public class EngineConfiguration {
 }

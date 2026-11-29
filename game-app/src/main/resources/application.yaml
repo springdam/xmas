@@ -53,7 +53,22 @@ game:
     stealth-bomber: 60
     special-ops: 50
     desertion-fraction: 0.1
+  palace:
+    popularity-per-tier: [1, 2, 3, 4]   # popularity a palace upgrade brings at once: wood, stone, marble, gold
+  war:
+    plunder-share: 0.10             # a won battle plunders this share of the loser's cash x share of their forces destroyed
+    plunder-max-income-ticks: 12    # ...capped at this many ticks of the loser's income (1 minute)
+    land-capture-loss-fraction: 0.6 # a win destroying 60%+ of the loser's forces also takes one plot of land
+    land-floor: 30                  # never take land from a nation down to this many plots
+    land-ceiling: 50                # nor give land to a nation that already has this many
   popularity:
+    unrest-above: 50                # above this, popularity drifts down by itself...
+    unrest-ticks: 60                # ...one point every 5 minutes
+    high-unrest-above: 75           # above this, faster...
+    high-unrest-ticks: 30           # ...one point every 2.5 minutes
+    feast-treasury-share: 0.05      # a public feast costs its price plus 5% of the treasury
+    feast-bonus: 6                  # popularity a public feast brings
+    feast-cooldown-ticks: 120       # 10 minutes between feasts
     starting-popularity: 50
     vulnerability-threshold: 35     # below this, leaders can be assassinated
     nuke-victim-penalty: 15
@@ -493,6 +508,12 @@ game:
         targeted: false
         public-visibility: true
         description: "Hold an election to reset diminishing parade/praise effects. Freezes non-military actions for a while."
+      hold-feast:
+        cost-cash: 20000              # the least a feast costs; 5% of the treasury comes on top (game.popularity.feast-treasury-share)
+        duration-millis: 0
+        targeted: false
+        public-visibility: true
+        description: "Throw a public feast: $20,000 plus 5% of your treasury, and the people cheer (+6 popularity). Once every 10 minutes."
       space-launch-tower:
         cost-cash: 150000
         duration-millis: 300000

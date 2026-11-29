@@ -33,4 +33,8 @@ public class PlayerEconomyEntity {
 
     @Column(name = "banks", nullable = false)
     private int banks;
+
+    /** Plots won (+) or lost (-) in battle, on top of the starting land. */
+    @Column(name = "land_change", nullable = false)
+    private int landChange;
 }

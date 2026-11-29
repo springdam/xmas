@@ -26,4 +26,12 @@ public interface DiplomacyResolver {
     void praiseLeader(UUID actorPlayerId, UUID targetPlayerId);
 
     void holdElection(UUID actorPlayerId);
+
+    /** What a public feast costs this player now: the minimum plus a share of their treasury. */
+    long feastCost(UUID actorPlayerId, long minimumCost);
+
+    /** Throws unless the actor may hold a feast now (cooldown over). */
+    void assertCanHoldFeast(UUID actorPlayerId);
+
+    void holdFeast(UUID actorPlayerId);
 }
