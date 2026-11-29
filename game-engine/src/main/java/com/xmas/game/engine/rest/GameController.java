@@ -46,11 +46,12 @@ public class GameController implements GameApi {
     private final PopularityBoostService popularityBoostService;
     private final PalaceService palaceService;
     private final JpaSpaceGateway spaceGateway;
+    private final com.xmas.game.engine.config.GameClockProperties clockProperties;
 
     @Override
     public ResponseEntity<GameResponse> createGame() {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(GameMapper.toGameResponse(gameService.createGame()));
+                .body(response(gameService.createGame()));
     }
 
     @Override
@@ -71,10 +72,15 @@ public class GameController implements GameApi {
                 .toList());
     }
 
+    /** The game, with the normal tick length so clients can scale the catalog's durations to its speed. */
+    private GameResponse response(com.xmas.game.engine.entity.GameEntity game) {
+        return GameMapper.toGameResponse(game).normalTickMillis(clockProperties.getNormalTickMillis());
+    }
+
     @Override
     public ResponseEntity<GameResponse> getGame(UUID gameId, String xSessionToken) {
         sessionIdentity.requireAccountId(xSessionToken);
-        return ResponseEntity.ok(GameMapper.toGameResponse(gameService.getGame(gameId)));
+        return ResponseEntity.ok(response(gameService.getGame(gameId)));
     }
 
     @Override
@@ -105,26 +111,36 @@ public class GameController implements GameApi {
     @Override
     public ResponseEntity<GameResponse> startGame(UUID gameId, String xSessionToken) {
         UUID playerId = sessionIdentity.requirePlayer(xSessionToken, gameId);
-        return ResponseEntity.ok(GameMapper.toGameResponse(gameService.startGame(gameId, playerId)));
+        return ResponseEntity.ok(response(gameService.startGame(gameId, playerId)));
     }
 
     @Override
     public ResponseEntity<GameResponse> pauseGame(UUID gameId, String xSessionToken) {
         UUID playerId = sessionIdentity.requirePlayer(xSessionToken, gameId);
-        return ResponseEntity.ok(GameMapper.toGameResponse(gameService.pauseGame(gameId, playerId)));
+        return ResponseEntity.ok(response(gameService.pauseGame(gameId, playerId)));
     }
 
     @Override
     public ResponseEntity<GameResponse> resumeGame(UUID gameId, String xSessionToken) {
         UUID playerId = sessionIdentity.requirePlayer(xSessionToken, gameId);
-        return ResponseEntity.ok(GameMapper.toGameResponse(gameService.resumeGame(gameId, playerId)));
+        return ResponseEntity.ok(response(gameService.resumeGame(gameId, playerId)));
+    }
+
+    @Override
+    public ResponseEntity<com.xmas.game.engine.api.model.GameActivity> getGameActivity(
+            UUID gameId, String xSessionToken, Integer limit) {
+        UUID playerId = sessionIdentity.requirePlayer(xSessionToken, gameId);
+        return ResponseEntity.ok(GameMapper.toGameActivity(gameService.getGame(gameId),
+                gameService.activity(gameId, playerId, limit == null ? 500 : limit)));
     }
 
     @Override
     public ResponseEntity<PlayerStateResponse> getPlayerState(UUID playerId, String xSessionToken) {
         PlayerEntity player = gameService.getPlayer(playerId);
         UUID viewerId = sessionIdentity.requirePlayer(xSessionToken, player.getGameId());
-        boolean fullView = viewerId.equals(playerId) || gameService.hasSatelliteIntel(viewerId);
+        // The game master (admin, no nation) sees every nation in full, like its own leader does.
+        boolean gameMaster = !viewerId.equals(playerId) && gameService.getPlayer(viewerId).isAdmin();
+        boolean fullView = viewerId.equals(playerId) || gameMaster || gameService.hasSatelliteIntel(viewerId);
         // Palaces are public: everyone sees everyone's, but only you see your unspent tokens.
         PlayerPalaceEntity palaceEntity = palaceService.palace(playerId);
         PalaceResponse palace = GameMapper.toPalaceResponse(palaceEntity, palaceService.value(palaceEntity),
@@ -149,9 +165,11 @@ public class GameController implements GameApi {
                 gameService.getResearch(playerId),
                 gameService.getRelations(playerId));
         state.palace(palace);
-        if (viewerId.equals(playerId)) {
-            // The Mars mission is secret: only on your own state, never through satellites.
+        if (viewerId.equals(playerId) || gameMaster) {
+            // The Mars mission is secret: only on your own state (and the game master's), never through satellites.
             state.spaceProgram(spaceGateway.parts(playerId).stream().map(Enum::name).toList());
+        }
+        if (viewerId.equals(playerId)) {
             // Your own parade outlook; rivals (even with satellites) don't see it.
             state.getPlayer()
                     .nextParadeGain(popularityBoostService.nextParadeGain(player))

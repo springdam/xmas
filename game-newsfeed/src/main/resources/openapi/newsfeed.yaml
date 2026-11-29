@@ -43,6 +43,40 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/NewsEvent'
+  /games/{gameId}/news:
+    get:
+      tags:
+        - newsfeed
+      operationId: getGameNews
+      summary: Every news item in the game, secret ones included (game admin only)
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Session-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 50
+      responses:
+        '200':
+          description: News events, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NewsEvent'
 components:
   schemas:
     NewsType:
@@ -53,6 +87,7 @@ components:
         - ESPIONAGE
         - DIPLOMACY
         - UN
+        - WORLD
     NewsVisibility:
       type: string
       enum:

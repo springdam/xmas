@@ -5,6 +5,7 @@ import com.xmas.game.actions.domain.ActionType;
 import com.xmas.game.actions.handler.ActionHandler;
 import com.xmas.game.actions.service.ActionDefinitionCatalog;
 import com.xmas.game.actions.service.ActionHandlerRegistry;
+import com.xmas.game.engine.config.GameClockProperties;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.domain.GameStatus;
 import com.xmas.game.engine.domain.PendingActionStatus;
@@ -33,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.xmas.game.engine.palace.PalaceService;
 import com.xmas.game.engine.un.UnService;
+import com.xmas.game.engine.worldevent.WorldEventService;
 
 @Slf4j
 @Service
@@ -53,6 +55,8 @@ public class GameTickService {
     private final UpkeepService upkeepService;
     private final PalaceService palaceService;
     private final UnService unService;
+    private final WorldEventService worldEventService;
+    private final GameClockProperties clockProperties;
 
     @Transactional
     public void tick() {
@@ -69,6 +73,12 @@ public class GameTickService {
     }
 
     private void advance(GameEntity game) {
+        // The game's speed follows the clock: timers shown to players and action durations use this.
+        if (game.getTickDurationMillis() != clockProperties.getTickMillis()) {
+            log.info("Game {} now ticks every {} ms (was {})", game.getId(), clockProperties.getTickMillis(),
+                    game.getTickDurationMillis());
+            game.setTickDurationMillis(clockProperties.getTickMillis());
+        }
         game.setCurrentTick(game.getCurrentTick() + 1);
         game.setGameTime(game.getGameTime().plusMillis(game.getTickDurationMillis()));
         gameRepository.save(game);
@@ -97,8 +107,9 @@ public class GameTickService {
             if (economy == null) {
                 continue;
             }
-            long income = incomeService.perTick(player.getId(), economy, player.getPopularity());
-            player.setCash(player.getCash() + Math.round(income * unService.incomeFactor(game, player.getId())));
+            long income = incomeService.perTick(player.getId(), economy, player.getPopularity(),
+                    worldEventService.yieldFactors(game, player.getId()));
+            player.setCash(player.getCash() + Math.round(income * unService.incomeFactor(game, player.getId()) * worldEventService.incomeFactor(game, player.getId())));
             payUpkeep(game, player);
             playerRepository.save(player);
         }

@@ -164,13 +164,16 @@ function initTheme() {
 const SCREEN_TITLES = {
   auth: "XMAS-GAME WORKBENCH",
   lobby: "XMAS-GAME · LOBBY",
+  admin: "XMAS-GAME · SITE ADMIN",
   game: "XMAS-GAME",
 };
 
 function show(screen) {
   for (const id of Object.keys(SCREEN_TITLES)) $(id).hidden = id !== screen;
   $("screenTitle").textContent = SCREEN_TITLES[screen];
-  if (screen !== "game") document.body.classList.remove("tabbed");
+  $("gmBar").hidden = true;   // only the game master's game screen shows it
+  if (screen !== "game") document.body.classList.remove("tabbed", "gm");
+  document.body.classList.toggle("site-admin", screen === "admin");
   window.scrollTo(0, 0);
 }
 
@@ -501,6 +504,7 @@ function openMenu() {
   $("lobbyRoom").hidden = true;
   show("lobby");
   gameListPoller.start();
+  checkSiteAdmin();
 }
 
 function openRoom() {
@@ -675,6 +679,10 @@ const gamePoller = makePoller(pollGame, () => {
 pollers.push(gamePoller);
 
 const fmtCash = (n) => "$" + Math.round(n).toLocaleString("en-US");
+/** The catalog's durations are at normal speed; this game may tick faster or slower. */
+const speedScale = () => (game.info?.normalTickMillis && game.info?.tickDurationMillis
+  ? game.info.tickDurationMillis / game.info.normalTickMillis : 1);
+const realMs = (ms) => Math.round((ms || 0) * speedScale());
 const popLevel = (p) => (p >= 50 ? "good" : p >= VULNERABLE_BELOW ? "warn" : "bad");
 /** "RESEARCH_ADVANCED_FARMING" → "ADVANCED FARMING" */
 const researchName = (type) => (type === "RESEARCH_NUCLEAR_PROGRAM" ? "FISSION PROGRAM"
@@ -691,10 +699,11 @@ async function enterGame(info) {
   game.lastCash = null;
   $("cash").textContent = "–";
   $("cashDelta").textContent = "";
-  $("adminRoster").replaceChildren();
+  resetDash();
   resetNews();
   resetWorld();
   resetUn();
+  resetEvents();
   show("game");
   selectTab(savedTab());
   // Admin view until we know better; the first poll sorts it out.
@@ -702,6 +711,7 @@ async function enterGame(info) {
   loadPending();
   loadCatalog();
   loadUnTypes();
+  loadEventTypes();
   gamePoller.start();
   pendingTicker.start();
 }
@@ -722,14 +732,15 @@ async function loadCatalog() {
 }
 
 async function pollGame() {
-  let info, me, roster, feed, unOverview;
+  let info, me, roster, feed, unOverview, worldEvents;
   try {
-    [info, me, roster, feed, unOverview] = await Promise.all([
+    [info, me, roster, feed, unOverview, worldEvents] = await Promise.all([
       api("GET", `/games/${state.gameId}`),
       api("GET", `/players/${state.playerId}`),
       api("GET", `/games/${state.gameId}/players`),
       state.isAdmin ? null : api("GET", `/players/${state.playerId}/news?limit=${NEWS_LIMIT}`),
       state.isAdmin ? null : api("GET", `/games/${state.gameId}/un`),
+      api("GET", `/games/${state.gameId}/world-events`).catch(() => null),
     ]);
   } catch (e) {
     if (e.status === 404) {
@@ -747,8 +758,11 @@ async function pollGame() {
   const adminView = me.player.admin && !me.player.nation;
   applyRole(adminView);
   if (unOverview && !adminView) un.overview = unOverview;   // before rendering: it dims UN-banned actions
-  if (adminView) renderAdmin(info, roster);
-  else renderPlayer(me, info);
+  if (worldEvents) events.overview = worldEvents;           // likewise for world events
+  if (adminView) {
+    await pollDash(roster);
+    renderAdmin(info, roster);
+  } else renderPlayer(me, info);
   if (feed) receiveNews(feed);
   if (!adminView) receiveRoster(roster);
   if (unOverview && !adminView) receiveUn(unOverview);
@@ -769,9 +783,11 @@ function applyRole(adminView) {
   $("tabbar").hidden = adminView;
   $("adminPanel").hidden = !adminView;
   document.body.classList.toggle("tabbed", !adminView);
+  document.body.classList.toggle("gm", adminView);   // the GM gets the full screen width (iPad dashboard)
   if (adminView) {
     for (const t of ["nation", "act", "world", "news", "un"]) $(`tab-${t}`).hidden = true;
-    $("screenTitle").textContent = "XMAS-GAME · ADMIN";
+    $("screenTitle").innerHTML = '<span class="gm-long">XMAS-GAME · GAME MASTER</span><span class="gm-short">GM</span>';
+    $("gmBar").hidden = false;
   } else if (["nation", "act", "world", "news", "un"].every((t) => $(`tab-${t}`).hidden)) {
     selectTab(savedTab());
   }
@@ -1025,7 +1041,7 @@ function renderNation(me) {
 function renderBanners(info, p, adminView) {
   const banners = [];
   if (info.status === "ENDED") banners.push(["info", "THE GAME IS OVER: SOMEONE REACHED MARS. TAP FOR THE RESULTS."]);
-  if (info.status === "PAUSED") banners.push(["info", "GAME PAUSED BY THE ADMIN"]);
+  if (info.status === "PAUSED") banners.push(["info", "GAME PAUSED BY THE GAME MASTER"]);
   if (!adminView && p.eliminated) {
     banners.push(["bad", "YOUR GOVERNMENT HAS FALLEN. YOU CAN NO LONGER ACT."]);
   } else if (!adminView && p.frozenUntilTick > info.currentTick) {
@@ -1036,6 +1052,7 @@ function renderBanners(info, p, adminView) {
     banners.push(["bad", `POPULARITY ${p.popularity}%: AT 0% YOUR PEOPLE TOPPLE YOU`]);
   }
   if (!adminView && !p.eliminated) banners.push(...unBanners());
+  if (info.status !== "ENDED") banners.push(...eventBanners());
   $("banners").replaceChildren(...banners.map(([kind, text]) => {
     const b = el("div", `banner ${kind}`, text);
     b.setAttribute("role", "status");
@@ -1051,27 +1068,884 @@ function renderBanners(info, p, adminView) {
 
 function renderAdmin(info, roster) {
   const paused = info.status === "PAUSED";
-  $("adminStatus").textContent = info.status;
-  $("adminStatus").className = `tag ${paused ? "warn" : info.status === "RUNNING" ? "good" : ""}`;
-  $("adminTick").textContent = `Tick ${info.currentTick}`;
+  $("gmStatus").textContent = info.status;
+  $("gmStatus").className = `tag ${paused ? "warn" : info.status === "RUNNING" ? "good" : ""}`;
+  $("gmTick").textContent = String(info.currentTick);
   $("pauseBtn").hidden = paused;
   $("resumeBtn").hidden = !paused;
 
+  renderDash(info, roster);
+  renderEventConsole(info, roster);
+}
+
+// ---------- GM overview: every nation in full, all news, alerts, wars and standings ----------
+
+const SPACE_TOTAL = 11;              // ten spaceship parts and the launch
+const TREND_MS = 5 * 60 * 1000;      // rank and popularity arrows compare with five minutes ago
+const RATE_MS = 60 * 1000;           // net cash per minute, over the last minute
+const ALERT_MAX = 40;
+const GM_NEWS_LIMIT = 80;
+const SOUND_KEY = "xmas.gm.sound";
+const GM_FILTERS = [
+  ["all", "ALL", () => true],
+  ["war", "WAR", (ev) => ev.type === "ATTACK" || /nuclear|warhead/i.test(ev.headline)],
+  ["spy", "SPY", (ev) => ev.type === "ESPIONAGE"],
+  ["diplo", "DIPLO", (ev) => ev.type === "DIPLOMACY" || ev.type === "UN"],
+  ["world", "WORLD", (ev) => ev.type === "WORLD"],
+  ["secret", "SECRET", (ev) => ev.visibility !== "PUBLIC"],
+];
+const VISIBILITY_TAGS = { INVOLVED_ONLY: "SECRET", ACTOR_ONLY: "PRIVATE", HIDDEN: "HIDDEN" };
+
+const dash = {
+  states: new Map(),     // playerId → full PlayerStateResponse
+  history: [],           // [{ at, rows: { id: { cash, palace, pop } }, ranks: { id: rank } }], ~5 min
+  alerts: [],            // [{ key, kind, tag, text, tick, at }]
+  alertKeys: new Set(),
+  prev: new Map(),       // playerId → numbers from the last poll, to spot changes
+  news: [],
+  open: new Set(),       // nations expanded in the table
+  filter: "all",
+  primed: false,         // first poll done: changes after it are news to the GM
+  sigs: {},
+  activity: null,        // GameActivity: every action the nations started
+  activityAt: 0,
+  prioOpen: new Set(),   // nations whose timeline is open in PRIORITIES
+};
+
+function resetDash() {
+  Object.assign(dash, { states: new Map(), history: [], alerts: [], alertKeys: new Set(), prev: new Map(),
+    news: [], primed: false, sigs: {}, activity: null, activityAt: 0 });
+  for (const id of ["gmTable", "gmDiplo", "gmBoard", "gmAlerts", "gmNews", "gmNewsFilters", "gmPriorities",
+    "gmMatrix", "gmRoster", "gmLegend"]) $(id).replaceChildren();
+  selectGmView(gmView());
+}
+
+async function pollDash(roster) {
   const nations = roster.filter((p) => !p.admin);
-  $("adminRosterTitle").textContent = `NATIONS ${nations.length}`;
-  $("adminRoster").replaceChildren(...nations.map((p) => {
-    const li = el("li", p.eliminated ? "out" : "");
-    const who = el("span", "name");
-    who.append(el("span", "", p.username), el("span", "nation", ` ${formatNation(p.nation)}`));
-    const bar = el("span", "minibar");
-    const fill = el("span", popLevel(p.popularity));
-    fill.style.width = `${p.popularity}%`;
-    bar.append(fill);
-    li.append(who);
-    if (p.eliminated) li.append(el("span", "tag bad", "FALLEN"));
-    else li.append(bar, el("span", "pct", `${p.popularity}%`));
-    return li;
+  const [states, feed, unOverview] = await Promise.all([
+    Promise.all(nations.map((p) => api("GET", `/players/${p.id}`).catch(() => null))),
+    api("GET", `/games/${state.gameId}/news?limit=${GM_NEWS_LIMIT}`).catch(() => null),
+    api("GET", `/games/${state.gameId}/un`).catch(() => null),
+    pollActivity(),
+  ]);
+  for (const st of states) if (st) dash.states.set(st.player.id, st);
+  world.roster = roster;                       // so UN titles can name nations
+  if (feed) dash.news = feed;
+  if (unOverview) un.overview = unOverview;
+  noteHistory();
+  detectAlerts(feed || []);
+}
+
+const dashNation = (id) => formatNation(dash.states.get(id)?.player.nation
+  || world.roster.find((p) => p.id === id)?.nation) || "A NATION";
+const marsParts = (st) => (st.spaceProgram || []).length;
+const warheads = (st) => (st.specialWeapons?.nukes ?? 0) + (st.specialWeapons?.fusionNukes ?? 0);
+const enemiesOf = (st) => (st.relations || []).filter((r) => r.status === "WAR").map((r) => r.otherPlayerId);
+
+/** Palace value first, then cash: the order the table and the arrows use. */
+function rankOf(rows) {
+  const ids = Object.keys(rows).sort((a, b) => rows[b].palace - rows[a].palace || rows[b].cash - rows[a].cash);
+  return Object.fromEntries(ids.map((id, i) => [id, i + 1]));
+}
+
+function noteHistory() {
+  const rows = {};
+  for (const [id, st] of dash.states) {
+    if (!st.player.eliminated) rows[id] = { cash: st.player.cash, palace: st.palace?.value ?? 0, pop: st.player.popularity };
+  }
+  const now = Date.now();
+  dash.history.push({ at: now, rows, ranks: rankOf(rows) });
+  while (dash.history.length > 2 && now - dash.history[1].at >= TREND_MS) dash.history.shift();
+}
+
+/** The newest snapshot at least `ms` old (or the oldest there is). */
+function snapshotAgo(ms) {
+  const cutoff = Date.now() - ms;
+  let pick = dash.history[0];
+  for (const h of dash.history) { if (h.at <= cutoff) pick = h; else break; }
+  return pick;
+}
+
+function netPerMinute(id) {
+  const then = snapshotAgo(RATE_MS);
+  const now = dash.history[dash.history.length - 1];
+  if (!then || !now || now.at - then.at < 20000 || !then.rows[id] || !now.rows[id]) return null;
+  return (now.rows[id].cash - then.rows[id].cash) / ((now.at - then.at) / 60000);
+}
+
+// ----- Alerts -----
+
+function newsAlert(ev) {
+  const h = tidy(ev.headline);
+  const first = (h.match(/^(.+?[.!?])(\s|$)/s) || [, h])[1];
+  if (ev.type === "WORLD") return /^WORLD EVENT:/.test(h) ? ["warn", "WORLD", first.replace(/^WORLD EVENT:\s*/, "")] : null;
+  const mars = h.match(/completed the (.+?) for the Mars mission/);
+  if (mars) {
+    const st = dash.states.get(ev.actorPlayerId);
+    return ["accent", "MARS", `${dashNation(ev.actorPlayerId)} built the ${mars[1].toLowerCase()}${st ? ` · ${marsParts(st)}/${SPACE_TOTAL}` : ""}`];
+  }
+  if (/colony ship to Mars/.test(h)) return ["bad", "MARS", first];
+  if (/warhead|nuclear strike/i.test(h)) return ["bad", "NUKE", first];
+  if (/has fallen|toppled/i.test(h)) return ["bad", "FALL", first];
+  if (/declared war on/.test(h)) return ["warn", "WAR", first];
+  if (/vetoes/.test(h)) return ["accent", "UN", first];
+  return null;
+}
+
+function pushAlert(key, kind, tag, text, tick) {
+  if (dash.alertKeys.has(key)) return false;
+  dash.alertKeys.add(key);
+  dash.alerts.push({ key, kind, tag, text, tick: tick ?? game.info?.currentTick ?? 0, at: dash.primed ? Date.now() : 0 });
+  return dash.primed;
+}
+
+function detectAlerts(feed) {
+  let fresh = [];
+  for (const ev of feed) {
+    const a = newsAlert(ev);
+    if (a && pushAlert(`n:${ev.id}`, ...a, eventTick(ev))) fresh.push(a[0]);
+  }
+  const tick = game.info?.currentTick ?? 0;
+  for (const [id, st] of dash.states) {
+    const now = { nukes: st.specialWeapons?.nukes ?? 0, fusion: st.specialWeapons?.fusionNukes ?? 0,
+      pop: st.player.popularity, out: st.player.eliminated };
+    const before = dash.prev.get(id);
+    if (before && !now.out) {
+      const n = dashNation(id);
+      const add = (key, kind, tag, text) => { if (pushAlert(`${key}:${id}:${tick}`, kind, tag, text, tick)) fresh.push(kind); };
+      if (now.nukes > before.nukes) add("nk", "bad", "NUKE", `${n} built a fission warhead: ${now.nukes} in store`);
+      if (now.fusion > before.fusion) add("fu", "bad", "NUKE", `${n} built a fusion warhead: ${now.fusion} in store`);
+      if (now.pop < VULNERABLE_BELOW && before.pop >= VULNERABLE_BELOW) add("pop", "warn", "POP", `${n}'s popularity fell to ${now.pop}%: open to a coup`);
+      if (now.pop <= TOPPLE_WARNING_AT && before.pop > TOPPLE_WARNING_AT) add("top", "bad", "POP", `${n} is at ${now.pop}%: about to be toppled`);
+    }
+    dash.prev.set(id, now);
+  }
+  dash.alerts.sort((a, b) => b.tick - a.tick || b.at - a.at);
+  for (const old of dash.alerts.splice(ALERT_MAX)) dash.alertKeys.delete(old.key);
+  dash.primed = true;
+  if (fresh.length) {
+    const win = document.querySelector(".gm-alerts");
+    win.classList.remove("ping");
+    void win.offsetWidth;           // restart the flash
+    win.classList.add("ping");
+    if (fresh.includes("bad")) beep();
+  }
+}
+
+let audioCtx = null;
+const soundOn = () => { try { return localStorage.getItem(SOUND_KEY) === "on"; } catch { return false; } };
+/** A short two-tone alarm (only when the GM turned sound on; the tap unlocks audio on iPad). */
+function beep() {
+  if (!soundOn()) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime;
+    [880, 660, 880].forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "square";
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.08, t + i * 0.15);
+      g.gain.setValueAtTime(0, t + i * 0.15 + 0.12);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t + i * 0.15);
+      o.stop(t + i * 0.15 + 0.13);
+    });
+  } catch { /* no audio */ }
+}
+
+// ----- Activity: what each nation does and prioritises (OVERVIEW), and what it is up to (CONTROL) -----
+
+const GM_VIEW_KEY = "xmas.gm.view";
+const ACTIVITY_EVERY_MS = 8000;      // the action history changes slower than the clock
+const RECENT_MS = 10 * 60 * 1000;    // the big priority bar: the last 10 minutes
+const FREE_MOVE = 5000;              // moves that cost nothing still count for something
+/** [key, label, profile when it dominates, which actions belong to it]. */
+const PRIORITY_GROUPS = [
+  ["economy", "ECONOMY", "BUILDER", (def) => def.category === "ECONOMY"],
+  ["military", "MILITARY", "WARLORD", (def) => ["ARMY", "SPECIAL_WEAPONS"].includes(def.category)
+    || ["ATTACK", "SPECIAL_WEAPON_ATTACK", "THERMONUCLEAR_STRIKE", "DECLARE_WAR"].includes(def.actionType)],
+  ["spy", "SPYING", "SPYMASTER", (def) => def.category === "ESPIONAGE"],
+  ["research", "RESEARCH", "SCIENTIST", (def) => def.category === "RESEARCH"],
+  ["safety", "PROTECTION", "BUNKERED", (def) => def.category === "PERSONAL_PROTECTION"],
+  ["diplo", "DIPLOMACY", "DIPLOMAT", (def) => def.category === "DIPLOMACY"],
+  ["space", "SPACE", "ROCKETEER", (def) => def.category === "SPACE"],
+];
+const HOSTILE = new Set(["DECLARE_WAR", "ATTACK", "SPECIAL_WEAPON_ATTACK", "THERMONUCLEAR_STRIKE"]);
+const FRIENDLY = new Set(["SEND_MONEY", "PRAISE_LEADER", "DECLARE_PEACE"]);
+
+const actionDef = (type) => state.actions.find((a) => a.actionType === type);
+const groupOf = (type) => {
+  const def = actionDef(type);
+  return def ? (PRIORITY_GROUPS.find((g) => g[3](def)) || PRIORITY_GROUPS[5])[0] : "diplo";
+};
+const isHostile = (a) => HOSTILE.has(a.actionType) || (!!a.targetPlayerId && actionDef(a.actionType)?.category === "ESPIONAGE");
+const isFriendly = (a) => FRIENDLY.has(a.actionType);
+
+/** Money behind a move: its cost (times the quantity where it has one), or what was sent. */
+function actionWeight(a) {
+  const def = actionDef(a.actionType);
+  if (!def) return FREE_MOVE;
+  if (a.actionType === "SEND_MONEY") return Math.max(a.quantity, FREE_MOVE);
+  return Math.max((def.costCash || 0) * (takesQuantity(def) ? a.quantity : 1), FREE_MOVE);
+}
+
+function gmView() { try { return localStorage.getItem(GM_VIEW_KEY) || "control"; } catch { return "control"; } }
+function selectGmView(view) {
+  $("adminPanel").dataset.view = view;
+  for (const b of document.querySelectorAll("[data-gm-view]")) {
+    if (b.dataset.gmView === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  }
+  try { localStorage.setItem(GM_VIEW_KEY, view); } catch { /* ignore */ }
+  dash.sigs = {};                    // redraw what just came into view
+  window.scrollTo(0, 0);
+}
+
+async function pollActivity() {
+  if (dash.activityAt && Date.now() - dash.activityAt < ACTIVITY_EVERY_MS) return;
+  try {
+    dash.activity = await api("GET", `/games/${state.gameId}/activity?limit=600`);
+    dash.activityAt = Date.now();
+  } catch { /* keep the last one */ }
+}
+
+const liveActions = () => (dash.activity?.actions || []).filter((a) => a.status !== "CANCELLED");
+/** The server's clock, moved on by the time since the history arrived (actions are stamped with it). */
+const activityNow = () => (dash.activity ? Date.parse(dash.activity.serverTime) + (Date.now() - dash.activityAt) : Date.now());
+
+/** Spending per priority group for one nation, over actions started after `since` (game time). */
+function prioritiesOf(id, since = -Infinity) {
+  const sums = Object.fromEntries(PRIORITY_GROUPS.map(([k]) => [k, 0]));
+  let total = 0;
+  for (const a of liveActions()) {
+    if (a.actorPlayerId !== id || Date.parse(a.startedAt) < since) continue;
+    const w = actionWeight(a);
+    sums[groupOf(a.actionType)] += w;
+    total += w;
+  }
+  return { sums, total };
+}
+
+function profileOf({ sums, total }) {
+  if (!total) return ["IDLE", ""];
+  const [key, share] = Object.entries(sums).sort((a, b) => b[1] - a[1])[0];
+  if (share / total < 0.4) return ["BALANCED", ""];
+  return [PRIORITY_GROUPS.find((g) => g[0] === key)[2], key];
+}
+
+function prioBar({ sums, total }, cls) {
+  const bar = el("div", `gm-prio-bar ${cls}`);
+  if (!total) { bar.append(el("span", "seg empty")); return bar; }
+  for (const [key, label] of PRIORITY_GROUPS) {
+    if (!sums[key]) continue;
+    const seg = el("span", `seg seg-${key}`);
+    seg.style.width = `${(sums[key] / total) * 100}%`;
+    seg.title = `${label} ${Math.round((sums[key] / total) * 100)}%`;
+    bar.append(seg);
+  }
+  return bar;
+}
+
+/** "BUILD FACTORY x2 → IRAN" */
+function moveText(a) {
+  const qty = a.quantity > 1 && a.actionType !== "SEND_MONEY" ? ` x${a.quantity}` : "";
+  const sent = a.actionType === "SEND_MONEY" ? ` ${fmtShortCash(a.quantity)}` : "";
+  const target = a.targetPlayerId ? ` → ${dashNation(a.targetPlayerId)}` : "";
+  return `${actionLabel(a.actionType)}${sent}${qty}${target}`;
+}
+const movesUnderWay = (id) => liveActions().filter((a) => a.actorPlayerId === id && a.status === "PENDING")
+  .sort((a, b) => Date.parse(a.completesAt) - Date.parse(b.completesAt));
+const leftText = (a) => fmtClock(Math.max(0, Date.parse(a.completesAt) - activityNow()));
+
+function renderGmLegend() {
+  $("gmLegend").replaceChildren(...PRIORITY_GROUPS.map(([key, label]) => {
+    const item = el("span", "gm-legend-item");
+    item.append(el("span", `swatch seg-${key}`), label);
+    return item;
   }));
+}
+
+function renderGmPriorities(nations) {
+  const now = activityNow();
+  const rows = nations.filter((p) => !p.eliminated).map((p) => {
+    const id = p.id;
+    const recent = prioritiesOf(id, now - RECENT_MS);
+    const whole = prioritiesOf(id);
+    const [profile, key] = profileOf(recent.total ? recent : whole);
+    const open = dash.prioOpen.has(id);
+    const row = el("div", `gm-prio${open ? " open" : ""}`);
+    const head = el("button", "gm-prio-head");
+    head.type = "button";
+    head.setAttribute("aria-expanded", String(open));
+    head.addEventListener("click", () => {
+      if (dash.prioOpen.has(id)) dash.prioOpen.delete(id); else dash.prioOpen.add(id);
+      renderGmPriorities(nations);
+    });
+    const name = el("span", "gm-nation", formatNation(p.nation));
+    const tag = el("span", `tag gm-profile ${key ? `seg-${key}` : ""}`, profile);
+    const pend = movesUnderWay(id);
+    const doing = el("span", "gm-doing", pend.length ? `${moveText(pend[0])} · ${leftText(pend[0])}${pend.length > 1 ? ` +${pend.length - 1}` : ""}` : "");
+    const top = el("div", "gm-prio-top");
+    top.append(name, tag, doing);
+    head.append(top, prioBar(recent, "recent"), prioBar(whole, "whole"));
+    row.append(head);
+    if (open) row.append(timeline(id));
+    return row;
+  });
+  $("gmPriorities").replaceChildren(...(rows.length ? rows : [el("p", "dim gm-empty", "No nation has moved yet.")]));
+}
+
+/** A nation's latest moves, newest first. */
+function timeline(id) {
+  const list = el("ol", "gm-timeline");
+  const now = activityNow();
+  const moves = liveActions().filter((a) => a.actorPlayerId === id).slice(0, 20);
+  for (const a of moves) {
+    const li = el("li", `seg-line-${groupOf(a.actionType)}`);
+    const mins = Math.max(0, Math.floor((now - Date.parse(a.startedAt)) / 60000));
+    const when = a.status === "PENDING" ? `DUE IN ${leftText(a)}` : mins ? `${mins} MIN AGO` : "JUST NOW";
+    li.append(el("span", "when", when), el("span", "", moveText(a)));
+    list.append(li);
+  }
+  if (!moves.length) list.append(el("li", "dim", "No moves yet."));
+  return list;
+}
+
+function renderGmMatrix(nations) {
+  const live = nations.filter((p) => !p.eliminated);
+  const hostile = new Map(), friendly = new Map();
+  const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for (const a of liveActions()) {
+    if (!a.targetPlayerId) continue;
+    const k = `${a.actorPlayerId}>${a.targetPlayerId}`;
+    if (isHostile(a)) bump(hostile, k); else if (isFriendly(a)) bump(friendly, k);
+  }
+  const max = Math.max(1, ...hostile.values());
+  const short = (p) => formatNation(p.nation).slice(0, 3);
+  const head = el("tr");
+  head.append(el("th", "", ""), ...live.map((p) => el("th", "", short(p))));
+  const thead = el("thead");
+  thead.append(head);
+  const body = el("tbody");
+  for (const from of live) {
+    const tr = el("tr");
+    tr.append(el("th", "row", formatNation(from.nation)));
+    for (const to of live) {
+      const td = el("td");
+      if (from.id === to.id) { td.className = "self"; tr.append(td); continue; }
+      const h = hostile.get(`${from.id}>${to.id}`) || 0;
+      const f = friendly.get(`${from.id}>${to.id}`) || 0;
+      if (h) {
+        td.append(el("span", "hit", String(h)));
+        td.style.setProperty("--heat", String(0.25 + 0.75 * (h / max)));
+        td.classList.add("hot");
+      }
+      if (f) td.append(el("span", "help", `+${f}`));
+      td.title = `${formatNation(from.nation)} → ${formatNation(to.nation)}: ${h} hostile, ${f} friendly`;
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  $("gmMatrix").replaceChildren(thead, body);
+}
+
+/** CONTROL view: each nation at a glance, with what it is doing right now. */
+function renderGmRoster(nations, info) {
+  const rows = nations.map((p) => {
+    const st = dash.states.get(p.id);
+    const row = el("div", `gm-now${p.eliminated ? " out" : ""}`);
+    const top = el("div", "gm-now-top");
+    top.append(el("span", "gm-nation grow", formatNation(p.nation)));
+    if (p.eliminated) top.append(el("span", "tag bad", "FALLEN"));
+    else {
+      if (st && enemiesOf(st).length) top.append(el("span", "tag bad", "AT WAR"));
+      if (st && st.player.frozenUntilTick > info.currentTick) top.append(el("span", "tag warn", "ELECTION"));
+      const bar = el("span", "minibar");
+      const fill = el("span", popLevel(p.popularity));
+      fill.style.width = `${p.popularity}%`;
+      bar.append(fill);
+      top.append(bar, el("span", "pct", `${p.popularity}%`), el("span", "cash", st ? fmtShortCash(st.player.cash) : ""));
+    }
+    row.append(top);
+    const pend = p.eliminated ? [] : movesUnderWay(p.id);
+    if (pend.length) row.append(el("div", "gm-doing", `${moveText(pend[0])} · ${leftText(pend[0])}${pend.length > 1 ? ` (+${pend.length - 1} more)` : ""}`));
+    return row;
+  });
+  $("gmRoster").replaceChildren(...rows);
+}
+
+// ----- Rendering -----
+
+function renderDash(info, roster) {
+  const nations = roster.filter((p) => !p.admin);
+  const standing = nations.filter((p) => !p.eliminated).length;
+  $("adminRosterTitle").textContent = standing === nations.length ? `NATIONS ${nations.length}` : `NATIONS ${standing}/${nations.length}`;
+  const changed = (key, value) => {
+    const sig = JSON.stringify(value);
+    if (dash.sigs[key] === sig) return false;
+    dash.sigs[key] = sig;
+    return true;
+  };
+  const states = [...dash.states.values()];
+  const minute = Math.floor(Date.now() / 15000);   // trends move with time even if nothing else does
+  if (changed("table", [states, [...dash.open], minute])) renderGmTable(nations, info);
+  if (changed("diplo", [states.map((s) => s.relations), un.overview, info.currentTick])) renderGmDiplo(info);
+  if (changed("board", [states, minute])) renderGmBoard();
+  if (changed("alerts", [dash.alerts.map((a) => a.key), Math.floor(Date.now() / 30000)])) renderGmAlerts();
+  if (changed("news", [dash.news.map((e) => e.id), dash.filter])) renderGmNews();
+  const view = $("adminPanel").dataset.view;
+  const tick = Math.floor(Date.now() / 1000);       // countdowns on moves under way
+  if (view === "control" && changed("roster", [nations, states.map((s) => [s.player, s.relations]), dash.activityAt, tick])) {
+    renderGmRoster(nations, info);
+  }
+  if (view === "overview") {
+    if (!$("gmLegend").childElementCount) renderGmLegend();
+    if (changed("prio", [nations.map((p) => [p.id, p.eliminated]), dash.activityAt, [...dash.prioOpen], tick])) renderGmPriorities(nations);
+    if (changed("matrix", [nations.map((p) => [p.id, p.eliminated]), dash.activityAt])) renderGmMatrix(nations);
+  }
+}
+
+const signed = (n, fmt) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(-n)}` : fmt(0));
+function arrow(delta, cls = "") {
+  if (!delta) return null;
+  return el("span", `gm-arrow ${delta > 0 ? "up" : "down"} ${cls}`, `${delta > 0 ? "▲" : "▼"}${Math.abs(delta)}`);
+}
+
+function renderGmTable(nations, info) {
+  const head = el("tr");
+  for (const [text, cls] of [["#", "num"], ["NATION", ""], ["POP", ""], ["CASH", "num"], ["NET/MIN", "num"],
+    ["PALACE", "num"], ["ARMY", "num"], ["SPY", "num"], ["NUKE", "num"], ["MARS", "num"], ["WAR", ""]]) {
+    head.append(el("th", cls, text));
+  }
+  const thead = el("thead");
+  thead.append(head);
+  const now = dash.history[dash.history.length - 1];
+  const then = snapshotAgo(TREND_MS);
+  const rows = nations.map((p) => ({ p, st: dash.states.get(p.id) })).filter((r) => r.st)
+    .sort((a, b) => (a.p.eliminated - b.p.eliminated)
+      || (now?.ranks[a.p.id] ?? 99) - (now?.ranks[b.p.id] ?? 99));
+  const body = el("tbody");
+  for (const { p, st } of rows) {
+    const id = p.id;
+    const out = st.player.eliminated;
+    const tr = el("tr", `gm-row${out ? " out" : ""}${dash.open.has(id) ? " open" : ""}`);
+    tr.tabIndex = 0;
+    tr.setAttribute("aria-expanded", String(dash.open.has(id)));
+    const toggle = () => {
+      if (dash.open.has(id)) dash.open.delete(id); else dash.open.add(id);
+      renderGmTable(nations, info);
+    };
+    tr.addEventListener("click", toggle);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+
+    const rank = now?.ranks[id];
+    const rankCell = el("td", "num rank");
+    rankCell.append(out ? "–" : String(rank ?? "–").padStart(2, "0"));
+    if (!out && rank && then?.ranks[id] && then !== now) { const a = arrow(then.ranks[id] - rank); if (a) rankCell.append(a); }
+
+    // Flex boxes inside the cells: a flex <td> would fall out of the table's columns.
+    const who = el("td");
+    const whoBox = el("div", "who");
+    whoBox.append(el("span", "gm-nation", formatNation(st.player.nation)), el("span", "gm-user", p.username));
+    if (out) whoBox.append(el("span", "tag bad", "FALLEN"));
+    else if (st.player.frozenUntilTick > info.currentTick) whoBox.append(el("span", "tag warn", "ELECTION"));
+    who.append(whoBox);
+
+    const popCell = el("td");
+    const pop = el("div", "pop");
+    popCell.append(pop);
+    if (!out) {
+      const bar = el("span", "minibar");
+      const fill = el("span", popLevel(st.player.popularity));
+      fill.style.width = `${st.player.popularity}%`;
+      bar.append(fill);
+      pop.append(bar, el("span", "pct", `${st.player.popularity}%`));
+      const before = then?.rows[id]?.pop;
+      if (then !== now && before !== undefined) { const a = arrow(st.player.popularity - before); if (a) pop.append(a); }
+    }
+
+    const net = netPerMinute(id);
+    const netCell = el("td", `num ${net > 0 ? "good" : net < 0 ? "bad" : "dim"}`, net === null ? "…" : signed(Math.round(net), fmtShortCash));
+    const m = st.military || {};
+    const mars = marsParts(st);
+    const enemies = enemiesOf(st);
+    const war = el("td", "war");
+    if (enemies.length) war.append(el("span", "tag bad", `VS ${enemies.map((e) => dashNation(e).slice(0, 3)).join(" ")}`));
+    tr.append(rankCell, who, popCell,
+      el("td", "num", fmtShortCash(st.player.cash)), netCell,
+      el("td", "num", fmtShortCash(st.palace?.value ?? 0)),
+      armyCell(m),
+      el("td", "num", String(st.espionage?.spies ?? 0)),
+      el("td", `num ${warheads(st) ? "bad" : "dim"}`, String(warheads(st))),
+      el("td", `num ${mars ? "accent" : "dim"}`, `${mars}/${SPACE_TOTAL}`),
+      war);
+    body.append(tr);
+    if (dash.open.has(id)) {
+      const detail = el("tr", "gm-detail");
+      const td = el("td");
+      td.colSpan = 11;
+      td.append(nationDetail(st, info));
+      detail.append(td);
+      body.append(detail);
+    }
+  }
+  if (!rows.length) {
+    const tr = el("tr");
+    const td = el("td", "dim", "Waiting for the nations…");
+    td.colSpan = 11;
+    tr.append(td);
+    body.append(tr);
+  }
+  $("gmTable").replaceChildren(thead, body);
+}
+
+/** "120 · 8": infantry and tanks. */
+function armyCell(m) {
+  const td = el("td", "num");
+  td.title = "Infantry · tanks";
+  td.append(String(m.infantry ?? 0), el("span", "dim", " · "), String(m.tanks ?? 0));
+  return td;
+}
+
+/** Everything about one nation, for the expanded table row. */
+function nationDetail(st, info) {
+  const box = el("div", "gm-facts");
+  const block = (title, pairs) => {
+    const b = el("div", "gm-block");
+    b.append(el("span", "sub", title));
+    for (const [k, v] of pairs) {
+      const row = el("div", "row");
+      row.append(el("span", "k", k), el("span", "", String(v)));
+      b.append(row);
+    }
+    return b;
+  };
+  const e = st.economy || {}, m = st.military || {}, s = st.espionage || {}, w = st.specialWeapons || {}, pr = st.protection || {};
+  const pal = st.palace || {};
+  box.append(
+    block("ECONOMY", [["Cash", fmtCash(st.player.cash)], ["Farms", e.farms], ["Factories", e.factories],
+      ["Robot fac.", e.robotFactories], ["Banks", e.banks], ["Land", `${e.landInUse}/${e.landCapacity}`]]),
+    block("MILITARY", [["Infantry", m.infantry], ["Tanks", m.tanks], ["Missiles", m.missileBatteries],
+      ["Nuke def.", m.airDefenseBatteries], ["Bombers", m.stealthBombers], ["Spec. ops", m.specialOps],
+      ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
+    block("COVERT & NUKES", [["Spies", s.spies], ["Counter-intel", s.counterIntel], ["Satellites", w.espionageSatellites],
+      ["Fission", w.nukes], ["Fusion", w.fusionNukes ?? 0]]),
+    block("LEADER", [["Popularity", `${st.player.popularity}%`], ["Bodyguards", pr.bodyguards], ["Ninjas", pr.ninjaBodyguards],
+      ["Doubles", pr.doublegangers], ["Bunkers", pr.bunkers]]),
+    block("PALACE", [["Style", pal.style ? titleCase(pal.style.replaceAll("_", " ")) : "–"], ["Value", fmtCash(pal.value ?? 0)],
+      ["Walls", pal.walls ?? 0], ["Floor", pal.floor ?? 0], ["Throne", pal.throne ?? 0], ["Pillars", pal.pillars ?? 0],
+      ["Windows", pal.windows ?? 0], ["Treasures", pal.treasures ?? 0]]),
+  );
+  const chipsBlock = (title, items, empty) => {
+    const b = el("div", "gm-block wide");
+    b.append(el("span", "sub", title));
+    const chips = el("div", "chips");
+    chips.append(...(items.length ? items.map((t) => el("span", "chip", t)) : [el("span", "dim", empty)]));
+    b.append(chips);
+    return b;
+  };
+  const enemies = enemiesOf(st).map(dashNation);
+  const sanctions = (un.overview?.proposals || []).filter((p) => p.inForce && p.targetPlayerId === st.player.id)
+    .map((p) => `${unLabel(p.type)} (${fmtClock(ticksMs(p.effectiveUntilTick - info.currentTick))})`);
+  box.append(
+    chipsBlock("RESEARCH", (st.research || []).map(researchName), "Nothing yet"),
+    chipsBlock(`MARS ${marsParts(st)}/${SPACE_TOTAL}`, (st.spaceProgram || []).map((t) => actionLabel(t)), "Not started"),
+    chipsBlock("AT WAR WITH", enemies, "Nobody"),
+    chipsBlock("UN MEASURES ON THEM", sanctions, "None"),
+  );
+  return box;
+}
+
+function renderGmDiplo(info) {
+  const out = [];
+  const wars = new Map();
+  for (const [id, st] of dash.states) {
+    if (st.player.eliminated) continue;
+    for (const other of enemiesOf(st)) wars.set([id, other].sort().join(), [id, other]);
+  }
+  out.push(el("span", "sub", `WARS ${wars.size || ""}`.trim()));
+  if (!wars.size) out.push(el("p", "dim", "The world is at peace."));
+  for (const [a, b] of wars.values()) {
+    const row = el("div", "gm-line");
+    row.append(el("span", "", dashNation(a)), el("span", "tag bad", "VS"), el("span", "", dashNation(b)));
+    out.push(row);
+  }
+  const props = un.overview?.proposals || [];
+  const open = props.filter((p) => p.status === "OPEN");
+  const inForce = props.filter((p) => p.inForce);
+  out.push(el("span", "sub", "UN VOTES"));
+  if (!open.length) out.push(el("p", "dim", "No vote open."));
+  for (const p of open) {
+    const row = el("div", "gm-line");
+    row.append(el("span", "grow", unTitle(p)), el("span", "good", `${p.yesVotes}`), el("span", "dim", "–"),
+      el("span", "bad", `${p.noVotes}`), el("span", "tag accent", fmtClock(ticksMs(p.closesTick - info.currentTick))));
+    out.push(row);
+  }
+  out.push(el("span", "sub", "IN FORCE"));
+  if (!inForce.length) out.push(el("p", "dim", "No resolution in force."));
+  for (const p of inForce) {
+    const row = el("div", "gm-line");
+    row.append(el("span", "grow", unTitle(p)), el("span", "tag warn", fmtClock(ticksMs(p.effectiveUntilTick - info.currentTick))));
+    out.push(row);
+  }
+  $("gmDiplo").replaceChildren(...out);
+}
+
+function renderGmBoard() {
+  const live = [...dash.states.values()].filter((s) => !s.player.eliminated);
+  const best = (score) => live.reduce((top, s) => (top === null || score(s) > score(top) ? s : top), null);
+  // [label, score, shown value, whether a zero score means nobody qualifies]
+  const lines = [
+    ["RICHEST", (s) => s.player.cash, (s) => fmtShortCash(s.player.cash), false],
+    ["GROWING FASTEST", (s) => netPerMinute(s.player.id) ?? -Infinity,
+      (s) => `${signed(Math.round(netPerMinute(s.player.id) ?? 0), fmtShortCash)}/min`, false],
+    ["MOST POPULAR", (s) => s.player.popularity, (s) => `${s.player.popularity}%`, false],
+    ["BIGGEST ARMY", (s) => (s.military?.infantry ?? 0) + 3 * (s.military?.tanks ?? 0),
+      (s) => `${s.military?.infantry ?? 0} inf · ${s.military?.tanks ?? 0} tanks`, true],
+    ["SPY MASTER", (s) => s.espionage?.spies ?? 0, (s) => `${s.espionage?.spies ?? 0} spies`, true],
+    ["NUCLEAR POWER", warheads, (s) => `${warheads(s)} warheads`, true],
+    ["CLOSEST TO MARS", marsParts, (s) => `${marsParts(s)}/${SPACE_TOTAL}`, true],
+  ];
+  const out = lines.map(([label, score, show, needsSome]) => {
+    const top = best(score);
+    const none = !top || score(top) === -Infinity || (needsSome && score(top) <= 0);
+    const row = el("div", "gm-line");
+    row.append(el("span", "k", label), el("span", "grow", none ? "–" : formatNation(top.player.nation)),
+      el("span", "v", none ? "" : show(top)));
+    return row;
+  });
+  $("gmBoard").replaceChildren(...out);
+}
+
+function renderGmAlerts() {
+  const sound = el("button", `btn gm-sound${soundOn() ? " on" : ""}`, soundOn() ? "SOUND ON" : "SOUND OFF");
+  sound.type = "button";
+  sound.addEventListener("click", () => {
+    try { localStorage.setItem(SOUND_KEY, soundOn() ? "off" : "on"); } catch { /* ignore */ }
+    if (soundOn()) beep();
+    dash.sigs.alerts = "";
+    renderGmAlerts();
+  });
+  const items = dash.alerts.map((a) => {
+    const item = el("div", `gm-alert ${a.kind}${a.at && Date.now() - a.at < 60000 ? " fresh" : ""}`);
+    item.append(el("span", `tag ${a.kind}`, a.tag), el("span", "when", `TICK ${a.tick}`), el("span", "text", a.text));
+    return item;
+  });
+  $("gmAlerts").replaceChildren(sound, ...(items.length ? items
+    : [el("p", "dim gm-empty", "Nukes, Mars progress, wars, coups and world events show up here.")]));
+}
+
+function renderGmNews() {
+  $("gmNewsFilters").replaceChildren(...GM_FILTERS.map(([key, label]) => {
+    const b = el("button", "chip gm-filter", label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(dash.filter === key));
+    b.addEventListener("click", () => { dash.filter = key; renderGmNews(); });
+    return b;
+  }));
+  const keep = GM_FILTERS.find(([key]) => key === dash.filter)[2];
+  const shown = dash.news.filter(keep);
+  $("gmNews").replaceChildren(...(shown.length ? shown.map((ev) => {
+    const item = el("article", "gm-news-item");
+    const head = el("div", "news-head");
+    const [tagText, tagKind] = newsTag(ev);
+    head.append(el("span", `tag ${tagKind}`, tagText));
+    const tick = eventTick(ev);
+    if (tick !== null) head.append(el("span", "when", `TICK ${tick}`));
+    if (VISIBILITY_TAGS[ev.visibility]) head.append(el("span", "tag", VISIBILITY_TAGS[ev.visibility]));
+    item.append(head);
+    const text = tidy(ev.headline);
+    const split = text.match(/^(.+?[.!?])\s+(.+)$/s);
+    item.append(el("p", "gm-news-text", split ? split[1] : text));
+    if (split) item.append(el("p", "gm-news-more", split[2]));
+    return item;
+  }) : [el("p", "dim gm-empty", "Nothing here yet.")]));
+}
+
+// ---------- World events (the admin starts them; everyone feels them) ----------
+
+const events = {
+  overview: null,   // WorldEventOverview from the last poll
+  types: [],        // WorldEventTypeInfo[], fetched once
+  durations: [5, 10, 15],     // minutes a timed event may last (from the catalog)
+  defaultDuration: 10,
+  targets: {},      // type -> chosen targetPlayerId ("" = let the event pick)
+  lengths: {},      // type -> chosen duration in minutes
+  open: new Set(),  // console sections the admin has opened
+  signature: "",
+};
+
+/** The admin console's collapsible sections: [key, title, which events belong]. */
+const EVENT_SECTIONS = [
+  ["BOOSTS", "BOOSTS", (t) => !t.minor && t.effect === "BOOST"],
+  ["NERFS", "NERFS", (t) => !t.minor && t.effect === "NERF"],
+  ["SHAKEUPS", "SHAKE-UPS", (t) => !t.minor && t.effect === "MIXED"],
+  ["SMALL_BOOSTS", "SMALL BOOSTS", (t) => t.minor && t.effect !== "NERF"],
+  ["SMALL_NERFS", "SMALL NERFS", (t) => t.minor && t.effect === "NERF"],
+];
+const EFFECT_TAGS = { BOOST: ["BOOST", "tag good"], NERF: ["NERF", "tag bad"], MIXED: ["MIXED", "tag warn"] };
+const eventType = (type) => events.types.find((t) => t.type === type);
+const eventLabel = (type) => eventType(type)?.label || titleCase(type.replaceAll("_", " "));
+const worldTick = () => events.overview?.currentTick ?? game.info?.currentTick ?? 0;
+const eventsInForce = () => (events.overview?.events || []).filter((e) => e.inForce);
+const eventLeft = (e) => fmtClock(ticksMs(e.effectiveUntilTick - worldTick()));
+
+async function loadEventTypes() {
+  if (events.types.length) return;
+  try {
+    const catalog = await api("GET", "/world-events/types");
+    events.types = catalog.types;
+    events.durations = catalog.durationMinutes;
+    events.defaultDuration = catalog.defaultDurationMinutes;
+    events.signature = "";
+  } catch (e) { toastError(e); }
+}
+
+function resetEvents() {
+  Object.assign(events, { overview: null, targets: {}, lengths: {}, signature: "" });
+  for (const id of ["eventsActive", "eventsStart", "eventsRecord"]) $(id).replaceChildren();
+}
+
+/** Banner lines for the events in force. */
+function eventBanners() {
+  return eventsInForce().map((e) => {
+    const left = eventLeft(e);
+    const t = eventType(e.type);
+    const kind = t?.effect === "BOOST" ? "info" : "warn";
+    const hit = (world.roster || events.roster || []).find((p) => p.id === e.targetPlayerId);
+    const line = (t?.banner || "IN FORCE").replace("{nation}", hit ? formatNation(hit.nation) : "ONE NATION");
+    return [kind, `${eventLabel(e.type).toUpperCase()}: ${line} FOR ${left}`];
+  });
+}
+
+/** Why a world event in force stops this action, or null (the server has the final word). */
+function eventBan(type) {
+  for (const e of eventsInForce()) {
+    if (eventType(e.type)?.forbiddenActions.includes(type)) return `${eventLabel(e.type)} (${eventLeft(e)})`;
+  }
+  return null;
+}
+
+/** The admin's console: events in force (with END), what can be started, and the log. */
+function renderEventConsole(info, roster) {
+  events.roster = roster;   // the admin has no World tab roster; banners name nations from this
+  const nations = roster.filter((p) => !p.admin && !p.eliminated);
+  const all = events.overview?.events || [];
+  const sig = JSON.stringify([info.status, events.types.length, nations.map((p) => p.id),
+    all.map((e) => [e.id, e.inForce, e.effectiveUntilTick]), Math.floor(worldTick() / 2)]);
+  if (sig === events.signature) return;
+  // Don't rebuild under the GM's finger: an open picker would snap back to its default.
+  const focused = document.activeElement;
+  if (focused?.tagName === "SELECT" && focused.closest("#eventsStart")) return;
+  events.signature = sig;
+  const running = info.status === "RUNNING";
+  const active = all.filter((e) => e.inForce);
+  const nameOf = (id) => formatNation(nations.find((p) => p.id === id)?.nation
+    || roster.find((p) => p.id === id)?.nation) || "A NATION";
+
+  $("eventsActive").replaceChildren(...active.map((e) => {
+    const card = el("div", "un-card");
+    const head = el("div", "un-head");
+    head.append(el("span", "un-title", eventLabel(e.type).toUpperCase()), el("span", "tag warn", eventLeft(e)));
+    const end = el("button", "btn", "END NOW");
+    end.type = "button";
+    end.disabled = !running;
+    end.addEventListener("click", () => busy([end], async () => {
+      try {
+        await api("POST", `/games/${state.gameId}/world-events/${e.id}/end`);
+        toast(`${eventLabel(e.type)} ended.`);
+        gamePoller.now();
+      } catch (err) { toastError(err); }
+    }));
+    card.append(head, end);
+    return card;
+  }));
+
+  const startCard = (t) => {
+    const card = el("div", "un-card");
+    const head = el("div", "un-head");
+    const [effectText, effectClass] = EFFECT_TAGS[t.effect] || EFFECT_TAGS.MIXED;
+    head.append(el("span", "un-title", t.label.toUpperCase()), el("span", effectClass, effectText),
+      el("span", "tag", t.timed ? "TIMED" : "ONE-OFF"));
+    card.append(head, el("p", "un-desc", t.description));
+    if (t.targetable) {
+      const pick = el("select", "event-target");
+      pick.setAttribute("aria-label", `Who gets the ${t.label}`);
+      const auto = el("option", "", "Let the event decide");
+      auto.value = "";
+      pick.append(auto, ...nations.map((p) => {
+        const o = el("option", "", `${formatNation(p.nation)} · ${p.username}`);
+        o.value = p.id;
+        return o;
+      }));
+      if (!nations.some((p) => p.id === events.targets[t.type])) events.targets[t.type] = "";
+      pick.value = events.targets[t.type] || "";
+      pick.addEventListener("change", () => { events.targets[t.type] = pick.value; });
+      card.append(pick);
+    }
+    if (t.timed) {
+      const len = el("select", "event-target");
+      len.setAttribute("aria-label", `How long the ${t.label} lasts`);
+      len.append(...events.durations.map((m) => {
+        const o = el("option", "", `Lasts ${m} min`);
+        o.value = String(m);
+        return o;
+      }));
+      len.value = String(events.lengths[t.type] || t.defaultDurationMinutes || events.defaultDuration);
+      len.addEventListener("change", () => { events.lengths[t.type] = Number(len.value); });
+      card.append(len);
+    }
+    const underway = t.timed && active.some((e) => e.type === t.type);
+    const go = el("button", "btn pri", underway ? "UNDER WAY" : "START");
+    go.type = "button";
+    go.disabled = !running || underway;
+    go.addEventListener("click", () => {
+      const minutes = t.timed ? (events.lengths[t.type] || t.defaultDurationMinutes || events.defaultDuration) : null;
+      if (!confirm(`Start ${t.label}${minutes ? ` for ${minutes} min` : ""}? ${t.description}`)) return;
+      busy([go], async () => {
+        try {
+          const body = { type: t.type };
+          if (t.targetable && events.targets[t.type]) body.targetPlayerId = events.targets[t.type];
+          if (minutes) body.durationMinutes = minutes;
+          await api("POST", `/games/${state.gameId}/world-events`, body);
+          toast(`${t.label} started${minutes ? ` for ${minutes} min` : ""}.`);
+          gamePoller.now();
+        } catch (err) { toastError(err); }
+      });
+    });
+    card.append(go);
+    return card;
+  };
+  const chevron = '<svg class="chev" viewBox="0 0 8 8" aria-hidden="true"><path d="M2 1h1v1H2zM3 2h1v1H3zM4 3h1v2H4zM3 5h1v1H3zM2 6h1v1H2z"/></svg>';
+  $("eventsStart").replaceChildren(...EVENT_SECTIONS.map(([key, title, fits]) => {
+    const types = events.types.filter(fits);
+    if (!types.length) return null;
+    const details = el("details", "group event-section");
+    details.dataset.section = key;
+    details.open = events.open.has(key);
+    details.addEventListener("toggle", () => {
+      if (details.open) events.open.add(key); else events.open.delete(key);
+    });
+    const summary = el("summary", "btn");
+    summary.innerHTML = chevron;
+    const on = active.filter((e) => types.some((t) => t.type === e.type)).length;
+    summary.append(el("span", "grow", title), el("span", "small", on ? `${on} ON · ${types.length}` : String(types.length)));
+    const rows = el("div", "group-rows");
+    rows.append(...types.map(startCard));
+    details.append(summary, rows);
+    return details;
+  }).filter(Boolean));
+  if (!running) $("eventsStart").prepend(el("p", "dim small", "Events can only start while the game is running."));
+
+  const past = all.filter((e) => !e.inForce);
+  $("eventsRecord").replaceChildren(...(past.length ? past.map((e) => {
+    const card = el("div", "un-card");
+    const head = el("div", "un-head");
+    const who = e.targetPlayerId ? ` · ${nameOf(e.targetPlayerId)}` : "";
+    head.append(el("span", "un-title", eventLabel(e.type).toUpperCase() + who), el("span", "tag", `TICK ${e.startedTick}`));
+    card.append(head);
+    return card;
+  }) : [el("p", "dim news-empty", "No events yet.")]));
 }
 
 async function setPaused(pause) {
@@ -1269,7 +2143,7 @@ function blockReason(def, me, info) {
     if (!(me.military?.specialOps > 0)) return "Needs spies or special ops";
   }
   if (p.frozenUntilTick > info.currentTick && !isMilitary(def)) return "Frozen by the election";
-  const banned = unBan(def.actionType);
+  const banned = unBan(def.actionType) || eventBan(def.actionType);
   if (banned) return banned;
   if (usesLand(def) && freeLand(me) === 0) return "No free land";
   if (isDemolish(def) && ownedCount(me, def.actionType) === 0) return "Nothing to demolish";
@@ -1353,7 +2227,7 @@ function renderActions(me, info) {
     row.cost.textContent = done ? "" : costLabel(def);
     const busyCount = pendingOf(def.actionType).reduce((n, p) => n + p.quantity, 0);
     const levelNote = (def.maxLevel || 1) > 1 ? `Level ${def.level}/${def.maxLevel} · ` : "";
-    let text = `${levelNote}${reason || `${fmtDuration(def.durationMillis)} · ${def.description || ""}`}`;
+    let text = `${levelNote}${reason || `${fmtDuration(realMs(def.durationMillis))} · ${def.description || ""}`}`;
     if (busyCount && !reason) text = `${busyCount} under way · ${text}`;
     row.meta.textContent = text;
   }
@@ -1480,7 +2354,7 @@ function openSheet(type, opener, targetId = null) {
 
   const facts = [];
   if (type !== "SEND_MONEY") facts.push([takesQuantity(def) && !isStrike(type) ? "EACH" : "COST", costLabel(def)]);
-  facts.push(["TIME", fmtDuration(def.durationMillis)]);
+  facts.push(["TIME", fmtDuration(realMs(def.durationMillis))]);
   if (type in OWNED) {
     const n = ownedCount(me, type);
     facts.push(["OWNED", def.maxTotal != null ? `${n}/${def.maxTotal}` : String(n)]);
@@ -1698,7 +2572,7 @@ const news = {
   signature: "",
 };
 
-const NEWS_TAGS = { ATTACK: ["ATTACK", "bad"], ESPIONAGE: ["SPY", "warn"], DIPLOMACY: ["DIPLO", ""], UN: ["UN", "accent"], GAME_STARTED: ["GAME", "accent"] };
+const NEWS_TAGS = { ATTACK: ["ATTACK", "bad"], ESPIONAGE: ["SPY", "warn"], DIPLOMACY: ["DIPLO", ""], UN: ["UN", "accent"], WORLD: ["WORLD", "warn"], GAME_STARTED: ["GAME", "accent"] };
 const INTEL_RE = /^INTEL on (.+?) \((\d+)% confidence\) — Army: (.+?)\. Economy: (.+?)\. Tech detected: (.+?)\.$/s;
 const evTime = (ev) => Date.parse(ev.gameTime);
 /** Unread = newer than the last look, not counting echoes of your own public moves. */
@@ -2584,8 +3458,167 @@ function initGame() {
   for (const btn of document.querySelectorAll("[data-logout]")) {
     btn.addEventListener("click", logout);
   }
+  for (const btn of document.querySelectorAll("[data-gm-view]")) {
+    btn.addEventListener("click", () => selectGmView(btn.dataset.gmView));
+  }
   $("pauseBtn").addEventListener("click", () => setPaused(true));
   $("resumeBtn").addEventListener("click", () => setPaused(false));
+}
+
+// ---------------------------------------------------------------------
+// Site admin: the balance sheet (every price and stat, changed live)
+// ---------------------------------------------------------------------
+
+const balance = { groups: [], open: new Set(), query: "" };
+
+/** Shows the SITE ADMIN entry in the menu to the accounts the server lists as admins. */
+async function checkSiteAdmin() {
+  try {
+    const me = await api("GET", "/admin/me");
+    $("adminEntry").hidden = !me.admin;
+  } catch { $("adminEntry").hidden = true; }
+}
+
+async function openBalanceSheet() {
+  gameListPoller.stop();
+  show("admin");
+  $("adminGroups").replaceChildren(el("p", "dim", "Loading the balance sheet…"));
+  try {
+    balance.groups = (await api("GET", "/admin/balance")).groups;
+    renderBalance();
+  } catch (e) {
+    toastError(e);
+    openMenu();
+  }
+}
+
+const isMs = (s) => s.unit === "ms";
+/** What the input shows: durations in seconds. */
+const shownValue = (s, v) => (isMs(s) && v !== "" ? String(Number(v) / 1000) : v);
+/** What the server gets back: seconds turned into milliseconds. */
+function sentValue(s, v) {
+  const t = v.trim();
+  if (!isMs(s) || t === "") return t;
+  const n = Number(t.replace(",", "."));
+  return Number.isFinite(n) ? String(Math.round(n * 1000)) : t;
+}
+const changedCount = (g) => g.settings.filter((s) => s.overridden).length;
+const matches = (s, q) => !q || `${s.label} ${s.section || ""} ${s.key} ${s.hint || ""}`.toLowerCase().includes(q);
+
+function renderBalance() {
+  const q = balance.query.trim().toLowerCase();
+  let shown = 0, total = 0, changed = 0;
+  const chevron = '<svg class="chev" viewBox="0 0 8 8" aria-hidden="true"><path d="M2 1h1v1H2zM3 2h1v1H3zM4 3h1v2H4zM3 5h1v1H3zM2 6h1v1H2z"/></svg>';
+  const groups = balance.groups.map((g) => {
+    const hits = g.settings.filter((s) => matches(s, q));
+    total += g.settings.length;
+    changed += changedCount(g);
+    shown += hits.length;
+    if (!hits.length) return null;
+    const details = el("details", `group balance-group${g.key.startsWith("shop-") ? " shop" : ""}`);
+    details.open = !!q || balance.open.has(g.key);
+    details.addEventListener("toggle", () => {
+      if (q) return;
+      if (details.open) balance.open.add(g.key); else balance.open.delete(g.key);
+    });
+    const summary = el("summary", "btn");
+    summary.innerHTML = chevron;
+    const n = changedCount(g);
+    summary.append(el("span", "grow", g.title.toUpperCase()),
+      el("span", "small", n ? `${n} CHANGED · ${g.settings.length}` : String(g.settings.length)));
+    const body = el("div", "group-rows balance-rows");
+    if (g.description) body.append(el("p", "dim balance-desc", g.description));
+    if (g.key.startsWith("shop-")) body.append(...shopRows(hits));
+    else body.append(...hits.map(settingRow));
+    details.append(summary, body);
+    return details;
+  }).filter(Boolean);
+  $("adminGroups").replaceChildren(...(groups.length ? groups : [el("p", "dim", "No setting matches the search.")]));
+  $("adminCount").textContent = q ? `${shown} of ${total}` : `${total} settings · ${changed} changed`;
+}
+
+/** The shop: one card per item, its price, time and limit side by side and the description below. */
+function shopRows(settings) {
+  const items = new Map();
+  for (const s of settings) {
+    if (!items.has(s.section)) items.set(s.section, []);
+    items.get(s.section).push(s);
+  }
+  return [...items].map(([name, list]) => {
+    const card = el("div", "balance-item");
+    card.append(el("span", "balance-item-name", name.toUpperCase()));
+    const nums = el("div", "balance-item-nums");
+    nums.append(...list.filter((s) => s.type !== "TEXT").map((s) => field(s, true)));
+    card.append(nums, ...list.filter((s) => s.type === "TEXT").map((s) => field(s, true)));
+    return card;
+  });
+}
+
+function settingRow(s) {
+  const row = el("div", "balance-row");
+  const text = el("div", "balance-label");
+  text.append(el("span", "", s.label + (isMs(s) ? " (s)" : "")));
+  if (s.hint) text.append(el("span", "dim balance-hint", s.hint));
+  row.append(text, field(s, false));
+  return row;
+}
+
+/** An input for one setting: saved when it loses focus or on Enter; orange when it differs from the default. */
+function field(s, labelled) {
+  const wrap = el("label", `balance-field${s.overridden ? " changed" : ""}${s.type === "TEXT" ? " text" : ""}`);
+  if (labelled) wrap.append(el("span", "balance-field-label", s.label + (isMs(s) ? " (s)" : "")));
+  let input;
+  if (s.type === "BOOLEAN") {
+    input = el("select", "event-target");
+    for (const v of ["true", "false"]) { const o = el("option", "", v.toUpperCase()); o.value = v; input.append(o); }
+  } else {
+    input = el("input", "event-target");
+    input.type = "text";
+    if (s.type !== "TEXT") input.inputMode = s.type.startsWith("INTEGER") && !isMs(s) ? "numeric" : "decimal";
+    if (s.key.endsWith(".max-total")) input.placeholder = "no limit";
+  }
+  input.value = shownValue(s, s.value);
+  input.setAttribute("aria-label", `${s.section ? s.section + ": " : ""}${s.label}`);
+  const def = shownValue(s, s.defaultValue);
+  wrap.title = `Default: ${def === "" ? "none" : def}${s.updatedBy ? ` · changed by ${s.updatedBy}` : ""}\n${s.key}`;
+  const reset = el("button", "balance-reset", "↺");
+  reset.type = "button";
+  reset.title = `Back to the default (${def === "" ? "none" : def})`;
+  reset.hidden = !s.overridden;
+  reset.addEventListener("click", (e) => {
+    e.preventDefault();
+    saveSetting(s, null, wrap);
+  });
+  const save = () => {
+    const v = sentValue(s, input.value);
+    if (v === s.value) return;
+    saveSetting(s, v, wrap);
+  };
+  input.addEventListener("change", save);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } });
+  wrap.append(input, reset);
+  return wrap;
+}
+
+async function saveSetting(s, value, wrap) {
+  try {
+    const updated = value === null
+      ? await api("DELETE", `/admin/balance/settings?key=${encodeURIComponent(s.key)}`)
+      : await api("PUT", "/admin/balance/settings", { key: s.key, value });
+    Object.assign(s, updated);
+    toast(value === null ? `${s.section ? s.section + ": " : ""}${s.label} is back at ${shownValue(s, s.value) || "none"}.`
+      : `${s.section ? s.section + ": " : ""}${s.label} is now ${shownValue(s, s.value) || "none"}.`);
+  } catch (e) { toastError(e); }
+  renderBalance();
+  // keep the eye where it was: flash the field that just saved
+  const again = [...document.querySelectorAll("#adminGroups .balance-field")].find((f) => f.title.endsWith(s.key));
+  if (again) { again.classList.add("saved"); setTimeout(() => again.classList.remove("saved"), 1200); }
+}
+
+function initAdmin() {
+  $("adminOpenBtn").addEventListener("click", openBalanceSheet);
+  $("adminBackBtn").addEventListener("click", openMenu);
+  $("adminSearch").addEventListener("input", () => { balance.query = $("adminSearch").value; renderBalance(); });
 }
 
 // ---------------------------------------------------------------------
@@ -2598,6 +3631,7 @@ function init() {
   initAuth();
   initLobby();
   initGame();
+  initAdmin();
   if (state.sessionToken) enterLobby();
   else showAuth();
 }

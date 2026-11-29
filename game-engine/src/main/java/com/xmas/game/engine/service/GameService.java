@@ -39,6 +39,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +47,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class GameService {
+
+    /** Most actions the activity view returns in one go. */
+    private static final int MAX_ACTIVITY = 1000;
 
     private final GameRepository gameRepository;
     private final PlayerRepository playerRepository;
@@ -69,7 +73,7 @@ public class GameService {
                 .status(GameStatus.LOBBY)
                 .currentTick(0)
                 .gameTime(now)
-                .tickDurationMillis(clockProperties.getGameTimeStepMillis())
+                .tickDurationMillis(clockProperties.getTickMillis())
                 .createdAt(now)
                 .build();
         return gameRepository.save(game);
@@ -294,6 +298,15 @@ public class GameService {
     private GameEntity requireGame(UUID gameId) {
         return gameRepository.findById(gameId)
                 .orElseThrow(() -> new NotFoundException("Game not found: " + gameId));
+    }
+
+    /** Up to this many of the game's actions, newest first: only for the game master. */
+    @Transactional(readOnly = true)
+    public List<PendingActionEntity> activity(UUID gameId, UUID requestingPlayerId, int limit) {
+        requireGame(gameId);
+        requireAdmin(gameId, requestingPlayerId);
+        int capped = Math.min(Math.max(limit, 1), MAX_ACTIVITY);
+        return pendingActionRepository.findByGameIdNewestFirst(gameId, PageRequest.of(0, capped));
     }
 
     private void requireAdmin(UUID gameId, UUID requestingPlayerId) {

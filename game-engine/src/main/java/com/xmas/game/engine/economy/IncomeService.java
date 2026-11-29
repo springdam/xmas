@@ -30,15 +30,20 @@ public class IncomeService {
 
     /** Cash the player's economy earns per tick, before army upkeep. */
     public long perTick(UUID playerId, PlayerEconomyEntity e, int popularity) {
-        double farmIncome = (double) e.getFarms() * economyProperties.getFarmYield();
+        return perTick(playerId, e, popularity, YieldFactors.NONE);
+    }
+
+    /** As {@link #perTick(UUID, PlayerEconomyEntity, int)}, with each kind of building's yield scaled. */
+    public long perTick(UUID playerId, PlayerEconomyEntity e, int popularity, YieldFactors y) {
+        double farmIncome = (double) e.getFarms() * economyProperties.getFarmYield() * y.farms();
         // Farms feed industry; the most productive buildings get fed first.
         int food = economyProperties.industryCapacity(e.getFarms());
         int fedRobots = Math.min(e.getRobotFactories(), food);
         int fedFactories = Math.min(e.getFactories(), food - fedRobots);
-        double factoryIncome = (fedOutput(fedFactories, e.getFactories()) * economyProperties.getFactoryYield()
-                + fedOutput(fedRobots, e.getRobotFactories()) * economyProperties.getRobotFactoryYield())
+        double factoryIncome = (fedOutput(fedFactories, e.getFactories()) * economyProperties.getFactoryYield() * y.factories()
+                + fedOutput(fedRobots, e.getRobotFactories()) * economyProperties.getRobotFactoryYield() * y.robotFactories())
                 * researchModifierService.factoryIncomeMultiplier(playerId);
-        double bankIncome = (double) e.getBanks() * economyProperties.getBankYield()
+        double bankIncome = (double) e.getBanks() * economyProperties.getBankYield() * y.banks()
                 * researchModifierService.bankIncomeMultiplier(playerId);
         double raw = economyProperties.getBaseIncome() + farmIncome + factoryIncome + bankIncome;
         double total = raw

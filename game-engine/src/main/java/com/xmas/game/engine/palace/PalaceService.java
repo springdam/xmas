@@ -3,6 +3,7 @@ package com.xmas.game.engine.palace;
 import com.xmas.game.combat.random.RandomSource;
 import com.xmas.game.common.error.BadRequestException;
 import com.xmas.game.common.error.NotFoundException;
+import com.xmas.game.engine.config.GameClockProperties;
 import com.xmas.game.engine.config.PalaceProperties;
 import com.xmas.game.engine.domain.PalacePart;
 import com.xmas.game.engine.domain.PalaceStyle;
@@ -39,6 +40,7 @@ public class PalaceService {
     private final PalaceProperties properties;
     private final NewsService newsService;
     private final RandomSource random;
+    private final GameClockProperties clock;
 
     /** The player's palace, created bare on first use. */
     @Transactional
@@ -224,9 +226,15 @@ public class PalaceService {
         }
     }
 
-    /** Whether a war that started (or last changed) at {@code since} lasted long enough to earn a token on peace. */
-    public boolean longWar(Instant since) {
-        return since != null && since.isBefore(Instant.now().minusSeconds(properties.getMinWarMinutes() * 60));
+    /**
+     * Whether a war that started (or last changed) at {@code since} lasted long enough to earn a token on peace.
+     * The minimum is in minutes at normal speed, so it shrinks when the game ticks faster.
+     */
+    public boolean longWar(Instant since, UUID gameId) {
+        long tick = gameRepository.findById(gameId).map(GameEntity::getTickDurationMillis).filter(t -> t > 0)
+                .orElse(clock.getNormalTickMillis());
+        long minMillis = Math.round(properties.getMinWarMinutes() * 60_000.0 * tick / clock.getNormalTickMillis());
+        return since != null && since.isBefore(Instant.now().minusMillis(minMillis));
     }
 
     public long tierCost(int tier) {

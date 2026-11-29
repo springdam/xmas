@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import com.xmas.game.common.domain.Nation;
 import com.xmas.game.common.error.BadRequestException;
+import com.xmas.game.engine.config.GameClockProperties;
 import com.xmas.game.engine.config.PalaceProperties;
 import com.xmas.game.engine.domain.PalacePart;
 import com.xmas.game.engine.domain.PalaceStyle;
@@ -53,7 +54,7 @@ class PalaceServiceTest {
         GameRepository gameRepository = mock(GameRepository.class);
         when(gameRepository.findById(gameId)).thenReturn(Optional.empty());
         service = new PalaceService(palaceRepository, playerRepository, gameRepository,
-                new PalaceProperties(), newsService, () -> roll);
+                new PalaceProperties(), newsService, () -> roll, new GameClockProperties());
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.xmas.game.engine.mapper;
 
+import com.xmas.game.engine.api.model.ActionRecord;
+import com.xmas.game.engine.api.model.GameActivity;
 import com.xmas.game.engine.api.model.EconomyResponse;
 import com.xmas.game.engine.api.model.GameListing;
 import com.xmas.game.engine.api.model.GamePlayerSummary;
@@ -16,6 +18,7 @@ import com.xmas.game.engine.api.model.RelationResponse;
 import com.xmas.game.engine.api.model.RelationStatus;
 import com.xmas.game.engine.api.model.SpecialWeaponsResponse;
 import com.xmas.game.engine.entity.GameEntity;
+import com.xmas.game.engine.entity.PendingActionEntity;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.entity.PlayerEspionageEntity;
@@ -55,6 +58,25 @@ public final class GameMapper {
                 .nations((int) listing.players().stream().filter(p -> !p.isAdmin()).count())
                 .maxNations(com.xmas.game.common.domain.Nation.values().length)
                 .joined(listing.joined());
+    }
+
+    public static GameActivity toGameActivity(GameEntity game, List<PendingActionEntity> actions) {
+        return new GameActivity()
+                .currentTick(game.getCurrentTick())
+                .serverTime(java.time.Instant.now().atOffset(ZoneOffset.UTC))
+                .actions(actions.stream().map(GameMapper::toActionRecord).toList());
+    }
+
+    public static ActionRecord toActionRecord(PendingActionEntity action) {
+        return new ActionRecord()
+                .id(action.getId())
+                .actorPlayerId(action.getActorPlayerId())
+                .targetPlayerId(action.getTargetPlayerId())
+                .actionType(action.getActionType().name())
+                .quantity(action.getQuantity())
+                .status(ActionRecord.StatusEnum.fromValue(action.getStatus().name()))
+                .startedAt(action.getStartedAt().atOffset(ZoneOffset.UTC))
+                .completesAt(action.getCompletesAt().atOffset(ZoneOffset.UTC));
     }
 
     public static PlayerResponse toPlayerResponse(PlayerEntity player) {

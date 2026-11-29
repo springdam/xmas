@@ -33,4 +33,15 @@ public class NewsController implements NewsfeedApi {
                 .toList();
         return ResponseEntity.ok(body);
     }
+
+    @Override
+    public ResponseEntity<List<NewsEvent>> getGameNews(UUID gameId, String xSessionToken, Integer limit) {
+        UUID viewerId = sessionIdentity.requirePlayer(xSessionToken, gameId);
+        if (!playerDirectory.isAdmin(viewerId)) {
+            throw new ForbiddenException("Only the game admin can read every nation's news");
+        }
+        return ResponseEntity.ok(newsService.feedForGame(gameId, limit == null ? 50 : limit).stream()
+                .map(NewsMapper::toDto)
+                .toList());
+    }
 }

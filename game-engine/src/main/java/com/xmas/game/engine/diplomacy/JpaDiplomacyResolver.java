@@ -62,7 +62,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         boolean endedLongWar = relationRepository.findByPlayerLowAndPlayerHigh(low(actorId, targetId), high(actorId, targetId))
-                .filter(r -> r.getStatus() == RelationStatus.WAR && palaceService.longWar(r.getUpdatedAt()))
+                .filter(r -> r.getStatus() == RelationStatus.WAR && palaceService.longWar(r.getUpdatedAt(), actor.getGameId()))
                 .isPresent();
         setRelation(actorId, targetId, RelationStatus.PEACE);
         if (endedLongWar) {

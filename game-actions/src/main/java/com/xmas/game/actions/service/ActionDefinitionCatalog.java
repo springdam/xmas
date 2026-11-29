@@ -21,10 +21,17 @@ import org.springframework.stereotype.Service;
 public class ActionDefinitionCatalog {
 
     private final ActionProperties properties;
-    private final Map<ActionType, ActionDefinition> definitions = new EnumMap<>(ActionType.class);
+    /** Rebuilt as a whole on reload, so readers never see a half-built catalog. */
+    private volatile Map<ActionType, ActionDefinition> definitions = new EnumMap<>(ActionType.class);
 
     @PostConstruct
     void load() {
+        reload();
+    }
+
+    /** Builds the catalog again from the configuration, e.g. after the site admin changed a price. */
+    public void reload() {
+        Map<ActionType, ActionDefinition> definitions = new EnumMap<>(ActionType.class);
         properties.getDefinitions().forEach((type, cfg) -> definitions.put(type, ActionDefinition.builder()
                 .actionType(type)
                 .category(type.getCategory())
@@ -44,6 +51,7 @@ public class ActionDefinitionCatalog {
                         ? perLevel(cfg.getDurationMillis(), cfg.getMaxLevel(), properties.getResearchLevelDurationFactors())
                         : List.of())
                 .build()));
+        this.definitions = definitions;
         log.info("Loaded {} action definitions", definitions.size());
     }
 

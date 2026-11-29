@@ -8,6 +8,8 @@ game:
     war-strain-recovery-ticks: 2
     parade-cooldown-ticks: 2
     boost-recovery-ticks: 4
+  world-events:
+    ticks-per-minute: 2             # a "5 minute" event lasts 50 seconds
   un:
     voting-ticks: 12
     proposal-cooldown-ticks: 2

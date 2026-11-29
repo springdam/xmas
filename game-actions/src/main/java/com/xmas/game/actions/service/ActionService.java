@@ -53,9 +53,10 @@ public class ActionService {
         handler.validate(ctx);
         handler.begin(ctx);
 
-        long durationMillis = handler.durationMillis(ctx);
+        long durationMillis = pendingActionQueue.scaledDuration(actorPlayerId, handler.durationMillis(ctx));
         if (durationMillis <= 0) {
             handler.onComplete(ctx);
+            pendingActionQueue.recordCompleted(type, actorPlayerId, targetPlayerId, quantity, Instant.now());
             log.debug("Action {} by {} completed immediately", type, actorPlayerId);
             return ActionResult.builder()
                     .actionType(type)
