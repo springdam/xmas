@@ -32,25 +32,32 @@ public class WorldEventController implements WorldEventsApi {
     }
 
     @Override
+    public ResponseEntity<com.xmas.game.engine.api.model.HeadlineCatalog> listWorldHeadlines() {
+        return ResponseEntity.ok(WorldEventMapper.toHeadlines(worldEventService.headlines(),
+                worldEventService.headlineStrength()));
+    }
+
+    @Override
     public ResponseEntity<WorldEventOverview> getWorldEvents(UUID gameId, String xSessionToken) {
         sessionIdentity.requirePlayer(xSessionToken, gameId);
-        return ResponseEntity.ok(WorldEventMapper.toOverview(worldEventService.overview(gameId)));
+        return ResponseEntity.ok(WorldEventMapper.toOverview(worldEventService.overview(gameId), worldEventService::label));
     }
 
     @Override
     public ResponseEntity<WorldEvent> startWorldEvent(UUID gameId, String xSessionToken, WorldEventRequest request) {
         UUID playerId = sessionIdentity.requirePlayer(xSessionToken, gameId);
-        WorldEventEntity event = worldEventService.start(gameId, playerId,
-                WorldEventType.valueOf(request.getType().name()), request.getTargetPlayerId(),
-                request.getDurationMinutes());
+        WorldEventType type = WorldEventType.valueOf(request.getType().name());
+        WorldEventEntity event = type == WorldEventType.HEADLINE
+                ? worldEventService.startHeadline(gameId, playerId, request.getHeadlineKey(), request.getDurationMinutes())
+                : worldEventService.start(gameId, playerId, type, request.getTargetPlayerId(), request.getDurationMinutes());
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(WorldEventMapper.toEvent(event, gameService.getGame(gameId).getCurrentTick()));
+                .body(WorldEventMapper.toEvent(event, gameService.getGame(gameId).getCurrentTick(), worldEventService.label(event)));
     }
 
     @Override
     public ResponseEntity<WorldEvent> endWorldEvent(UUID gameId, UUID eventId, String xSessionToken) {
         UUID playerId = sessionIdentity.requirePlayer(xSessionToken, gameId);
         WorldEventEntity event = worldEventService.end(gameId, eventId, playerId);
-        return ResponseEntity.ok(WorldEventMapper.toEvent(event, gameService.getGame(gameId).getCurrentTick()));
+        return ResponseEntity.ok(WorldEventMapper.toEvent(event, gameService.getGame(gameId).getCurrentTick(), worldEventService.label(event)));
     }
 }

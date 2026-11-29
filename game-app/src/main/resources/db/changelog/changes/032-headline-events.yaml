@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 032-headline-events
+      author: xmas
+      changes:
+        - addColumn:
+            tableName: world_event
+            columns:
+              - column: { name: headline_key, type: VARCHAR(80) }

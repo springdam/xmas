@@ -63,6 +63,7 @@ public class WorldEventService {
     private final RandomSource random;
     private final WorldEventProperties properties;
     private final NewsService newsService;
+    private final HeadlineCatalog headlines;
 
     /**
      * An event the game master can start: {@code forbids} lists what it stops while in force, and
@@ -77,6 +78,7 @@ public class WorldEventService {
 
     public List<TypeInfo> types() {
         return Arrays.stream(WorldEventType.values())
+                .filter(type -> type != WorldEventType.HEADLINE)   // headlines have their own catalog
                 .map(type -> new TypeInfo(type, describe(type), type.isTimed() ? banner(type) : null,
                         type.isTimed() ? defaultMinutes(type) : 0,
                         Arrays.stream(ActionType.values()).filter(action -> forbids(type, action)).toList()))
@@ -98,6 +100,9 @@ public class WorldEventService {
     @Transactional
     public WorldEventEntity start(UUID gameId, UUID requesterId, WorldEventType type, UUID targetId,
                                   Integer durationMinutes) {
+        if (type == WorldEventType.HEADLINE) {
+            throw new BadRequestException("Start a headline with its headlineKey");
+        }
         GameEntity game = running(gameId);
         requireAdmin(game, requesterId);
         List<PlayerEntity> standing = standing(gameId);
@@ -146,7 +151,7 @@ public class WorldEventService {
         event.setEffectiveUntilTick(game.getCurrentTick());
         eventRepository.save(event);
         newsService.record(gameId, NewsType.WORLD, NewsVisibility.PUBLIC, null, null,
-                "The %s is over.".formatted(event.getType().getLabel()), game.getGameTime());
+                "The %s is over.".formatted(label(event)), game.getGameTime());
         return event;
     }
 
@@ -194,6 +199,10 @@ public class WorldEventService {
                         ? new YieldFactors(1, 1, down, 1) : YieldFactors.NONE;
                 case RATE_CUT -> new YieldFactors(1, 1, 1, up);
                 case TECH_SELLOFF -> new YieldFactors(1, 1, 1, down);
+                case HEADLINE -> headlines.find(event.getHeadlineKey())
+                        .map(h -> new YieldFactors(1 + h.farms() * strength(), 1 + h.factories() * strength(),
+                                1 + h.robotFactories() * strength(), 1 + h.banks() * strength()))
+                        .orElse(YieldFactors.NONE);
                 default -> YieldFactors.NONE;
             });
         }
@@ -215,7 +224,7 @@ public class WorldEventService {
         return inForce(game)
                 .filter(e -> forbids(e.getType(), type))
                 .findFirst()
-                .map(e -> "Not during the %s (%s left)".formatted(e.getType().getLabel(),
+                .map(e -> "Not during the %s (%s left)".formatted(label(e),
                         UnService.duration(game, e.getEffectiveUntilTick() - game.getCurrentTick())));
     }
 
@@ -233,6 +242,99 @@ public class WorldEventService {
             case EMAIL_OUTAGE -> type == ActionType.GATHER_INTELLIGENCE;
             default -> false;
         };
+    }
+
+    /** The real 2026 headlines the game master can start. */
+    public List<Headline> headlines() {
+        return headlines.all();
+    }
+
+    public double headlineStrength() {
+        return strength();
+    }
+
+    /**
+     * Starts a real 2026 headline: its one-off popularity and cash at once, its yields, prices and times
+     * for the chosen minutes (a headline with only one-off effects has no duration).
+     */
+    @Transactional
+    public WorldEventEntity startHeadline(UUID gameId, UUID requesterId, String key, Integer durationMinutes) {
+        Headline headline = headlines.find(key)
+                .orElseThrow(() -> new BadRequestException("No headline " + key));
+        GameEntity game = running(gameId);
+        requireAdmin(game, requesterId);
+        List<PlayerEntity> standing = standing(gameId);
+        if (standing.isEmpty()) {
+            throw new BadRequestException("No standing nation for the headline to hit");
+        }
+        long ticks = 0;
+        if (headline.timed()) {
+            int chosen = durationMinutes == null ? properties.getDefaultDurationMinutes() : durationMinutes;
+            if (!properties.getDurationMinutes().contains(chosen)) {
+                throw new BadRequestException("A headline lasts one of %s minutes".formatted(properties.getDurationMinutes()));
+            }
+            ticks = chosen * properties.getTicksPerMinute();
+            if (inForce(game).anyMatch(e -> key.equals(e.getHeadlineKey()))) {
+                throw new BadRequestException("\"%s\" is already in the news".formatted(headline.title()));
+            }
+        } else if (durationMinutes != null) {
+            throw new BadRequestException("\"%s\" happens at once and has no duration".formatted(headline.title()));
+        }
+        long tick = game.getCurrentTick();
+        WorldEventEntity event = WorldEventEntity.builder()
+                .id(UUID.randomUUID()).gameId(gameId).type(WorldEventType.HEADLINE).headlineKey(key)
+                .startedTick(tick).effectiveUntilTick(tick + ticks).build();
+        int popularity = (int) Math.round(headline.popularity() * strength());
+        long cash = Math.round(headline.cashAmount() * strength());
+        double share = headline.cashShare() * strength();
+        for (PlayerEntity player : standing) {
+            if (popularity != 0) {
+                addPopularity(player, popularity);
+            }
+            if (cash != 0 || share != 0) {
+                long change = cash + Math.round(player.getCash() * share);
+                player.setCash(Math.max(0, player.getCash() + change));
+            }
+            playerRepository.save(player);
+        }
+        eventRepository.save(event);
+        String text = "BREAKING: " + headline.headline()
+                + (ticks > 0 ? " (for %s)".formatted(UnService.duration(game, ticks)) : "");
+        newsService.record(gameId, NewsType.WORLD, NewsVisibility.PUBLIC, null, null, text, game.getGameTime());
+        log.info("Headline {} started in game {}", key, gameId);
+        return event;
+    }
+
+    /** What actions of this category cost under the headlines in force (1.0 = list price). */
+    @Transactional(readOnly = true)
+    public double priceFactor(GameEntity game, ActionCategory category) {
+        return headlinesInForce(game)
+                .mapToDouble(h -> 1 + h.price().getOrDefault(category, 0.0) * strength())
+                .reduce(1.0, (a, b) -> a * b);
+    }
+
+    /** How long this kind of action takes under the headlines in force (1.0 = as configured). */
+    @Transactional(readOnly = true)
+    public double timeFactor(GameEntity game, boolean research) {
+        return headlinesInForce(game)
+                .mapToDouble(h -> 1 + (research ? h.researchTime() : h.buildTime()) * strength())
+                .reduce(1.0, (a, b) -> a * b);
+    }
+
+    /** An event's name for news and messages: a headline's title, else its type's label. */
+    public String label(WorldEventEntity event) {
+        return event.getType() == WorldEventType.HEADLINE
+                ? headlines.find(event.getHeadlineKey()).map(Headline::title).orElse("headline")
+                : event.getType().getLabel();
+    }
+
+    private Stream<Headline> headlinesInForce(GameEntity game) {
+        return inForce(game).filter(e -> e.getType() == WorldEventType.HEADLINE)
+                .map(e -> headlines.find(e.getHeadlineKey())).flatMap(Optional::stream);
+    }
+
+    private double strength() {
+        return properties.getHeadlineStrength();
     }
 
     /** Carries out the event's one-off effect and returns its headline ({@code lasts} is its duration). */
@@ -358,6 +460,7 @@ public class WorldEventService {
                 yield "WORLD EVENT: A spy scandal! Agents are unmasked everywhere: %d spies lose their cover."
                         .formatted(lost);
             }
+            case HEADLINE -> throw new IllegalStateException("Headlines start through startHeadline");
         };
     }
 
@@ -548,6 +651,7 @@ public class WorldEventService {
                     .formatted(properties.getMinorPopularityChange());
             case GAFFE -> "The leader you name, or a random one, loses %d popularity."
                     .formatted(properties.getMinorPopularityChange());
+            case HEADLINE -> "A real 2026 headline: see the headline catalog.";
             case TYCOON_SPY_AFFAIR -> "A nation's chip tycoon is caught with an alleged spy: the leader you name, or a random one, loses %d popularity, and that nation's robot factories yield %d%% less while it lasts."
                     .formatted(properties.getMinorPopularityChange(), minorPercent());
         };

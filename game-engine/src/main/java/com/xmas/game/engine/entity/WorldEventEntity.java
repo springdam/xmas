@@ -40,6 +40,10 @@ public class WorldEventEntity {
     @Column(name = "target_player_id")
     private UUID targetPlayerId;
 
+    /** For a HEADLINE event: which real 2026 headline it is (the HeadlineCatalog's key). */
+    @Column(name = "headline_key")
+    private String headlineKey;
+
     @Column(name = "started_tick", nullable = false)
     private long startedTick;
 

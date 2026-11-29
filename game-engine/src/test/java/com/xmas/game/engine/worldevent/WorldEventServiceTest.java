@@ -96,8 +96,20 @@ class WorldEventServiceTest {
         when(espionageRepository.findById(any())).thenAnswer(i -> Optional.ofNullable(spies.get(i.<UUID>getArgument(0))));
 
         service = new WorldEventService(eventRepository, playerRepository, gameRepository, economyRepository,
-                militaryRepository, espionageRepository, () -> roll, properties, newsService);
+                militaryRepository, espionageRepository, () -> roll, properties, newsService, headlines);
     }
+
+    /** Two real-world headlines for the tests: one mixed and timed, one a one-off fine. */
+    private final HeadlineCatalog headlines = new HeadlineCatalog(java.util.List.of(
+            HeadlineCatalog.parse(java.util.Map.of("key", "drought-and-chips", "title", "Drought and chips",
+                    "theme", "Weather & climate", "headline", "A drought, but a chip glut.",
+                    "effects", java.util.Map.of(
+                            "yield", java.util.Map.of("farms", -0.10, "robotFactories", 0.05),
+                            "price", java.util.Map.of("ARMY", 0.10),
+                            "time", java.util.Map.of("research", -0.10)))),
+            HeadlineCatalog.parse(java.util.Map.of("key", "global-fine", "title", "Global fine",
+                    "theme", "Finance", "headline", "Regulators fine everyone.",
+                    "effects", java.util.Map.of("popularity", -2, "cash", java.util.Map.of("amount", -10000))))));
 
     @Test
     void onlyTheAdminOfARunningGameStartsEvents() {
@@ -348,7 +360,7 @@ class WorldEventServiceTest {
 
     @Test
     void everyTimedEventHasABannerAndADefaultDuration() {
-        assertThat(service.types()).hasSize(WorldEventType.values().length).allSatisfy(t -> {
+        assertThat(service.types()).hasSize(WorldEventType.values().length - 1).allSatisfy(t -> {   // all but HEADLINE
             if (t.type().isTimed()) {
                 assertThat(t.banner()).isNotBlank();
                 assertThat(t.defaultMinutes()).isEqualTo(t.type().isMinor() ? 15 : 10);
@@ -365,5 +377,52 @@ class WorldEventServiceTest {
                 .cash(cash).popularity(popularity).build();
         players.put(player.getId(), player);
         return player;
+    }
+
+    @Test
+    void aMixedHeadlineChangesYieldsPricesAndTimesWhileItLasts() {
+        service.startHeadline(gameId, admin.getId(), "drought-and-chips", 5);
+
+        YieldFactors yields = service.yieldFactors(game, usa.getId());
+        assertThat(yields.farms()).isCloseTo(0.90, within(1e-9));
+        assertThat(yields.robotFactories()).isCloseTo(1.05, within(1e-9));
+        assertThat(service.priceFactor(game, com.xmas.game.actions.domain.ActionCategory.ARMY)).isCloseTo(1.10, within(1e-9));
+        assertThat(service.priceFactor(game, com.xmas.game.actions.domain.ActionCategory.ECONOMY)).isEqualTo(1.0);
+        assertThat(service.timeFactor(game, true)).isCloseTo(0.90, within(1e-9));
+        assertThat(service.timeFactor(game, false)).isEqualTo(1.0);
+
+        game.setCurrentTick(100 + 5 * properties.getTicksPerMinute());   // five minutes later
+        assertThat(service.yieldFactors(game, usa.getId())).isEqualTo(YieldFactors.NONE);
+    }
+
+    @Test
+    void aOneOffHeadlineHitsEveryNationAtOnceAndHasNoDuration() {
+        assertThatThrownBy(() -> service.startHeadline(gameId, admin.getId(), "global-fine", 5))
+                .hasMessageContaining("happens at once");
+
+        service.startHeadline(gameId, admin.getId(), "global-fine", null);
+
+        assertThat(usa.getCash()).isEqualTo(390_000);
+        assertThat(usa.getPopularity()).isEqualTo(58);
+        assertThat(iran.getPopularity()).isEqualTo(38);
+    }
+
+    @Test
+    void theStrengthScalesEveryHeadlineEffect() {
+        properties.setHeadlineStrength(0.5);
+        service.startHeadline(gameId, admin.getId(), "drought-and-chips", 10);
+
+        assertThat(service.yieldFactors(game, usa.getId()).farms()).isCloseTo(0.95, within(1e-9));
+        assertThat(service.headlines().get(0).summary(0.5)).isEqualTo(
+                "Farms −5% · Robot factories +3% · Army 5% dearer · Research 5% faster");
+    }
+
+    @Test
+    void headlinesAreNotListedWithTheClassicEventsAndCantStartWithoutAKey() {
+        assertThat(service.types()).noneMatch(t -> t.type() == WorldEventType.HEADLINE);
+        assertThatThrownBy(() -> service.start(gameId, admin.getId(), WorldEventType.HEADLINE, null, 5))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.startHeadline(gameId, admin.getId(), "nope", 5))
+                .hasMessageContaining("No headline");
     }
 }
