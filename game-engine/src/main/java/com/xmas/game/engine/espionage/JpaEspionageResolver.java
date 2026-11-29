@@ -263,8 +263,7 @@ public class JpaEspionageResolver implements EspionageResolver {
             return;
         }
         PlayerEspionageEntity targetEsp = espionage(targetId);
-        int killed = targetEsp.getCounterIntel() == 0 ? 0
-                : Math.max(1, scaled(targetEsp.getCounterIntel(), properties.getInsurgencyPoliceFraction()));
+        int killed = Math.min(targetEsp.getCounterIntel(), properties.getInsurgencyPoliceKilled());
         targetEsp.setCounterIntel(targetEsp.getCounterIntel() - killed);
         espionageRepository.save(targetEsp);
         record(actor, target, killed == 0

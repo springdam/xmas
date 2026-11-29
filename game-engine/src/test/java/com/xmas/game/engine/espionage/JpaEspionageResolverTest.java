@@ -202,15 +202,15 @@ class JpaEspionageResolverTest {
     }
 
     @Test
-    void anInsurgencyGetsPastAWallOfSecretPoliceAndThinsItOut() {
+    void anInsurgencyGetsPastAWallOfSecretPoliceAndKillsThreeOfThem() {
         targetEsp.setCounterIntel(100);   // a "wall": sabotage would succeed only 10 / (10 + 100 + 2) = 9%
         // The police count a quarter: 10 / (10 + 25 + 2) = 27%, so a roll of 0.2 succeeds.
         resolver(0.2).stokeInsurgency(actorId, targetId);
 
-        assertThat(targetEsp.getCounterIntel()).isEqualTo(60);   // 40% killed
+        assertThat(targetEsp.getCounterIntel()).isEqualTo(97);
         assertThat(actorEsp.getSpies()).isEqualTo(10);
         verify(newsService).record(any(), any(), any(), any(), any(),
-                eq("RUSSIA stoked an insurgency in DENMARK: the mob killed 40 officers of the secret police."), any());
+                eq("RUSSIA stoked an insurgency in DENMARK: the mob killed 3 officers of the secret police."), any());
     }
 
     @Test
@@ -231,12 +231,8 @@ class JpaEspionageResolverTest {
     }
 
     @Test
-    void evenASmallForceIsWorthOneOfficer() {
-        targetEsp.setCounterIntel(2);   // 40% of 2 rounds to 1
-        resolver(0.0).stokeInsurgency(actorId, targetId);
-        assertThat(targetEsp.getCounterIntel()).isEqualTo(1);
-
-        targetEsp.setCounterIntel(1);   // 40% of 1 rounds to 0, but at least one goes
+    void aSmallForceIsWipedOutButNeverBelowZero() {
+        targetEsp.setCounterIntel(2);
         resolver(0.0).stokeInsurgency(actorId, targetId);
         assertThat(targetEsp.getCounterIntel()).isZero();
     }
