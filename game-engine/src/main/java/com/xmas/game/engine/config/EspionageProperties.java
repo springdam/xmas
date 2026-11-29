@@ -25,11 +25,12 @@ public class EspionageProperties {
 
     /**
      * Stoking an insurgency: the insurgents hide among the people, so the target's secret police
-     * count only this share against it, and a success kills this many of them. Keep the op's price
-     * above what that many cost to hire, so even a sure success is a net loss for the attacker.
+     * count only this share against it, and a success kills between min and max of them (rolled).
+     * Keep the op's price above what max cost to hire, so even a sure success is a net loss.
      */
     private double insurgencyDefenseFactor = 0.25;
-    private int insurgencyPoliceKilled = 3;
+    private int insurgencyPoliceKilledMin = 1;
+    private int insurgencyPoliceKilledMax = 3;
 
     /** Fraction of the target's cash lost when their leader is assassinated. */
     private double assassinationCashPenalty = 0.25;

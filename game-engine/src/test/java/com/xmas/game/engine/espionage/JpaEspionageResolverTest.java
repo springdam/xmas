@@ -202,10 +202,11 @@ class JpaEspionageResolverTest {
     }
 
     @Test
-    void anInsurgencyGetsPastAWallOfSecretPoliceAndKillsThreeOfThem() {
+    void anInsurgencyGetsPastAWallOfSecretPoliceAndKillsOneToThreeOfThem() {
         targetEsp.setCounterIntel(100);   // a "wall": sabotage would succeed only 10 / (10 + 100 + 2) = 9%
-        // The police count a quarter: 10 / (10 + 25 + 2) = 27%, so a roll of 0.2 succeeds.
-        resolver(0.2).stokeInsurgency(actorId, targetId);
+        // The police count a quarter: 10 / (10 + 25 + 2) = 27%, so a roll of 0.2 succeeds;
+        // the second roll picks how many die: 0.99 -> 3.
+        resolver(0.2, 0.99).stokeInsurgency(actorId, targetId);
 
         assertThat(targetEsp.getCounterIntel()).isEqualTo(97);
         assertThat(actorEsp.getSpies()).isEqualTo(10);
@@ -231,9 +232,18 @@ class JpaEspionageResolverTest {
     }
 
     @Test
+    void theMobKillsBetweenOneAndThree() {
+        targetEsp.setCounterIntel(100);
+        resolver(0.0, 0.0).stokeInsurgency(actorId, targetId);    // lowest roll: 1
+        assertThat(targetEsp.getCounterIntel()).isEqualTo(99);
+        resolver(0.0, 0.5).stokeInsurgency(actorId, targetId);    // middle: 2
+        assertThat(targetEsp.getCounterIntel()).isEqualTo(97);
+    }
+
+    @Test
     void aSmallForceIsWipedOutButNeverBelowZero() {
         targetEsp.setCounterIntel(2);
-        resolver(0.0).stokeInsurgency(actorId, targetId);
+        resolver(0.0, 0.99).stokeInsurgency(actorId, targetId);   // rolled 3, only 2 to kill
         assertThat(targetEsp.getCounterIntel()).isZero();
     }
 }
