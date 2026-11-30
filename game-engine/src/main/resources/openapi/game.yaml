@@ -1184,6 +1184,13 @@ components:
           description: Spaceship parts built for the Mars mission (SPACE_*). Only on your own state.
           items:
             type: string
+        spaceSighting:
+          type: string
+          description: >-
+            What your spy satellite sees of this rival's Mars programme from orbit (only on a rival's
+            state seen through satellite intel): NONE (no launch tower), LAUNCH_TOWER, EARLY (2-4 of
+            10 parts), HALFWAY (5-7), NEARLY_DONE (8-9) or READY (complete, can launch at any moment).
+          enum: [NONE, LAUNCH_TOWER, EARLY, HALFWAY, NEARLY_DONE, READY]
         researchLevels:
           type: object
           description: Level per researched tech (e.g. RESEARCH_CRYPTOGRAPHY -> 2).

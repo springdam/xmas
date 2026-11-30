@@ -25,6 +25,7 @@ import com.xmas.game.engine.domain.PalaceStyle;
 import com.xmas.game.engine.mapper.GameMapper;
 import com.xmas.game.engine.palace.PalaceService;
 import com.xmas.game.engine.space.JpaSpaceGateway;
+import com.xmas.game.engine.space.SpaceIntelService;
 import com.xmas.game.engine.service.GameService;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,7 @@ public class GameController implements GameApi {
     private final PopularityBoostService popularityBoostService;
     private final PalaceService palaceService;
     private final JpaSpaceGateway spaceGateway;
+    private final SpaceIntelService spaceIntelService;
     private final com.xmas.game.engine.config.GameClockProperties clockProperties;
     private final com.xmas.game.engine.research.JpaResearchGateway researchGateway;
 
@@ -142,7 +144,7 @@ public class GameController implements GameApi {
         UUID viewerId = sessionIdentity.requirePlayer(xSessionToken, player.getGameId());
         // The game master (admin, no nation) sees every nation in full, like its own leader does.
         boolean gameMaster = !viewerId.equals(playerId) && gameService.getPlayer(viewerId).isAdmin();
-        boolean fullView = viewerId.equals(playerId) || gameMaster || gameService.hasSatelliteIntel(viewerId);
+        boolean fullView = viewerId.equals(playerId) || gameMaster || spaceIntelService.hasSatelliteIntel(viewerId);
         // Palaces are public: everyone sees everyone's, but only you see your unspent tokens.
         PlayerPalaceEntity palaceEntity = palaceService.palace(playerId);
         PalaceResponse palace = GameMapper.toPalaceResponse(palaceEntity, palaceService.value(palaceEntity),
@@ -175,6 +177,10 @@ public class GameController implements GameApi {
         if (viewerId.equals(playerId) || gameMaster) {
             // The Mars mission is secret: only on your own state (and the game master's), never through satellites.
             state.spaceProgram(spaceGateway.parts(playerId).stream().map(Enum::name).toList());
+        } else {
+            // A rival seen through a satellite: only the hardware on the pad, never the parts list.
+            state.spaceSighting(PlayerStateResponse.SpaceSightingEnum.fromValue(
+                    spaceIntelService.sighting(playerId).name()));
         }
         if (viewerId.equals(playerId)) {
             // Your own parade outlook; rivals (even with satellites) don't see it.

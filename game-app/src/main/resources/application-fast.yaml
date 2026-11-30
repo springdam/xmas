@@ -53,6 +53,8 @@ game:
         duration-millis: 5000
       gather-intelligence:
         duration-millis: 5000
+      infiltrate-space-program:
+        duration-millis: 5000
       build-espionage-satellite:
         duration-millis: 0
       build-nuke:

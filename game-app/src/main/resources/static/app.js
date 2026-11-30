@@ -2334,6 +2334,7 @@ const LABELS = {
   PERFORM_HEIST: "HEIST",
   STOKE_INSURGENCY: "STOKE INSURGENCY",
   GATHER_INTELLIGENCE: "GATHER INTEL",
+  INFILTRATE_SPACE_PROGRAM: "INFILTRATE SPACE PROGRAM",
   SPECIAL_WEAPON_ATTACK: "FISSION STRIKE",
   THERMONUCLEAR_STRIKE: "THERMONUCLEAR STRIKE",
   BUILD_NUKE: "BUILD FISSION WARHEAD",
@@ -2373,6 +2374,8 @@ const FOOD_RULE = "Each farm feeds 3 factories or robot factories. Any beyond th
 /** Extra warnings shown in the dialog, from the game rules. */
 const WARNINGS = {
   ASSASSINATE_LEADER: `Only succeeds if the target's popularity is below ${VULNERABLE_BELOW}%. You pay either way.`,
+  INFILTRATE_SPACE_PROGRAM: "The better your odds, the tighter the part count, and the likelier you learn what they are building now. "
+    + "A finished ship is always spotted. A spy satellite sharpens the report. Allowed under an Espionage Convention.",
   SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all.",
   THERMONUCLEAR_STRIKE: "An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all.",
   ATTACK: "Everyone sees it coming: the attack lands after a delay. One attack per nation at a time.",
@@ -2403,7 +2406,7 @@ const WARNINGS = {
 /** Spy operations: they need agents, and a failure can cost spies. */
 const COVERT = new Set([
   "PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
-  "GATHER_INTELLIGENCE", "ASSASSINATE_LEADER", "VANDALIZE_PALACE", "STOKE_INSURGENCY",
+  "GATHER_INTELLIGENCE", "INFILTRATE_SPACE_PROGRAM", "ASSASSINATE_LEADER", "VANDALIZE_PALACE", "STOKE_INSURGENCY",
 ]);
 const SPY_RISK = "If it fails, some of your spies may be caught, and the target may learn who sent them. "
   + "Your spies run one operation per nation at a time.";
@@ -2988,6 +2991,8 @@ const news = {
 
 const NEWS_TAGS = { ATTACK: ["ATTACK", "bad"], ESPIONAGE: ["SPY", "warn"], DIPLOMACY: ["DIPLO", ""], UN: ["UN", "accent"], WORLD: ["WORLD", "warn"], GAME_STARTED: ["GAME", "accent"] };
 const INTEL_RE = /^INTEL on (.+?) \((\d+)% confidence\) — Army: (.+?)\. Economy: (.+?)\. Tech detected: (.+?)\.$/s;
+/** An Infiltrate Space Program report (only ever your own). */
+const SPACE_INTEL_RE = /^SPACE INTEL on /;
 const evTime = (ev) => Date.parse(ev.gameTime);
 /** Unread = newer than the last look, not counting echoes of your own public moves. */
 const isUnreadAfter = (ev, mark) => evTime(ev) > mark
@@ -3000,6 +3005,7 @@ const INTEL_LABELS = {
 const involvesMe = (ev) => ev.actorPlayerId === state.playerId || ev.targetPlayerId === state.playerId;
 
 function newsTag(ev) {
+  if (SPACE_INTEL_RE.test(ev.headline)) return ["MARS", "good"];
   if (INTEL_RE.test(ev.headline)) return ["INTEL", "good"];
   if (/nuclear|warhead/i.test(ev.headline)) return ["NUKE", "bad"];
   if (/palace/i.test(ev.headline)) return ["PALACE", "accent"];
@@ -3564,6 +3570,8 @@ const relationWith = (id) => (game.me?.relations || []).find((r) => r.otherPlaye
 const rosterEntry = (id) => world.roster.find((p) => p.id === id);
 const latestIntel = (id) => news.events.find((ev) =>
   ev.targetPlayerId === id && ev.actorPlayerId === state.playerId && INTEL_RE.test(ev.headline));
+const latestSpaceIntel = (id) => news.events.find((ev) =>
+  ev.targetPlayerId === id && ev.actorPlayerId === state.playerId && SPACE_INTEL_RE.test(ev.headline));
 
 function receiveRoster(roster) {
   world.roster = roster;
@@ -3787,10 +3795,43 @@ function palaceThumb(p) {
   return wrap;
 }
 
+/** What a spy satellite makes out of a rival's Mars programme from orbit. */
+const SIGHTINGS = {
+  NONE: "No launch tower: no sign of a programme",
+  LAUNCH_TOWER: "A launch tower, nothing more yet (1 of 10)",
+  EARLY: "Early stages (2-4 of 10 parts)",
+  HALFWAY: "About halfway (5-7 of 10 parts)",
+  NEARLY_DONE: "Nearly done (8-9 of 10 parts)",
+  READY: "SHIP ON THE PAD: it can launch at any moment!",
+};
+
+/** Mars intel on a rival: the satellite's view from orbit and the spies' latest report. */
+function marsIntel(p, theirs) {
+  const out = [];
+  if (theirs?.spaceSighting) {
+    const line = el("div", "full");
+    line.append(el("span", "k", "Mars (from orbit): "),
+      el("span", theirs.spaceSighting === "READY" ? "bad" : "", SIGHTINGS[theirs.spaceSighting] || theirs.spaceSighting));
+    out.push(line);
+  }
+  const report = latestSpaceIntel(p.id);
+  if (report) {
+    const line = el("div", "full");
+    const body = tidy(report.headline).replace(/^SPACE INTEL on .+? — /, "");
+    line.append(el("span", "k", `Mars (spies, tick ${eventTick(report) ?? "?"}): `),
+      el("span", /SHIP COMPLETE/.test(body) ? "bad" : "", body));
+    out.push(line);
+  }
+  if (!out.length) {
+    out.push(el("p", "dim small", "Their Mars programme is a secret. Infiltrate Space Program needs spies; a satellite sees the pad from orbit."));
+  }
+  return out;
+}
+
 function intelSection(p) {
   const wrap = el("div", "stack6");
   const theirs = world.detail.get(p.id)?.state;
-  wrap.append(warsLine(theirs));
+  wrap.append(warsLine(theirs), ...marsIntel(p, theirs));
 
   if (theirs?.military) {
     const title = el("div", "intel-title");
