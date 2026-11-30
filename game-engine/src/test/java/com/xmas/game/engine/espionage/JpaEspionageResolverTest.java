@@ -2,7 +2,9 @@ package com.xmas.game.engine.espionage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.doubleThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -32,6 +34,7 @@ import com.xmas.game.engine.repository.PlayerMilitaryRepository;
 import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.repository.PlayerResearchRepository;
 import com.xmas.game.engine.research.ResearchModifierService;
+import com.xmas.game.engine.space.SpaceIntelService;
 import com.xmas.game.actions.domain.ActionType;
 import com.xmas.game.newsfeed.domain.NewsVisibility;
 import com.xmas.game.newsfeed.service.NewsService;
@@ -55,6 +58,7 @@ class JpaEspionageResolverTest {
     private final IncomeService incomeService = mock(IncomeService.class);
     private final PlayerResearchRepository researchRepository = mock(PlayerResearchRepository.class);
     private final ResearchGateway researchGateway = mock(ResearchGateway.class);
+    private final SpaceIntelService spaceIntelService = mock(SpaceIntelService.class);
     private long targetCash = 0;
     private PlayerEntity actor;
     private PlayerEntity target;
@@ -96,7 +100,7 @@ class JpaEspionageResolverTest {
                 // building rolls of 0.15 against cyber strength 0.2 x fragility:
                 // farms 0.05, factories 0.12 survive; banks 0.16, robot factories 0.2 fall
                 new BuildingDamageService(new EconomyProperties(), () -> 0.15),
-                incomeService, mock(PalaceService.class));
+                incomeService, mock(PalaceService.class), spaceIntelService);
     }
 
     @Test
@@ -147,6 +151,42 @@ class JpaEspionageResolverTest {
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.ACTOR_ONLY), eq(actorId), eq(targetId),
                 argThat(h -> h.startsWith("INTEL on DENMARK")), any());
         verify(newsService, never()).record(any(), any(), eq(NewsVisibility.INVOLVED_ONLY), any(), any(), any(), any());
+    }
+
+    @Test
+    void infiltratingASpaceProgrammeReportsInSecretAtTheOddsOfSuccess() {
+        // 10 spies vs 10 secret police: success 10/22, roll 0 succeeds; that chance is the report's clarity.
+        when(spaceIntelService.report(any(), anyDouble(), anyDouble(), any())).thenReturn("SPACE INTEL on DENMARK");
+
+        resolver(0.0).infiltrateSpaceProgram(actorId, targetId);
+
+        verify(spaceIntelService).report(eq(target), doubleThat(c -> Math.abs(c - 10.0 / 22) < 1e-9), eq(0.5), any());
+        verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.ACTOR_ONLY), eq(actorId), eq(targetId),
+                eq("SPACE INTEL on DENMARK"), any());
+        verify(newsService, never()).record(any(), any(), eq(NewsVisibility.INVOLVED_ONLY), any(), any(), any(), any());
+        assertThat(actorEsp.getSpies()).isEqualTo(10);
+    }
+
+    @Test
+    void aSpySatelliteSharpensTheSpaceReport() {
+        when(spaceIntelService.hasSatelliteIntel(actorId)).thenReturn(true);
+        when(spaceIntelService.report(any(), anyDouble(), anyDouble(), any())).thenReturn("SPACE INTEL on DENMARK");
+
+        resolver(0.0).infiltrateSpaceProgram(actorId, targetId);
+
+        verify(spaceIntelService).report(eq(target), doubleThat(c -> Math.abs(c - (10.0 / 22 + 0.2)) < 1e-9), eq(0.5), any());
+    }
+
+    @Test
+    void aFailedInfiltrationTellsTheTargetSomeoneWasSnooping() {
+        targetEsp.setCounterIntel(0);   // nobody to catch them
+        // success 10/12, roll 0.95 fails; ten capture rolls all miss
+        resolver(0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0).infiltrateSpaceProgram(actorId, targetId);
+
+        verify(spaceIntelService, never()).report(any(), anyDouble(), anyDouble(), any());
+        verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.INVOLVED_ONLY), isNull(), eq(targetId),
+                argThat(h -> h.equals("Foreign agents attempted an infiltration of the space programme against DENMARK and failed.")),
+                any());
     }
 
     @Test

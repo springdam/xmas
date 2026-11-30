@@ -290,6 +290,12 @@ game:
         targeted: true
         public-visibility: false
         description: "Recon a rival: get ranged estimates of their army, economy and tech. Spies may be lost."
+      infiltrate-space-program:
+        cost-cash: 10000
+        duration-millis: 60000
+        targeted: true
+        public-visibility: false
+        description: "Send spies into a rival's Mars programme: how many of the 10 parts are built and, with luck, what is being built now. A spy satellite sharpens the report. Spies may be lost."
       build-espionage-satellite:
         cost-cash: 120000
         duration-millis: 180000

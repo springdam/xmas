@@ -19,6 +19,9 @@ public interface EspionageResolver {
 
     void gatherIntelligence(UUID actorPlayerId, UUID targetPlayerId);
 
+    /** Reports to the actor alone how far the target's Mars programme has come. */
+    void infiltrateSpaceProgram(UUID actorPlayerId, UUID targetPlayerId);
+
     void assassinateLeader(UUID actorPlayerId, UUID targetPlayerId);
 
     void vandalizePalace(UUID actorPlayerId, UUID targetPlayerId);

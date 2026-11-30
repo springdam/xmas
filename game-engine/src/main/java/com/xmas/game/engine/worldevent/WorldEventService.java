@@ -239,7 +239,7 @@ public class WorldEventService {
             case NUCLEAR_SUMMIT -> NUKES.contains(type);
             case BANK_HOLIDAY -> type == ActionType.SEND_MONEY || type == ActionType.PERFORM_HEIST;
             case AI_HOTLINE -> type == ActionType.DECLARE_WAR;
-            case EMAIL_OUTAGE -> type == ActionType.GATHER_INTELLIGENCE;
+            case EMAIL_OUTAGE -> type == ActionType.GATHER_INTELLIGENCE || type == ActionType.INFILTRATE_SPACE_PROGRAM;
             default -> false;
         };
     }
@@ -645,7 +645,7 @@ public class WorldEventService {
             case RATE_CUT -> "Central banks cut rates: banks yield %d%% more while it lasts.".formatted(minorPercent());
             case TECH_SELLOFF -> "Tech stocks slide: banks yield %d%% less while it lasts.".formatted(minorPercent());
             case AI_HOTLINE -> "The powers open an AI incident hotline: no nation may declare war while it lasts.";
-            case EMAIL_OUTAGE -> "A global email outage: no nation may gather intelligence while it lasts.";
+            case EMAIL_OUTAGE -> "A global email outage: no nation may gather intelligence or infiltrate a space programme while it lasts.";
             case REBATE_CHECKS -> "Every nation gets %s.".formatted(money(properties.getRebateAmount()));
             case VIRAL_MOMENT -> "The leader you name, or a random one, gains %d popularity."
                     .formatted(properties.getMinorPopularityChange());

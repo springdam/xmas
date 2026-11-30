@@ -355,6 +355,7 @@ class WorldEventServiceTest {
         service.start(gameId, admin.getId(), WorldEventType.EMAIL_OUTAGE, null, null);
         assertThat(service.forbids(game, ActionType.DECLARE_WAR)).get().asString().contains("AI Hotline");
         assertThat(service.forbids(game, ActionType.GATHER_INTELLIGENCE)).get().asString().contains("Email Outage");
+        assertThat(service.forbids(game, ActionType.INFILTRATE_SPACE_PROGRAM)).get().asString().contains("Email Outage");
         assertThat(service.forbids(game, ActionType.ATTACK)).isEmpty();
     }
 

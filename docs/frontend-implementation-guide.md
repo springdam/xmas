@@ -105,6 +105,17 @@ The news poll must use **your own** `playerId` with your token; requesting anoth
 
 The game admin (GM) is the exception for player state: `GET /players/{id}` gives the GM every nation in full, Mars program (`spaceProgram`) included, which the GM overview polls for each nation alongside `GET /games/{gameId}/news`.
 
+**Spying on a Mars programme.** `spaceProgram` is never on a rival's state, not even through satellites. Rivals learn about it two ways:
+
+- **From orbit.** A rival's state seen through satellite intel (Satellite Network research plus a satellite) carries `spaceSighting`: `NONE` (no launch tower), `LAUNCH_TOWER`, `EARLY` (2-4 of 10 parts), `HALFWAY` (5-7), `NEARLY_DONE` (8-9) or `READY` (complete, can launch at any moment).
+- **From spies.** `INFILTRATE_SPACE_PROGRAM` is a targeted spy operation ($10k, 1 min). On success only the actor gets an `ACTOR_ONLY` ESPIONAGE news item:
+  - Headline shape: `SPACE INTEL on DENMARK (72% confidence) — Mars programme: 6-8 of 10 parts built. Currently building: third stage (about 7 min left).`
+  - The part range tightens with the odds of success. With the same chance the report also says what is being built (or `Current work: not uncovered.`).
+  - A finished ship is always reported as `SHIP COMPLETE`. No programme reads `No sign of a Mars programme.`
+  - A satellite adds 20 points of confidence.
+
+  On failure, the target hears of "an infiltration of the space programme", like any other failed op. It counts as intel gathering: an Espionage Convention allows it, and an Email Outage world event blocks it.
+
 ---
 
 ## 3. The fetch helper

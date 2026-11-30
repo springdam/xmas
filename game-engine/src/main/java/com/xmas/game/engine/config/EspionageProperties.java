@@ -44,4 +44,6 @@ public class EspionageProperties {
     private double spyCaptureRate = 0.5;
     /** Recon: range half-width fraction at zero clarity (tighter as clarity rises to 1). */
     private double reconMaxUncertainty = 0.5;
+    /** Infiltrate Space Program: confidence added when the actor also watches from orbit (satellite intel). */
+    private double satelliteSpaceIntelBonus = 0.2;
 }
