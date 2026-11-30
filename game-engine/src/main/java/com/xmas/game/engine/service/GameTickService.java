@@ -84,13 +84,26 @@ public class GameTickService {
         gameRepository.save(game);
     }
 
-    /** Contented people grow restless: popularity drifts down towards unrestAbove, faster the higher it is. */
-    private void unrest(GameEntity game, PlayerEntity player) {
+    /**
+     * The people settle at a rest point (50, raised 5 per monument). Above it, contented people grow
+     * restless and popularity drifts down, faster the higher it is. Below it, monuments pull it back
+     * up, faster the more there are; without monuments it stays where it is.
+     */
+    void unrest(GameEntity game, PlayerEntity player, int monuments) {
         int pop = player.getPopularity();
-        long every = pop > popularityProperties.getHighUnrestAbove() ? popularityProperties.getHighUnrestTicks()
-                : pop > popularityProperties.getUnrestAbove() ? popularityProperties.getUnrestTicks() : 0;
-        if (every > 0 && game.getCurrentTick() % every == 0) {
-            player.setPopularity(Popularity.clamp(pop - 1));
+        int rest = popularityProperties.restPoint(monuments);
+        long tick = game.getCurrentTick();
+        if (pop > popularityProperties.getHighUnrestAbove() || pop > rest) {
+            long every = pop > popularityProperties.getHighUnrestAbove()
+                    ? popularityProperties.getHighUnrestTicks() : popularityProperties.getUnrestTicks();
+            if (tick % every == 0) {
+                player.setPopularity(Popularity.clamp(pop - 1));
+            }
+        } else if (pop < rest && monuments > 0) {
+            long every = Math.max(1, popularityProperties.getMonumentRecoveryTicks() / monuments);
+            if (tick % every == 0) {
+                player.setPopularity(Popularity.clamp(pop + 1));
+            }
         }
     }
 
@@ -104,7 +117,8 @@ public class GameTickService {
                 overthrow(game, player, "%s's people rose up and toppled their leader: popularity hit zero.");
                 continue;
             }
-            unrest(game, player);
+            PlayerEconomyEntity economy = economyRepository.findById(player.getId()).orElse(null);
+            unrest(game, player, economy == null ? 0 : economy.getMonuments());
             palaceService.onTick(game, player);
             if (player.getPopularityBoostCount() > 0
                     && game.getCurrentTick() % popularityProperties.getBoostRecoveryTicks() == 0) {
@@ -114,7 +128,6 @@ public class GameTickService {
                     && game.getCurrentTick() % popularityProperties.getWarStrainRecoveryTicks() == 0) {
                 player.setWarStrain(player.getWarStrain() - 1);
             }
-            PlayerEconomyEntity economy = economyRepository.findById(player.getId()).orElse(null);
             if (economy == null) {
                 continue;
             }

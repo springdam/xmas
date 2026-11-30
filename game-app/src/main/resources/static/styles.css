@@ -343,6 +343,8 @@ strong { font-weight: normal; color: var(--accent); }
 .popfill.warn { --seg: var(--warn); }
 .popfill.bad { --seg: var(--bad); }
 .popline { position: absolute; left: 35%; top: -5px; width: 2px; height: calc(100% + 10px); background: var(--bad); }
+.poprest { position: absolute; top: -3px; width: 0; height: calc(100% + 6px); border-left: 2px dashed var(--accent, var(--good)); }
+.pop-rest { margin-left: 6px; }
 
 /* Status banners under the header */
 .banners:empty { display: none; }

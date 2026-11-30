@@ -11,6 +11,7 @@ public enum ActionType {
     BUILD_BANK(ActionCategory.ECONOMY),
     BUILD_RESEARCH_LAB(ActionCategory.ECONOMY),
     RECLAIM_LAND(ActionCategory.ECONOMY),
+    BUILD_MONUMENT(ActionCategory.ECONOMY),
     DEMOLISH_FARM(ActionCategory.ECONOMY),
     DEMOLISH_FACTORY(ActionCategory.ECONOMY),
     DEMOLISH_ROBOT_FACTORY(ActionCategory.ECONOMY),
@@ -36,6 +37,7 @@ public enum ActionType {
     GATHER_INTELLIGENCE(ActionCategory.ESPIONAGE),
     ASSASSINATE_LEADER(ActionCategory.ESPIONAGE),
     VANDALIZE_PALACE(ActionCategory.ESPIONAGE),
+    TOPPLE_MONUMENT(ActionCategory.ESPIONAGE),
     STOKE_INSURGENCY(ActionCategory.ESPIONAGE),
 
     HIRE_DOUBLEGANGER(ActionCategory.PERSONAL_PROTECTION),

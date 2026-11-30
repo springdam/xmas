@@ -28,6 +28,31 @@ class BuildingDamageServiceTest {
     }
 
     @Test
+    void monumentsAreSturdierThanFactoriesButNotFarms() {
+        // strength 0.5: monuments 0.15 (fragility 0.3), factories 0.3, farms 0.025; every roll is 0.1
+        PlayerEconomyEntity economy = economy();
+        economy.setMonuments(4);
+        BuildingDamageService.Losses losses =
+                new BuildingDamageService(new EconomyProperties(), () -> 0.1).strike(economy, 0.5);
+
+        assertThat(losses.getMonuments()).isEqualTo(4);
+        assertThat(losses.getFarms()).isZero();
+        assertThat(economy.getMonuments()).isZero();
+
+        PlayerEconomyEntity standing = economy();
+        standing.setMonuments(4);
+        new BuildingDamageService(new EconomyProperties(), () -> 0.2).strike(standing, 0.5);
+        assertThat(standing.getMonuments()).isEqualTo(4);       // 0.2 >= 0.15
+        assertThat(standing.getFactories()).isZero();           // 0.2 < 0.3
+    }
+
+    @Test
+    void describesLostMonuments() {
+        assertThat(BuildingDamageService.describe(new BuildingDamageService.Losses(0, 0, 1, 0, 2)))
+                .isEqualTo("1 robot factory and 2 monuments");
+    }
+
+    @Test
     void chanceIsCappedAtCertainDestruction() {
         PlayerEconomyEntity economy = economy();
         new BuildingDamageService(new EconomyProperties(), () -> 0.99).strike(economy, 25.0);

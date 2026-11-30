@@ -8,6 +8,7 @@ game:
     war-strain-recovery-ticks: 2
     parade-cooldown-ticks: 2
     boost-recovery-ticks: 4
+    monument-recovery-ticks: 8      # monuments lift popularity every 40 s (one) to 8 s (five)
   world-events:
     ticks-per-minute: 2             # a "5 minute" event lasts 50 seconds
   un:
@@ -25,11 +26,15 @@ game:
     definitions:
       vandalize-palace:
         duration-millis: 5000
+      topple-monument:
+        duration-millis: 5000
       stoke-insurgency:
         duration-millis: 5000
       build-factory:
         duration-millis: 0
       build-robot-factory:
+        duration-millis: 0
+      build-monument:
         duration-millis: 0
       reclaim-land:
         duration-millis: 0

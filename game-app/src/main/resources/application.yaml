@@ -45,7 +45,7 @@ game:
     industry-per-farm: 3
     unfed-industry-factor: 0.5
     # A beaten defender loses buildings: strength = share of their forces destroyed x this.
-    # Each building falls with chance strength x fragility (robot 1.0, bank 0.8, factory 0.6, farm 0.05).
+    # Each building falls with chance strength x fragility (robot 1.0, bank 0.8, factory 0.6, monument 0.3, farm 0.05).
     battle-damage-scale: 0.3
   upkeep:
     infantry: 5
@@ -71,6 +71,9 @@ game:
     unrest-ticks: 60                # ...one point every 5 minutes
     high-unrest-above: 75           # above this, faster...
     high-unrest-ticks: 30           # ...one point every 2.5 minutes
+    monument-rest-points: 5         # each monument raises the rest point (unrest-above) by this, up to high-unrest-above
+    monument-recovery-ticks: 240    # below the rest point, +1 popularity every this many ticks per monument (20 min; 4 min with five)
+    monument-toppled-penalty: 3     # popularity lost when spies topple one of your monuments
     feast-treasury-share: 0.05      # a public feast costs its price plus 5% of the treasury
     feast-bonus: 6                  # popularity a public feast brings
     feast-cooldown-ticks: 120       # 10 minutes between feasts
@@ -186,6 +189,13 @@ game:
         public-visibility: false
         max-total: 10
         description: "Reclaim land from the sea: dikes and landfill give you one more plot to build on, for good. Ten at most."
+      build-monument:
+        cost-cash: 40000
+        duration-millis: 120000
+        targeted: false
+        public-visibility: false
+        max-total: 5
+        description: "Raise a monument for the masses (at most five, takes no land). Each lifts the popularity your people settle at by 5 (50 to 75) and, below it, pulls popularity back up: +1 every 20 minutes per monument."
       demolish-farm:
         cost-cash: 0
         duration-millis: 0
@@ -340,6 +350,12 @@ game:
         targeted: true
         public-visibility: false
         description: "Send your spies to deface a rival's palace. Pure humiliation: costs them palace tiers, nothing else."
+      topple-monument:
+        cost-cash: 9000
+        duration-millis: 45000
+        targeted: true
+        public-visibility: false
+        description: "Send your spies to pull down one of a rival's monuments: one fewer, and their people lose 3 popularity."
       stoke-insurgency:
         cost-cash: 8000                 # spies and police trade evenly on average, so this is the attacker's net cost
         duration-millis: 45000

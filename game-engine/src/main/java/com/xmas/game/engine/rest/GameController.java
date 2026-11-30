@@ -46,6 +46,7 @@ public class GameController implements GameApi {
     private final UpkeepService upkeepService;
     private final PopularityBoostService popularityBoostService;
     private final PalaceService palaceService;
+    private final com.xmas.game.engine.config.PopularityProperties popularityProperties;
     private final JpaSpaceGateway spaceGateway;
     private final com.xmas.game.engine.config.GameClockProperties clockProperties;
     private final com.xmas.game.engine.research.JpaResearchGateway researchGateway;
@@ -169,6 +170,7 @@ public class GameController implements GameApi {
         state.palace(palace);
         state.getEconomy()
                 .researchLabs(economy.getResearchLabs())
+                .popularityRestPoint(popularityProperties.restPoint(economy.getMonuments()))
                 .researchTimeFactor(researchGateway.researchTimeFactor(playerId))
                 .nextResearchLabCost(researchGateway.canBuildResearchLab(playerId)
                         ? researchGateway.nextResearchLabCost(playerId) : null);

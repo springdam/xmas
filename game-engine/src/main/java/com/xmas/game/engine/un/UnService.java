@@ -59,7 +59,7 @@ public class UnService {
     public static final Set<ActionType> COVERT_OPS = Set.of(
             ActionType.PERFORM_CYBER_ATTACK, ActionType.PERFORM_SABOTAGE, ActionType.PERFORM_HEIST,
             ActionType.STEAL_TECHNOLOGY, ActionType.ASSASSINATE_LEADER, ActionType.VANDALIZE_PALACE,
-            ActionType.STOKE_INSURGENCY);
+            ActionType.STOKE_INSURGENCY, ActionType.TOPPLE_MONUMENT);
 
     private final UnProposalRepository proposalRepository;
     private final UnVoteRepository voteRepository;

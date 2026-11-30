@@ -117,10 +117,11 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
     @Transactional
     public void addAsset(UUID playerId, ActionType assetType, int quantity) {
         switch (assetType) {
-            case BUILD_FARM, BUILD_FACTORY, BUILD_ROBOT_FACTORY, BUILD_BANK, RECLAIM_LAND -> {
+            case BUILD_FARM, BUILD_FACTORY, BUILD_ROBOT_FACTORY, BUILD_BANK, RECLAIM_LAND, BUILD_MONUMENT -> {
                 PlayerEconomyEntity economy = economy(playerId);
                 switch (assetType) {
                     case RECLAIM_LAND -> economy.setLandReclaimed(economy.getLandReclaimed() + quantity);
+                    case BUILD_MONUMENT -> economy.setMonuments(economy.getMonuments() + quantity);
                     case BUILD_FARM -> economy.setFarms(economy.getFarms() + quantity);
                     case BUILD_FACTORY -> economy.setFactories(economy.getFactories() + quantity);
                     case BUILD_ROBOT_FACTORY -> economy.setRobotFactories(economy.getRobotFactories() + quantity);
@@ -221,6 +222,7 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
             case BUILD_BANK -> economy(playerId).getBanks();
             case BUILD_RESEARCH_LAB -> economy(playerId).getResearchLabs();
             case RECLAIM_LAND -> economy(playerId).getLandReclaimed();
+            case BUILD_MONUMENT -> economy(playerId).getMonuments();
             case RECRUIT_INFANTRY -> military(playerId).getInfantry();
             case RECRUIT_TANK -> military(playerId).getTanks();
             case BUILD_MISSILE_BATTERY -> military(playerId).getMissileBatteries();

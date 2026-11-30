@@ -79,6 +79,7 @@ components:
         - BUILD_BANK
         - BUILD_RESEARCH_LAB
         - RECLAIM_LAND
+        - BUILD_MONUMENT
         - DEMOLISH_FARM
         - DEMOLISH_FACTORY
         - DEMOLISH_ROBOT_FACTORY
@@ -101,6 +102,7 @@ components:
         - GATHER_INTELLIGENCE
         - ASSASSINATE_LEADER
         - VANDALIZE_PALACE
+        - TOPPLE_MONUMENT
         - STOKE_INSURGENCY
         - HIRE_DOUBLEGANGER
         - BUILD_SECRET_BUNKER

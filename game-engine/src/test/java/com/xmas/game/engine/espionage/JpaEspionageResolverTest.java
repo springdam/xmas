@@ -140,6 +140,40 @@ class JpaEspionageResolverTest {
     }
 
     @Test
+    void topplingAMonumentRemovesOneAndShakesThePeople() {
+        targetEco.setMonuments(3);
+
+        resolver(0.0).toppleMonument(actorId, targetId);
+
+        assertThat(targetEco.getMonuments()).isEqualTo(2);
+        assertThat(target.getPopularity()).isEqualTo(47);
+        verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.INVOLVED_ONLY), eq(actorId), eq(targetId),
+                eq("RUSSIA's agents toppled a monument in DENMARK (-3 popularity, 2 left standing)."), any());
+    }
+
+    @Test
+    void aFailedToppleLeavesTheMonumentStanding() {
+        targetEco.setMonuments(3);
+        targetEsp.setCounterIntel(0);
+        // success 10/12, roll 0.95 fails; ten capture rolls all miss
+        resolver(0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0).toppleMonument(actorId, targetId);
+
+        assertThat(targetEco.getMonuments()).isEqualTo(3);
+        assertThat(target.getPopularity()).isEqualTo(50);
+        verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.INVOLVED_ONLY), isNull(), eq(targetId),
+                eq("Foreign agents attempted toppling a monument against DENMARK and failed."), any());
+    }
+
+    @Test
+    void reconCountsMonuments() {
+        targetEco.setMonuments(2);
+        resolver(0.0, 0.5, 0.5, 0.5, 0.5, 0.5).gatherIntelligence(actorId, targetId);
+
+        verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.ACTOR_ONLY), eq(actorId), eq(targetId),
+                argThat(h -> h.contains("banks ") && h.contains(", monuments ")), any());
+    }
+
+    @Test
     void successfulReconIsSecretAndCostsNoSpies() {
         resolver(0.0, 0.5, 0.5, 0.5, 0.5, 0.5).gatherIntelligence(actorId, targetId);
 

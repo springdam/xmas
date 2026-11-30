@@ -818,7 +818,7 @@ function selectTab(name) {
 // ---------- Nation header + tab ----------
 
 const SECTIONS = [
-  { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["fed", "Fed ind."]] },
+  { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["monuments", "Monuments"], ["fed", "Fed ind."]] },
   { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Missiles"]] },
   { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"]] },
   { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
@@ -1008,6 +1008,11 @@ function renderNation(me) {
   $("popFill").style.width = `${Math.max(0, Math.min(100, pop))}%`;
   $("popFill").className = `popfill ${popLevel(pop)}`;
   $("popBar").setAttribute("aria-valuenow", pop);
+  // Where the people settle: 50, raised by monuments. Unrest above it, monuments pull you up below it.
+  const rest = me.economy?.popularityRestPoint;
+  $("popRest").textContent = rest != null ? `· RESTS AT ${rest}%` : "";
+  $("popRestMark").hidden = rest == null;
+  if (rest != null) $("popRestMark").style.left = `${rest}%`;
   // The same two numbers in the top bar, which stays put while the page scrolls.
   $("barCash").textContent = fmtShortCash(p.cash);
   $("barCash").title = fmtCash(p.cash);
@@ -2327,6 +2332,8 @@ const GROUP_ICONS = {
 
 const LABELS = {
   RECLAIM_LAND: "RECLAIM LAND FROM THE SEA",
+  BUILD_MONUMENT: "BUILD MONUMENT",
+  TOPPLE_MONUMENT: "TOPPLE MONUMENT",
   HIRE_DOUBLEGANGER: "HIRE BODY DOUBLE",
   BUILD_ESPIONAGE_SATELLITE: "BUILD SPY SATELLITE",
   PERFORM_CYBER_ATTACK: "CYBER ATTACK",
@@ -2373,6 +2380,10 @@ const FOOD_RULE = "Each farm feeds 3 factories or robot factories. Any beyond th
 /** Extra warnings shown in the dialog, from the game rules. */
 const WARNINGS = {
   ASSASSINATE_LEADER: `Only succeeds if the target's popularity is below ${VULNERABLE_BELOW}%. You pay either way.`,
+  BUILD_MONUMENT: "Your people settle at 50% popularity, plus 5 per monument (75% with five). Above that, unrest pulls you down; "
+    + "below it, each monument lifts you 1 point every 20 minutes. The last stretch to 100% still takes parades and feasts. "
+    + "Takes no land, but battles, cyber attacks, nukes and enemy spies can bring it down.",
+  TOPPLE_MONUMENT: "Pulls down one of their monuments: their popularity rests lower, and they lose 3 popularity at once.",
   SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all.",
   THERMONUCLEAR_STRIKE: "An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all.",
   ATTACK: "Everyone sees it coming: the attack lands after a delay. One attack per nation at a time.",
@@ -2403,7 +2414,7 @@ const WARNINGS = {
 /** Spy operations: they need agents, and a failure can cost spies. */
 const COVERT = new Set([
   "PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
-  "GATHER_INTELLIGENCE", "ASSASSINATE_LEADER", "VANDALIZE_PALACE", "STOKE_INSURGENCY",
+  "GATHER_INTELLIGENCE", "ASSASSINATE_LEADER", "VANDALIZE_PALACE", "STOKE_INSURGENCY", "TOPPLE_MONUMENT",
 ]);
 const SPY_RISK = "If it fails, some of your spies may be caught, and the target may learn who sent them. "
   + "Your spies run one operation per nation at a time.";
@@ -3193,7 +3204,7 @@ const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK", "THERMONUCLEAR_ST
 const UN_NUCLEAR = new Set(["BUILD_NUKE", "BUILD_FUSION_NUKE", "RESEARCH_NUCLEAR_PROGRAM",
   "RESEARCH_THERMONUCLEAR_PROGRAM", "RESEARCH_MIRV"]);
 const UN_COVERT = new Set(["PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
-  "ASSASSINATE_LEADER", "VANDALIZE_PALACE", "STOKE_INSURGENCY"]);
+  "ASSASSINATE_LEADER", "VANDALIZE_PALACE", "STOKE_INSURGENCY", "TOPPLE_MONUMENT"]);
 const UN_RECORD_SHOWN = 10;
 
 const un = {

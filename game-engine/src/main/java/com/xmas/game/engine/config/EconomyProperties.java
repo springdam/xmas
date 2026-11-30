@@ -35,6 +35,8 @@ public class EconomyProperties {
     private double factoryFragility = 0.6;
     private double bankFragility = 0.8;
     private double robotFactoryFragility = 1.0;
+    /** Monuments: sturdy stone, between a farm and a factory. */
+    private double monumentFragility = 0.3;
 
     /**
      * A defender who loses a battle has their buildings struck with strength
