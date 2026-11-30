@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 036-create-satellite-watch
+      author: xmas
+      comment: Each spy satellite now watches the rivals its owner points it at, instead of every rival.
+      changes:
+        - createTable:
+            tableName: satellite_watch
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: player_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: target_player_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: started_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: satellite_watch
+            columnNames: player_id, target_player_id
+            constraintName: uq_satellite_watch

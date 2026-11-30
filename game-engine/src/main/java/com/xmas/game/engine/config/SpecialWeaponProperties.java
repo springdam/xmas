@@ -26,4 +26,11 @@ public class SpecialWeaponProperties {
 
     /** Palace tiers a landed fusion warhead knocks off, as a multiple of a fission one. */
     private int fusionPalaceDamageMultiplier = 2;
+
+    /** Rival nations each spy satellite can watch at once. */
+    private int satelliteSlots = 2;
+    /** Chance an anti-satellite missile destroys a satellite, before the target's ICBM/nuke defences (same interception as warheads). */
+    private double asatHitChance = 0.9;
+    /** Popularity the launcher loses: the world dislikes debris in orbit. */
+    private int asatPopularityCost = 2;
 }

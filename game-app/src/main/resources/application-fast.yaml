@@ -53,6 +53,10 @@ game:
         duration-millis: 5000
       gather-intelligence:
         duration-millis: 5000
+      point-satellite:
+        duration-millis: 5000
+      launch-asat:
+        duration-millis: 5000
       infiltrate-space-program:
         duration-millis: 5000
       build-espionage-satellite:
@@ -78,6 +82,8 @@ game:
       research-thermonuclear-program:
         duration-millis: 0
       research-special-forces-training:
+        duration-millis: 0
+      research-asat-program:
         duration-millis: 0
       research-satellite-network:
         duration-millis: 0

@@ -276,7 +276,7 @@ public class GameService {
         GameEntity game = getGame(player.getGameId());
         Instant now = game.getPausedAt() != null ? game.getPausedAt() : Instant.now();
         return pendingActionRepository.findByTargetPlayerIdAndActionTypeInAndStatusOrderByCompletesAt(
-                        playerId, Set.of(com.xmas.game.actions.domain.ActionType.ATTACK), PendingActionStatus.PENDING)
+                        playerId, Set.of(com.xmas.game.actions.domain.ActionType.ATTACK, com.xmas.game.actions.domain.ActionType.LAUNCH_ASAT), PendingActionStatus.PENDING)
                 .stream()
                 .map(p -> new Incoming(p.getId(), p.getActorPlayerId(), p.getActionType(), p.getQuantity(),
                         Math.max(0, p.getCompletesAt().toEpochMilli() - now.toEpochMilli())))

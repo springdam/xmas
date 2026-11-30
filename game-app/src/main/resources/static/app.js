@@ -1029,6 +1029,9 @@ function renderNation(me) {
       let text = String(values[field] ?? "–");
       if (field === "doublegangers" && dgMax) text += `/${dgMax}`;
       if (field === "fed") text = fedText(values);
+      if (field === "espionageSatellites" && me.satelliteSlots) {
+        text = `${values[field]} · ${(me.satelliteWatch || []).length}/${me.satelliteSlots} watched`;
+      }
       setValue($(`stat-${section.key}-${field}`), text);
     }
   }
@@ -1172,7 +1175,9 @@ function renderIncoming() {
     const when = s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "ARRIVING";
     const row = el("div", "incoming-row");
     row.append(el("span", "incoming-sign", "⚠"),
-      el("span", "grow", `${nationOf(a.actorPlayerId)}'S ARMY IS MARCHING ON YOU`),
+      el("span", "grow", a.actionType === "LAUNCH_ASAT"
+        ? `${nationOf(a.actorPlayerId)}'S ANTI-SATELLITE MISSILE IS HEADING FOR YOUR SATELLITES`
+        : `${nationOf(a.actorPlayerId)}'S ARMY IS MARCHING ON YOU`),
       el("span", "incoming-clock", alarm.paused ? `${when} PAUSED` : when));
     return row;
   });
@@ -2329,6 +2334,9 @@ const LABELS = {
   RECLAIM_LAND: "RECLAIM LAND FROM THE SEA",
   HIRE_DOUBLEGANGER: "HIRE BODY DOUBLE",
   BUILD_ESPIONAGE_SATELLITE: "BUILD SPY SATELLITE",
+  POINT_SATELLITE: "POINT SATELLITE AT THEM",
+  RELEASE_SATELLITE: "STOP WATCHING THEM",
+  LAUNCH_ASAT: "LAUNCH ANTI-SATELLITE MISSILE",
   PERFORM_CYBER_ATTACK: "CYBER ATTACK",
   PERFORM_SABOTAGE: "SABOTAGE",
   PERFORM_HEIST: "HEIST",
@@ -2374,6 +2382,11 @@ const FOOD_RULE = "Each farm feeds 3 factories or robot factories. Any beyond th
 /** Extra warnings shown in the dialog, from the game rules. */
 const WARNINGS = {
   ASSASSINATE_LEADER: `Only succeeds if the target's popularity is below ${VULNERABLE_BELOW}%. You pay either way.`,
+  POINT_SATELLITE: "Each satellite watches two rivals. Changing orbit takes a while and uses up the slot on the way. "
+    + "Stop watching a nation to free its slot at once.",
+  LAUNCH_ASAT: "Everyone sees the launch and you lose 2 popularity. When it arrives it destroys one satellite 90% of the time, "
+    + "less 10% for each ICBM/nuke defence battery they have. A nation that loses a satellite loses sight of the rivals it watched last. "
+    + "One missile per nation at a time.",
   INFILTRATE_SPACE_PROGRAM: "The better your odds, the tighter the part count, and the likelier you learn what they are building now. "
     + "A finished ship is always spotted. A spy satellite sharpens the report. Allowed under an Espionage Convention.",
   SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all.",
@@ -3195,7 +3208,7 @@ const UN_TAGS = {
   PEACEKEEPING_MISSION: "PEACEKEPT", ASSET_FREEZE: "FROZEN", ESPIONAGE_CONVENTION: "NO SPIES",
   SPACE_MORATORIUM: "GROUNDED",
 };
-const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK", "THERMONUCLEAR_STRIKE"]);
+const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK", "THERMONUCLEAR_STRIKE", "LAUNCH_ASAT"]);
 const UN_NUCLEAR = new Set(["BUILD_NUKE", "BUILD_FUSION_NUKE", "RESEARCH_NUCLEAR_PROGRAM",
   "RESEARCH_THERMONUCLEAR_PROGRAM", "RESEARCH_MIRV"]);
 const UN_COVERT = new Set(["PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
@@ -3846,7 +3859,7 @@ function intelSection(p) {
     wrap.append(title, ...intelBlock(tidy(report.headline).match(INTEL_RE)).slice(1));
     return wrap;
   }
-  wrap.append(el("p", "dim small", "No intel on their army yet. Gather Intel needs spies; a satellite network shows everything."));
+  wrap.append(el("p", "dim small", "No intel on their army yet. Gather Intel needs spies; point a satellite at them (Satellite Network) to see everything."));
   return wrap;
 }
 
