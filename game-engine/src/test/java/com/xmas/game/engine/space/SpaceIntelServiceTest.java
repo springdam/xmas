@@ -20,6 +20,7 @@ import com.xmas.game.engine.repository.PendingActionRepository;
 import com.xmas.game.engine.repository.PlayerResearchRepository;
 import com.xmas.game.engine.repository.PlayerSpacePartRepository;
 import com.xmas.game.engine.repository.PlayerSpecialWeaponsRepository;
+import com.xmas.game.engine.repository.SatelliteWatchRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -37,8 +38,9 @@ class SpaceIntelServiceTest {
     private final GameRepository gameRepository = mock(GameRepository.class);
     private final PlayerResearchRepository researchRepository = mock(PlayerResearchRepository.class);
     private final PlayerSpecialWeaponsRepository weaponsRepository = mock(PlayerSpecialWeaponsRepository.class);
+    private final SatelliteWatchRepository watchRepository = mock(SatelliteWatchRepository.class);
     private final SpaceIntelService service = new SpaceIntelService(
-            partRepository, pendingRepository, gameRepository, researchRepository, weaponsRepository);
+            partRepository, pendingRepository, gameRepository, researchRepository, weaponsRepository, watchRepository);
 
     private final PlayerEntity target = PlayerEntity.builder()
             .id(targetId).gameId(gameId).nation(Nation.DENMARK).popularity(50).build();
@@ -138,20 +140,23 @@ class SpaceIntelServiceTest {
     }
 
     @Test
-    void satelliteIntelNeedsTheResearchAndASatelliteInOrbit() {
+    void satelliteIntelNeedsTheResearchASatelliteAndASlotOnThatRival() {
+        UUID otherRival = UUID.randomUUID();
+        when(watchRepository.existsByPlayerIdAndTargetPlayerId(viewerId, targetId)).thenReturn(true);
         when(researchRepository.findByPlayerIdAndResearchType(viewerId, ActionType.RESEARCH_SATELLITE_NETWORK))
                 .thenReturn(Optional.empty());
         when(weaponsRepository.findById(viewerId)).thenReturn(Optional.of(
                 PlayerSpecialWeaponsEntity.builder().playerId(viewerId).espionageSatellites(1).build()));
-        assertThat(service.hasSatelliteIntel(viewerId)).isFalse();
+        assertThat(service.hasSatelliteIntel(viewerId, targetId)).isFalse();
 
         when(researchRepository.findByPlayerIdAndResearchType(viewerId, ActionType.RESEARCH_SATELLITE_NETWORK))
                 .thenReturn(Optional.of(PlayerResearchEntity.builder().id(UUID.randomUUID()).playerId(viewerId)
                         .researchType(ActionType.RESEARCH_SATELLITE_NETWORK).level(1).build()));
-        assertThat(service.hasSatelliteIntel(viewerId)).isTrue();
+        assertThat(service.hasSatelliteIntel(viewerId, targetId)).isTrue();
+        assertThat(service.hasSatelliteIntel(viewerId, otherRival)).isFalse();   // not watched
 
         when(weaponsRepository.findById(viewerId)).thenReturn(Optional.of(
                 PlayerSpecialWeaponsEntity.builder().playerId(viewerId).espionageSatellites(0).build()));
-        assertThat(service.hasSatelliteIntel(viewerId)).isFalse();
+        assertThat(service.hasSatelliteIntel(viewerId, targetId)).isFalse();
     }
 }

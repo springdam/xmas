@@ -195,7 +195,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         }
         // Like recon, a clean success goes unnoticed. Watching the pad from orbit sharpens the report.
         double clarity = attempt.getSuccessChance()
-                + (spaceIntelService.hasSatelliteIntel(actorId) ? properties.getSatelliteSpaceIntelBonus() : 0.0);
+                + (spaceIntelService.hasSatelliteIntel(actorId, targetId) ? properties.getSatelliteSpaceIntelBonus() : 0.0);
         newsService.record(actor.getGameId(), NewsType.ESPIONAGE, NewsVisibility.ACTOR_ONLY, actorId, targetId,
                 spaceIntelService.report(target, Math.min(1.0, clarity), properties.getReconMaxUncertainty(), random),
                 gameTime(actor));

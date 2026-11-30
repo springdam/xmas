@@ -107,7 +107,7 @@ The game admin (GM) is the exception for player state: `GET /players/{id}` gives
 
 **Spying on a Mars programme.** `spaceProgram` is never on a rival's state, not even through satellites. Rivals learn about it two ways:
 
-- **From orbit.** A rival's state seen through satellite intel (Satellite Network research plus a satellite) carries `spaceSighting`: `NONE` (no launch tower), `LAUNCH_TOWER`, `EARLY` (2-4 of 10 parts), `HALFWAY` (5-7), `NEARLY_DONE` (8-9) or `READY` (complete, can launch at any moment).
+- **From orbit.** A rival's state seen through satellite intel (Satellite Network research plus a satellite pointed at that rival, see below) carries `spaceSighting`: `NONE` (no launch tower), `LAUNCH_TOWER`, `EARLY` (2-4 of 10 parts), `HALFWAY` (5-7), `NEARLY_DONE` (8-9) or `READY` (complete, can launch at any moment).
 - **From spies.** `INFILTRATE_SPACE_PROGRAM` is a targeted spy operation ($10k, 1 min). On success only the actor gets an `ACTOR_ONLY` ESPIONAGE news item:
   - Headline shape: `SPACE INTEL on DENMARK (72% confidence) — Mars programme: 6-8 of 10 parts built. Currently building: third stage (about 7 min left).`
   - The part range tightens with the odds of success. With the same chance the report also says what is being built (or `Current work: not uncovered.`).
@@ -115,6 +115,20 @@ The game admin (GM) is the exception for player state: `GET /players/{id}` gives
   - A satellite adds 20 points of confidence.
 
   On failure, the target hears of "an infiltration of the space programme", like any other failed op. It counts as intel gathering: an Espionage Convention allows it, and an Email Outage world event blocks it.
+
+**Spy satellites watch chosen rivals.** A satellite ($100k, at most 5) gives you full state only on the rivals you point it at, two per satellite. It needs the Satellite Network research.
+
+- `POINT_SATELLITE` (targeted, free, 2 min to change orbit) takes up a free slot. It is refused when every slot is in use.
+- `RELEASE_SATELLITE` (targeted, free, instant) frees a slot.
+- Your own state carries `satelliteWatch` (the rival ids you watch, oldest first) and `satelliteSlots` (satellites × 2).
+- A watched rival's `GET /players/{id}` is full, with `spaceSighting`. Anyone else's is limited.
+
+**Anti-satellite missiles.** `LAUNCH_ASAT` ($75k, 2 min flight, needs `RESEARCH_ASAT_PROGRAM`, which needs Satellite Network) targets a nation with at least one satellite.
+
+- **Launch:** It is public news, and the launcher loses 2 popularity. The target sees it in `incoming`.
+- **Arrival:** It destroys one satellite with chance 90%, less 10% per ICBM/nuke defence battery the target has (capped like warhead interception, so never below 40%).
+- **After a hit:** A nation that loses a satellite drops its newest watches beyond the slots left, and is told which rivals it lost sight of.
+- **Restrictions:** One missile per target at a time. Ceasefires, peacekeeping and the Christmas Truce count it as a strike. A Steel Shortage stops it like other special weapons.
 
 ---
 
@@ -295,7 +309,7 @@ Any standing nation can put a resolution to a public vote. Poll `GET /games/{gam
 |---|---|---|---|
 | `CONDEMNATION` | a nation | −15 popularity | instant |
 | `ECONOMIC_SANCTIONS` | a nation | income ×0.7 | 30 min |
-| `GLOBAL_CEASEFIRE` | everyone | no `ATTACK`, `SPECIAL_WEAPON_ATTACK` or `THERMONUCLEAR_STRIKE` | 10 min |
+| `GLOBAL_CEASEFIRE` | everyone | no `ATTACK`, `SPECIAL_WEAPON_ATTACK`, `THERMONUCLEAR_STRIKE` or `LAUNCH_ASAT` | 10 min |
 | `ARMS_EMBARGO` | a nation | no ARMY-category builds | 20 min |
 | `NUCLEAR_NON_PROLIFERATION` | a nation | no `BUILD_NUKE`, `BUILD_FUSION_NUKE`, `RESEARCH_NUCLEAR_PROGRAM`, `RESEARCH_THERMONUCLEAR_PROGRAM`, `RESEARCH_MIRV` | 30 min |
 | `AID_PACKAGE` | a nation | every other standing nation pays it 2% of its cash | instant |
@@ -332,7 +346,7 @@ When a resolution forbids an action, `POST /actions` returns 400 with a message 
 - **Eliminated** — `player.eliminated === true` → show a defeated state; the server rejects further actions. A nation falls when its popularity hits 0% (on the next tick), or when its leader is killed by an assassination (possible only below 25% popularity).
 - **Pauses** — while a game is `PAUSED` nothing advances: no ticks, no income, and builds, research and strikes under way stand still. On resume the server pushes every timer back by the length of the pause, so an `ActionResult.completesAt` you stored is late by however much `pausedMillis` has grown since you got it. Add that growth to keep countdowns honest; while paused, `pausedMillis` already includes the pause so far.
 - **Election freeze** — while `frozenUntilTick > currentTick`, only military actions succeed; others return 400. You can pre-dim non-military actions when frozen.
-- **Under attack** — your own state carries `incoming`: announced attacks marching on you, soonest first, each with `landsInMillis` (frozen while paused). The bundled client shows a blinking countdown banner, pulses a red frame round the screen, sounds a siren and vibrates on each new one. When a battle you lost or held, or a nuke, lands on you, it shows a full-screen card with a sound and a screen shake. Players can mute the alarms on the banner.
+- **Under attack** — your own state carries `incoming`: announced attacks (and anti-satellite missiles, `actionType` `LAUNCH_ASAT`) heading for you, soonest first, each with `landsInMillis` (frozen while paused). The bundled client shows a blinking countdown banner, pulses a red frame round the screen, sounds a siren and vibrates on each new one. When a battle you lost or held, or a nuke, lands on you, it shows a full-screen card with a sound and a screen shake. Players can mute the alarms on the banner.
 - **403** on the news feed → you requested a feed that isn't yours; always poll with your own `playerId`.
 
 ---

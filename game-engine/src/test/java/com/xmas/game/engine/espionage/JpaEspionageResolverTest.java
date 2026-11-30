@@ -169,7 +169,7 @@ class JpaEspionageResolverTest {
 
     @Test
     void aSpySatelliteSharpensTheSpaceReport() {
-        when(spaceIntelService.hasSatelliteIntel(actorId)).thenReturn(true);
+        when(spaceIntelService.hasSatelliteIntel(actorId, targetId)).thenReturn(true);
         when(spaceIntelService.report(any(), anyDouble(), anyDouble(), any())).thenReturn("SPACE INTEL on DENMARK");
 
         resolver(0.0).infiltrateSpaceProgram(actorId, targetId);

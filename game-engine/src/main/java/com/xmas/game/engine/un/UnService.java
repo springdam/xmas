@@ -51,7 +51,7 @@ public class UnService {
 
     /** Every way of striking another nation: what ceasefires and peacekeepers stop. */
     public static final Set<ActionType> STRIKES = Set.of(
-            ActionType.ATTACK, ActionType.SPECIAL_WEAPON_ATTACK, ActionType.THERMONUCLEAR_STRIKE);
+            ActionType.ATTACK, ActionType.SPECIAL_WEAPON_ATTACK, ActionType.THERMONUCLEAR_STRIKE, ActionType.LAUNCH_ASAT);
     private static final Set<ActionType> NUCLEAR = Set.of(
             ActionType.BUILD_NUKE, ActionType.BUILD_FUSION_NUKE, ActionType.RESEARCH_NUCLEAR_PROGRAM,
             ActionType.RESEARCH_THERMONUCLEAR_PROGRAM, ActionType.RESEARCH_MIRV);
@@ -458,14 +458,14 @@ public class UnService {
                     .formatted(properties.getCondemnationPopularityPenalty());
             case ECONOMIC_SANCTIONS -> "A nation's income is cut by %d%% while the sanctions last."
                     .formatted(percent(1 - properties.getSanctionsIncomeFactor()));
-            case GLOBAL_CEASEFIRE -> "No nation may launch an attack or nuclear strike.";
+            case GLOBAL_CEASEFIRE -> "No nation may launch an attack, a nuclear strike or an anti-satellite missile.";
             case ARMS_EMBARGO -> "A nation may not recruit troops or build army weapons.";
             case NUCLEAR_NON_PROLIFERATION -> "A nation may not build fission or fusion warheads, nor research the"
                     + " fission, thermonuclear or MIRV programs."
                     + " Warheads it already has stay.";
             case AID_PACKAGE -> "Every other nation sends %d%% of its cash to a nation in need, at once."
                     .formatted(percent(properties.getAidShare()));
-            case PEACEKEEPING_MISSION -> "No one may attack or nuke a nation, and it may strike no one.";
+            case PEACEKEEPING_MISSION -> "No one may attack, nuke or shoot at the satellites of a nation, and it may strike no one.";
             case ASSET_FREEZE -> "A nation may not send or receive money, and parades and praise lift it only %d%%."
                     .formatted(percent(properties.getAssetFreezeBoostFactor()));
             case ESPIONAGE_CONVENTION -> "A nation may not run covert operations (gathering intelligence is allowed).";

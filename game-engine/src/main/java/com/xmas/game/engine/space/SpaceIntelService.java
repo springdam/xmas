@@ -8,11 +8,13 @@ import com.xmas.game.engine.domain.SpaceSighting;
 import com.xmas.game.engine.entity.GameEntity;
 import com.xmas.game.engine.entity.PendingActionEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
+import com.xmas.game.engine.entity.SatelliteWatchEntity;
 import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PendingActionRepository;
 import com.xmas.game.engine.repository.PlayerResearchRepository;
 import com.xmas.game.engine.repository.PlayerSpacePartRepository;
 import com.xmas.game.engine.repository.PlayerSpecialWeaponsRepository;
+import com.xmas.game.engine.repository.SatelliteWatchRepository;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -41,14 +43,27 @@ public class SpaceIntelService {
     private final GameRepository gameRepository;
     private final PlayerResearchRepository researchRepository;
     private final PlayerSpecialWeaponsRepository specialWeaponsRepository;
+    private final SatelliteWatchRepository watchRepository;
 
-    /** Satellite intel needs the Satellite Network research and a satellite in orbit. */
+    /**
+     * Satellite intel on one rival: the Satellite Network research, a satellite in orbit, and one
+     * of its slots pointed at that rival.
+     */
     @Transactional(readOnly = true)
-    public boolean hasSatelliteIntel(UUID viewerId) {
+    public boolean hasSatelliteIntel(UUID viewerId, UUID targetId) {
         return researchRepository.findByPlayerIdAndResearchType(viewerId, ActionType.RESEARCH_SATELLITE_NETWORK).isPresent()
                 && specialWeaponsRepository.findById(viewerId)
                         .map(s -> s.getEspionageSatellites() > 0)
-                        .orElse(false);
+                        .orElse(false)
+                && watchRepository.existsByPlayerIdAndTargetPlayerId(viewerId, targetId);
+    }
+
+    /** The rivals the player's satellites watch, oldest first. */
+    @Transactional(readOnly = true)
+    public List<UUID> watched(UUID playerId) {
+        return watchRepository.findByPlayerIdOrderByStartedAt(playerId).stream()
+                .map(SatelliteWatchEntity::getTargetPlayerId)
+                .toList();
     }
 
     /** How far along the player's programme looks from orbit. */

@@ -49,6 +49,7 @@ public class GameController implements GameApi {
     private final PalaceService palaceService;
     private final JpaSpaceGateway spaceGateway;
     private final SpaceIntelService spaceIntelService;
+    private final com.xmas.game.engine.config.SpecialWeaponProperties specialWeaponProperties;
     private final com.xmas.game.engine.config.GameClockProperties clockProperties;
     private final com.xmas.game.engine.research.JpaResearchGateway researchGateway;
 
@@ -144,7 +145,7 @@ public class GameController implements GameApi {
         UUID viewerId = sessionIdentity.requirePlayer(xSessionToken, player.getGameId());
         // The game master (admin, no nation) sees every nation in full, like its own leader does.
         boolean gameMaster = !viewerId.equals(playerId) && gameService.getPlayer(viewerId).isAdmin();
-        boolean fullView = viewerId.equals(playerId) || gameMaster || spaceIntelService.hasSatelliteIntel(viewerId);
+        boolean fullView = viewerId.equals(playerId) || gameMaster || spaceIntelService.hasSatelliteIntel(viewerId, playerId);
         // Palaces are public: everyone sees everyone's, but only you see your unspent tokens.
         PlayerPalaceEntity palaceEntity = palaceService.palace(playerId);
         PalaceResponse palace = GameMapper.toPalaceResponse(palaceEntity, palaceService.value(palaceEntity),
@@ -188,6 +189,10 @@ public class GameController implements GameApi {
                     .nextParadeGain(popularityBoostService.nextParadeGain(player))
                     .paradeReadyAtTick(popularityBoostService.paradeReadyAtTick(player))
                     .paradesLeft(popularityBoostService.paradesLeft(player));
+            // Your satellites: which rivals they watch, out of how many slots.
+            state.satelliteWatch(spaceIntelService.watched(playerId))
+                    .satelliteSlots(gameService.getSpecialWeapons(playerId).getEspionageSatellites()
+                            * specialWeaponProperties.getSatelliteSlots());
             state.incoming(gameService.incomingAttacks(playerId).stream()
                     .map(i -> new IncomingAttack(i.id(), i.actorPlayerId(), i.actionType().name(), i.landsInMillis())
                             .quantity(i.quantity()))
