@@ -1034,6 +1034,9 @@ function renderNation(me) {
       let text = String(values[field] ?? "–");
       if (field === "doublegangers" && dgMax) text += `/${dgMax}`;
       if (field === "fed") text = fedText(values);
+      if (field === "espionageSatellites" && me.satelliteSlots) {
+        text = `${values[field]} · ${(me.satelliteWatch || []).length}/${me.satelliteSlots} watched`;
+      }
       setValue($(`stat-${section.key}-${field}`), text);
     }
   }
@@ -1177,7 +1180,9 @@ function renderIncoming() {
     const when = s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "ARRIVING";
     const row = el("div", "incoming-row");
     row.append(el("span", "incoming-sign", "⚠"),
-      el("span", "grow", `${nationOf(a.actorPlayerId)}'S ARMY IS MARCHING ON YOU`),
+      el("span", "grow", a.actionType === "LAUNCH_ASAT"
+        ? `${nationOf(a.actorPlayerId)}'S ANTI-SATELLITE MISSILE IS HEADING FOR YOUR SATELLITES`
+        : `${nationOf(a.actorPlayerId)}'S ARMY IS MARCHING ON YOU`),
       el("span", "incoming-clock", alarm.paused ? `${when} PAUSED` : when));
     return row;
   });
@@ -2336,11 +2341,15 @@ const LABELS = {
   TOPPLE_MONUMENT: "TOPPLE MONUMENT",
   HIRE_DOUBLEGANGER: "HIRE BODY DOUBLE",
   BUILD_ESPIONAGE_SATELLITE: "BUILD SPY SATELLITE",
+  POINT_SATELLITE: "POINT SATELLITE AT THEM",
+  RELEASE_SATELLITE: "STOP WATCHING THEM",
+  LAUNCH_ASAT: "LAUNCH ANTI-SATELLITE MISSILE",
   PERFORM_CYBER_ATTACK: "CYBER ATTACK",
   PERFORM_SABOTAGE: "SABOTAGE",
   PERFORM_HEIST: "HEIST",
   STOKE_INSURGENCY: "STOKE INSURGENCY",
   GATHER_INTELLIGENCE: "GATHER INTEL",
+  INFILTRATE_SPACE_PROGRAM: "INFILTRATE SPACE PROGRAM",
   SPECIAL_WEAPON_ATTACK: "FISSION STRIKE",
   THERMONUCLEAR_STRIKE: "THERMONUCLEAR STRIKE",
   BUILD_NUKE: "BUILD FISSION WARHEAD",
@@ -2384,6 +2393,13 @@ const WARNINGS = {
     + "below it, each monument lifts you 1 point every 20 minutes. The last stretch to 100% still takes parades and feasts. "
     + "Takes no land, but battles, cyber attacks, nukes and enemy spies can bring it down.",
   TOPPLE_MONUMENT: "Pulls down one of their monuments: their popularity rests lower, and they lose 3 popularity at once.",
+  POINT_SATELLITE: "Each satellite watches two rivals. Changing orbit takes a while and uses up the slot on the way. "
+    + "Stop watching a nation to free its slot at once.",
+  LAUNCH_ASAT: "Everyone sees the launch and you lose 2 popularity. When it arrives it destroys one satellite 90% of the time, "
+    + "less 10% for each ICBM/nuke defence battery they have. A nation that loses a satellite loses sight of the rivals it watched last. "
+    + "One missile per nation at a time.",
+  INFILTRATE_SPACE_PROGRAM: "The better your odds, the tighter the part count, and the likelier you learn what they are building now. "
+    + "A finished ship is always spotted. A spy satellite sharpens the report. Allowed under an Espionage Convention.",
   SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all.",
   THERMONUCLEAR_STRIKE: "An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all.",
   ATTACK: "Everyone sees it coming: the attack lands after a delay. One attack per nation at a time.",
@@ -2414,7 +2430,7 @@ const WARNINGS = {
 /** Spy operations: they need agents, and a failure can cost spies. */
 const COVERT = new Set([
   "PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
-  "GATHER_INTELLIGENCE", "ASSASSINATE_LEADER", "VANDALIZE_PALACE", "STOKE_INSURGENCY", "TOPPLE_MONUMENT",
+  "GATHER_INTELLIGENCE", "INFILTRATE_SPACE_PROGRAM", "ASSASSINATE_LEADER", "VANDALIZE_PALACE", "STOKE_INSURGENCY", "TOPPLE_MONUMENT",
 ]);
 const SPY_RISK = "If it fails, some of your spies may be caught, and the target may learn who sent them. "
   + "Your spies run one operation per nation at a time.";
@@ -2999,6 +3015,8 @@ const news = {
 
 const NEWS_TAGS = { ATTACK: ["ATTACK", "bad"], ESPIONAGE: ["SPY", "warn"], DIPLOMACY: ["DIPLO", ""], UN: ["UN", "accent"], WORLD: ["WORLD", "warn"], GAME_STARTED: ["GAME", "accent"] };
 const INTEL_RE = /^INTEL on (.+?) \((\d+)% confidence\) — Army: (.+?)\. Economy: (.+?)\. Tech detected: (.+?)\.$/s;
+/** An Infiltrate Space Program report (only ever your own). */
+const SPACE_INTEL_RE = /^SPACE INTEL on /;
 const evTime = (ev) => Date.parse(ev.gameTime);
 /** Unread = newer than the last look, not counting echoes of your own public moves. */
 const isUnreadAfter = (ev, mark) => evTime(ev) > mark
@@ -3011,6 +3029,7 @@ const INTEL_LABELS = {
 const involvesMe = (ev) => ev.actorPlayerId === state.playerId || ev.targetPlayerId === state.playerId;
 
 function newsTag(ev) {
+  if (SPACE_INTEL_RE.test(ev.headline)) return ["MARS", "good"];
   if (INTEL_RE.test(ev.headline)) return ["INTEL", "good"];
   if (/nuclear|warhead/i.test(ev.headline)) return ["NUKE", "bad"];
   if (/palace/i.test(ev.headline)) return ["PALACE", "accent"];
@@ -3200,7 +3219,7 @@ const UN_TAGS = {
   PEACEKEEPING_MISSION: "PEACEKEPT", ASSET_FREEZE: "FROZEN", ESPIONAGE_CONVENTION: "NO SPIES",
   SPACE_MORATORIUM: "GROUNDED",
 };
-const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK", "THERMONUCLEAR_STRIKE"]);
+const UN_STRIKES = new Set(["ATTACK", "SPECIAL_WEAPON_ATTACK", "THERMONUCLEAR_STRIKE", "LAUNCH_ASAT"]);
 const UN_NUCLEAR = new Set(["BUILD_NUKE", "BUILD_FUSION_NUKE", "RESEARCH_NUCLEAR_PROGRAM",
   "RESEARCH_THERMONUCLEAR_PROGRAM", "RESEARCH_MIRV"]);
 const UN_COVERT = new Set(["PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
@@ -3575,6 +3594,8 @@ const relationWith = (id) => (game.me?.relations || []).find((r) => r.otherPlaye
 const rosterEntry = (id) => world.roster.find((p) => p.id === id);
 const latestIntel = (id) => news.events.find((ev) =>
   ev.targetPlayerId === id && ev.actorPlayerId === state.playerId && INTEL_RE.test(ev.headline));
+const latestSpaceIntel = (id) => news.events.find((ev) =>
+  ev.targetPlayerId === id && ev.actorPlayerId === state.playerId && SPACE_INTEL_RE.test(ev.headline));
 
 function receiveRoster(roster) {
   world.roster = roster;
@@ -3798,10 +3819,43 @@ function palaceThumb(p) {
   return wrap;
 }
 
+/** What a spy satellite makes out of a rival's Mars programme from orbit. */
+const SIGHTINGS = {
+  NONE: "No launch tower: no sign of a programme",
+  LAUNCH_TOWER: "A launch tower, nothing more yet (1 of 10)",
+  EARLY: "Early stages (2-4 of 10 parts)",
+  HALFWAY: "About halfway (5-7 of 10 parts)",
+  NEARLY_DONE: "Nearly done (8-9 of 10 parts)",
+  READY: "SHIP ON THE PAD: it can launch at any moment!",
+};
+
+/** Mars intel on a rival: the satellite's view from orbit and the spies' latest report. */
+function marsIntel(p, theirs) {
+  const out = [];
+  if (theirs?.spaceSighting) {
+    const line = el("div", "full");
+    line.append(el("span", "k", "Mars (from orbit): "),
+      el("span", theirs.spaceSighting === "READY" ? "bad" : "", SIGHTINGS[theirs.spaceSighting] || theirs.spaceSighting));
+    out.push(line);
+  }
+  const report = latestSpaceIntel(p.id);
+  if (report) {
+    const line = el("div", "full");
+    const body = tidy(report.headline).replace(/^SPACE INTEL on .+? — /, "");
+    line.append(el("span", "k", `Mars (spies, tick ${eventTick(report) ?? "?"}): `),
+      el("span", /SHIP COMPLETE/.test(body) ? "bad" : "", body));
+    out.push(line);
+  }
+  if (!out.length) {
+    out.push(el("p", "dim small", "Their Mars programme is a secret. Infiltrate Space Program needs spies; a satellite sees the pad from orbit."));
+  }
+  return out;
+}
+
 function intelSection(p) {
   const wrap = el("div", "stack6");
   const theirs = world.detail.get(p.id)?.state;
-  wrap.append(warsLine(theirs));
+  wrap.append(warsLine(theirs), ...marsIntel(p, theirs));
 
   if (theirs?.military) {
     const title = el("div", "intel-title");
@@ -3816,7 +3870,7 @@ function intelSection(p) {
     wrap.append(title, ...intelBlock(tidy(report.headline).match(INTEL_RE)).slice(1));
     return wrap;
   }
-  wrap.append(el("p", "dim small", "No intel on their army yet. Gather Intel needs spies; a satellite network shows everything."));
+  wrap.append(el("p", "dim small", "No intel on their army yet. Gather Intel needs spies; point a satellite at them (Satellite Network) to see everything."));
   return wrap;
 }
 

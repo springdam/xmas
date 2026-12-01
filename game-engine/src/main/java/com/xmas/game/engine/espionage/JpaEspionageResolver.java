@@ -25,6 +25,7 @@ import com.xmas.game.engine.repository.PlayerMilitaryRepository;
 import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.repository.PlayerResearchRepository;
 import com.xmas.game.engine.research.ResearchModifierService;
+import com.xmas.game.engine.space.SpaceIntelService;
 import com.xmas.game.newsfeed.domain.NewsType;
 import com.xmas.game.newsfeed.domain.NewsVisibility;
 import com.xmas.game.newsfeed.service.NewsService;
@@ -60,6 +61,7 @@ public class JpaEspionageResolver implements EspionageResolver {
     private final BuildingDamageService buildingDamageService;
     private final IncomeService incomeService;
     private final PalaceService palaceService;
+    private final SpaceIntelService spaceIntelService;
 
     @Override
     @Transactional
@@ -205,6 +207,24 @@ public class JpaEspionageResolver implements EspionageResolver {
         // A clean success: the target never learns. Clarity sets how tight the ranges are.
         newsService.record(actor.getGameId(), NewsType.ESPIONAGE, NewsVisibility.ACTOR_ONLY, actorId, targetId,
                 buildReport(target, targetId, attempt.getSuccessChance()), gameTime(actor));
+    }
+
+    @Override
+    @Transactional
+    public void infiltrateSpaceProgram(UUID actorId, UUID targetId) {
+        PlayerEntity actor = player(actorId);
+        PlayerEntity target = player(targetId);
+        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        if (!attempt.isSuccess()) {
+            recordFailure(actor, target, "an infiltration of the space programme", attempt.getSpiesCaught());
+            return;
+        }
+        // Like recon, a clean success goes unnoticed. Watching the pad from orbit sharpens the report.
+        double clarity = attempt.getSuccessChance()
+                + (spaceIntelService.hasSatelliteIntel(actorId, targetId) ? properties.getSatelliteSpaceIntelBonus() : 0.0);
+        newsService.record(actor.getGameId(), NewsType.ESPIONAGE, NewsVisibility.ACTOR_ONLY, actorId, targetId,
+                spaceIntelService.report(target, Math.min(1.0, clarity), properties.getReconMaxUncertainty(), random),
+                gameTime(actor));
     }
 
     private String buildReport(PlayerEntity target, UUID targetId, double clarity) {

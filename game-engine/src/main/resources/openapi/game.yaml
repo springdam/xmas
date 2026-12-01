@@ -1194,6 +1194,25 @@ components:
           description: Spaceship parts built for the Mars mission (SPACE_*). Only on your own state.
           items:
             type: string
+        spaceSighting:
+          type: string
+          description: >-
+            What your spy satellite sees of this rival's Mars programme from orbit (only on a rival's
+            state seen through satellite intel): NONE (no launch tower), LAUNCH_TOWER, EARLY (2-4 of
+            10 parts), HALFWAY (5-7), NEARLY_DONE (8-9) or READY (complete, can launch at any moment).
+          enum: [NONE, LAUNCH_TOWER, EARLY, HALFWAY, NEARLY_DONE, READY]
+        satelliteWatch:
+          type: array
+          description: >-
+            Rivals your spy satellites watch (POINT_SATELLITE / RELEASE_SATELLITE), oldest first.
+            Only on your own state. You see these rivals' full state; everyone else only limited.
+          items:
+            type: string
+            format: uuid
+        satelliteSlots:
+          type: integer
+          format: int32
+          description: How many rivals your satellites can watch at once (satellites x slots each). Only on your own state.
         researchLevels:
           type: object
           description: Level per researched tech (e.g. RESEARCH_CRYPTOGRAPHY -> 2).

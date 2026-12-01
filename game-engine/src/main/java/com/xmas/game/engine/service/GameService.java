@@ -264,8 +264,6 @@ public class GameService {
         return relationRepository.findByPlayerLowOrPlayerHigh(playerId, playerId);
     }
 
-    /** A viewer sees rivals' full state only with the Satellite Network research and a live satellite. */
-    @Transactional(readOnly = true)
     /** A publicly announced attack on its way to a player, and the real time until it lands. */
     public record Incoming(UUID id, UUID actorPlayerId, com.xmas.game.actions.domain.ActionType actionType, int quantity,
                            long landsInMillis) {
@@ -278,19 +276,11 @@ public class GameService {
         GameEntity game = getGame(player.getGameId());
         Instant now = game.getPausedAt() != null ? game.getPausedAt() : Instant.now();
         return pendingActionRepository.findByTargetPlayerIdAndActionTypeInAndStatusOrderByCompletesAt(
-                        playerId, Set.of(com.xmas.game.actions.domain.ActionType.ATTACK), PendingActionStatus.PENDING)
+                        playerId, Set.of(com.xmas.game.actions.domain.ActionType.ATTACK, com.xmas.game.actions.domain.ActionType.LAUNCH_ASAT), PendingActionStatus.PENDING)
                 .stream()
                 .map(p -> new Incoming(p.getId(), p.getActorPlayerId(), p.getActionType(), p.getQuantity(),
                         Math.max(0, p.getCompletesAt().toEpochMilli() - now.toEpochMilli())))
                 .toList();
-    }
-
-    public boolean hasSatelliteIntel(UUID viewerId) {
-        return researchRepository.findByPlayerIdAndResearchType(
-                        viewerId, com.xmas.game.actions.domain.ActionType.RESEARCH_SATELLITE_NETWORK).isPresent()
-                && specialWeaponsRepository.findById(viewerId)
-                        .map(s -> s.getEspionageSatellites() > 0)
-                        .orElse(false);
     }
 
     private GameEntity transition(UUID gameId, UUID requestingPlayerId, GameStatus from, GameStatus to) {
