@@ -423,6 +423,23 @@ strong { font-weight: normal; color: var(--accent); }
 .roster.board li.out { opacity: 0.45; filter: grayscale(1); }
 
 /* ---------- Finale: launch, winner, final standings ---------- */
+/* Defeat: fades to black, then the epitaph fades in. Always black, in both themes. */
+.defeat {
+  position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px;   /* over impact cards and alerts */
+  background: #000; color: #fff; opacity: 0; transition: opacity 2.5s ease-in;
+}
+.defeat.shown { opacity: 1; }
+.defeat-text {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+  opacity: 0; transition: opacity 1.5s ease-in 2.2s;
+}
+.defeat.shown .defeat-text { opacity: 1; }
+.defeat-rip { margin: 0; font-size: 56px; letter-spacing: 6px; }
+.defeat-text p { margin: 0; font-size: 18px; }
+.defeat-link { color: #fff; font-size: 16px; }
+.defeat-link:hover, .defeat-link:focus-visible { color: #ffd84a; }
+@media (prefers-reduced-motion: reduce) { .defeat, .defeat-text { transition: none; } }
+
 .finale {
   position: fixed; inset: 0; z-index: 70; overflow-y: auto;
   background: var(--bg); padding: 16px;

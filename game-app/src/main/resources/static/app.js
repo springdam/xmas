@@ -722,6 +722,40 @@ function leaveGameScreen() {
   gamePoller.stop();
   pendingTicker.stop();
   if (!$("sheet").hidden) closeSheet();
+  hideDefeat();
+}
+
+// ---------- Defeat: the screen fades to black ----------
+
+/** The game whose defeat screen is up (or was dismissed), so it fades in once per visit. */
+let defeatFor = null;
+
+function showDefeat() {
+  if (defeatFor === state.gameId) return;
+  defeatFor = state.gameId;
+  if (!$("sheet").hidden) closeSheet();
+  impacts.length = 0;   // the last blows no longer matter
+  $("impact").hidden = true;
+  const box = $("defeat");
+  box.hidden = false;
+  box.classList.remove("shown");
+  void box.offsetWidth;   // start from transparent so the fade runs
+  box.classList.add("shown");
+  $("defeatLobby").focus({ preventScroll: true });
+}
+
+function hideDefeat() {
+  $("defeat").hidden = true;
+  $("defeat").classList.remove("shown");
+  defeatFor = null;
+}
+
+function initDefeat() {
+  $("defeatLobby").addEventListener("click", (e) => {
+    e.preventDefault();
+    leaveGameScreen();
+    leaveGame();
+  });
 }
 
 /** The action catalog never changes during a game: fetch it once. */
@@ -758,6 +792,8 @@ async function pollGame() {
   game.me = me;
 
   const adminView = me.player.admin && !me.player.nation;
+  // A fallen player sees the screen fade to black (unless the whole game is over: then the results show).
+  if (!adminView && me.player.eliminated && info.status !== "ENDED") showDefeat();
   applyRole(adminView);
   if (unOverview && !adminView) un.overview = unOverview;   // before rendering: it dims UN-banned actions
   if (worldEvents) events.overview = worldEvents;           // likewise for world events
@@ -4030,6 +4066,7 @@ function initGame() {
   initSheet();
   initPortrait();
   initFinale();
+  initDefeat();
   for (const node of document.querySelectorAll("[data-close-picker]")) {
     node.addEventListener("click", () => { $("stylePicker").hidden = true; });
   }
