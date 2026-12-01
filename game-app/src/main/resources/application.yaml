@@ -271,7 +271,6 @@ game:
         duration-millis: 150000
         targeted: false
         public-visibility: false
-        required-research: RESEARCH_SPECIAL_FORCES_TRAINING
         description: "Recruit a special ops unit: elite troops that hit harder per dollar than anything else. Attack 9, defence 5; they beat stealth bombers and lose to infantry."
       attack:
         cost-cash: 15000
@@ -459,12 +458,6 @@ game:
         public-visibility: true
         required-research: RESEARCH_NUCLEAR_PROGRAM
         description: "Use a fission bomb to ignite fusion: unlock fusion warheads (hydrogen bombs). Needs the fission program."
-      research-special-forces-training:
-        cost-cash: 140000
-        duration-millis: 540000
-        targeted: false
-        public-visibility: false
-        description: "Unlock the ability to recruit special ops."
       research-satellite-network:
         cost-cash: 150000
         duration-millis: 600000

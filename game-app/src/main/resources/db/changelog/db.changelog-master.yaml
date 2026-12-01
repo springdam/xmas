@@ -79,3 +79,5 @@ databaseChangeLog:
       file: db/changelog/changes/039-bunkers-shelter-from-nukes.yaml
   - include:
       file: db/changelog/changes/040-early-warning-radars.yaml
+  - include:
+      file: db/changelog/changes/041-drop-special-forces-training.yaml

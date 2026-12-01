@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 041-drop-special-forces-training
+      author: xmas
+      comment: RESEARCH_SPECIAL_FORCES_TRAINING was removed; special ops can be recruited from the start.
+      changes:
+        - delete:
+            tableName: player_research
+            where: research_type = 'RESEARCH_SPECIAL_FORCES_TRAINING'
+        - delete:
+            tableName: pending_action
+            where: action_type = 'RESEARCH_SPECIAL_FORCES_TRAINING' OR research_type = 'RESEARCH_SPECIAL_FORCES_TRAINING'
+        - delete:
+            tableName: balance_override
+            where: setting_key LIKE '%research-special-forces-training%'
