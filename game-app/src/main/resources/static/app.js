@@ -2460,13 +2460,14 @@ const WARNINGS = {
   INFILTRATE_SPACE_PROGRAM: "The better your odds, the tighter the part count, and the likelier you learn what they are building now. "
     + "A finished ship is always spotted. A spy satellite sharpens the report. Allowed under an Espionage Convention.",
   SPECIAL_WEAPON_ATTACK: "Warheads take 2 minutes to arrive (1 more per early warning radar the target has), and the target is warned: defences they build meanwhile still count. "
-    + "Every nation loses popularity when a nuke lands, you most of all. Secret bunkers soften the blow for the nations that have them. "
+    + "Every nation loses popularity when a nuke lands, you most of all; if every warhead is shot down, only you lose popularity. "
+    + "Secret bunkers soften the blow for the nations that have them. "
     + "Each warhead that lands kills 35% of the target's infantry, tanks, spies and secret police (half that of stealth bombers "
     + "and special ops), and wrecks buildings.",
   BUILD_SECRET_BUNKER: "Shelters your people when nukes fly: each bunker spares you 20% of the popularity you would lose to a strike "
     + "(on you, or the drop every nation takes), up to 80% with four. It does not soften the penalty for launching one yourself. "
     + "Each strike that lands on you destroys one of your bunkers; strikes on others leave yours standing.",
-  THERMONUCLEAR_STRIKE: "Warheads take 2 minutes to arrive (1 more per early warning radar the target has), and the target is warned. An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all. Secret bunkers soften the blow. "
+  THERMONUCLEAR_STRIKE: "Warheads take 2 minutes to arrive (1 more per early warning radar the target has), and the target is warned. An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all (only you, if every warhead is shot down). Secret bunkers soften the blow. "
     + "Each warhead that lands kills 85% of the target's infantry, tanks, spies and secret police (half that of stealth bombers "
     + "and special ops), and wrecks buildings.",
   ATTACK: "Choose how much of your army to send: only that share fights and can be lost, the rest stays home, and armies "

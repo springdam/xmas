@@ -223,6 +223,43 @@ class JpaSpecialWeaponResolverTest {
     }
 
     @Test
+    void aStrikeShotDownCostsOnlyTheAttackerPopularity() {
+        UUID attackerId = UUID.randomUUID();
+        UUID defenderId = UUID.randomUUID();
+        UUID bystanderId = UUID.randomUUID();
+        UUID gameId = UUID.randomUUID();
+        PlayerRepository playerRepository = mock(PlayerRepository.class);
+        PlayerMilitaryRepository militaryRepo = mock(PlayerMilitaryRepository.class);
+        PlayerEconomyRepository economyRepo = mock(PlayerEconomyRepository.class);
+        com.xmas.game.engine.research.ResearchModifierService modifiers =
+                mock(com.xmas.game.engine.research.ResearchModifierService.class);
+        when(modifiers.warheadMultiplier(any())).thenReturn(1);
+        when(modifiers.popularityDamageMultiplier(any())).thenReturn(1.0);
+        PlayerEntity attacker = PlayerEntity.builder().id(attackerId).gameId(gameId).nation(Nation.USA).popularity(50).build();
+        PlayerEntity defender = PlayerEntity.builder().id(defenderId).gameId(gameId).nation(Nation.RUSSIA).popularity(50).build();
+        PlayerEntity bystander = PlayerEntity.builder().id(bystanderId).gameId(gameId).nation(Nation.INDIA).popularity(50).build();
+        when(playerRepository.findById(attackerId)).thenReturn(Optional.of(attacker));
+        when(playerRepository.findById(defenderId)).thenReturn(Optional.of(defender));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(attacker, defender, bystander));
+        when(militaryRepo.findById(defenderId)).thenReturn(Optional.of(
+                PlayerMilitaryEntity.builder().playerId(defenderId).airDefenseBatteries(20).build()));
+        when(economyRepo.findById(defenderId)).thenReturn(Optional.of(PlayerEconomyEntity.builder().playerId(defenderId).build()));
+        GameRepository gameRepo = mock(GameRepository.class);
+        when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
+
+        // 20 batteries stop a warhead 87.8% of the time: a roll of 0.5 is shot down.
+        new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
+                () -> 0.5, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, mock(NewsService.class),
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
+                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class))
+                .launch(attackerId, defenderId, 1, false);
+
+        assertThat(defender.getPopularity()).isEqualTo(50);
+        assertThat(bystander.getPopularity()).isEqualTo(50);
+        assertThat(attacker.getPopularity()).isEqualTo(40);   // its own -10 for launching, not the -3 everyone takes
+    }
+
+    @Test
     void aStrikeThatIsInterceptedLeavesTheBunkersStanding() {
         assertThat(bunkersLeftAfterStrike(0.99, 0, 3)).isEqualTo(2);   // landed: 3 -> 2
         assertThat(bunkersLeftAfterStrike(0.30, 5, 3)).isEqualTo(3);   // 5 batteries stop it (50%)

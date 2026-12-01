@@ -72,7 +72,7 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         killAgents(targetId, destruction, killed);
         economyRepository.save(targetEconomy);
         militaryRepository.save(targetMilitary);
-        int popularityLost = applyStrikePopularity(actor.getGameId(), actorId, targetId, fusion);
+        int popularityLost = applyStrikePopularity(actor.getGameId(), actorId, targetId, fusion, landed > 0);
         boolean bunkerLost = false;
         if (landed > 0) {
             palaceService.onNuked(targetId, landed * (fusion ? properties.getFusionPalaceDamageMultiplier() : 1),
@@ -104,17 +104,24 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         log.info("Special weapon strike {} -> {}: {} of {} landed", actorId, targetId, landed, warheads);
     }
 
-    /** Every nation loses popularity; returns what the target lost. */
+    /**
+     * A strike that lands shakes every nation, the target most; the attacker always pays for launching. If every
+     * warhead was shot down, nobody but the attacker loses anything. Returns what the target lost.
+     */
     private int applyStrikePopularity(java.util.UUID gameId, java.util.UUID attackerId, java.util.UUID defenderId,
-                                      boolean fusion) {
+                                      boolean fusion, boolean struck) {
         int defenderLost = 0;
         for (PlayerEntity player : playerRepository.findByGameId(gameId)) {
             if (player.isAdmin() || player.isEliminated()) {
                 continue;
             }
+            if (!struck && !player.getId().equals(attackerId)) {
+                continue;   // all shot down: no fallout, no fear
+            }
             // What the people suffer (fallout and fear) can be sheltered in bunkers; an aggressor's disgrace cannot.
-            double sheltered = fusion ? popularityProperties.getFusionGlobalDrop() : popularityProperties.getNukeGlobalDrop();
-            if (player.getId().equals(defenderId)) {
+            double sheltered = !struck ? 0
+                    : fusion ? popularityProperties.getFusionGlobalDrop() : popularityProperties.getNukeGlobalDrop();
+            if (struck && player.getId().equals(defenderId)) {
                 sheltered += fusion ? popularityProperties.getFusionVictimPenalty() : popularityProperties.getNukeVictimPenalty();
             }
             double drop = sheltered * (1 - bunkerShield(player.getId()));
