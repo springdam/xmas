@@ -1020,6 +1020,10 @@ components:
           type: integer
           format: int64
           description: Cash the army costs every tick (infantry, tanks, stealth bombers, special ops).
+        armyShareOnAttacks:
+          type: integer
+          format: int32
+          description: Own state only - percentage of the army marching on attacks that have not landed.
     EspionageResponse:
       type: object
       required:

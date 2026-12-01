@@ -34,7 +34,7 @@ public class ActionController implements ActionsApi {
             String xSessionToken, SubmitActionRequest request) {
         UUID actorPlayerId = sessionIdentity.requirePlayer(xSessionToken, request.getGameId());
         ActionType type = ActionMapper.toDomainType(request.getActionType());
-        int quantity = request.getQuantity() == null ? 1 : request.getQuantity();
+        int quantity = request.getQuantity() == null ? type.defaultQuantity() : request.getQuantity();
         ActionType researchType = request.getResearchType() == null ? null
                 : ActionMapper.toDomainType(request.getResearchType());
         boolean falseFlag = Boolean.TRUE.equals(request.getFalseFlag());

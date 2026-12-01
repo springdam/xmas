@@ -90,22 +90,35 @@ class JpaCombatResolverTest {
     void repeatedDefeats_costLessPopularityEachTimeButNeverUnderTheMinimum() {
         JpaCombatResolver resolver = resolver(0.5, 50);
 
-        resolver.resolveAttack(attackerId, defenderId, 1);
+        resolver.resolveAttack(attackerId, defenderId, 100);
         assertThat(defender.getPopularity()).isEqualTo(45);   // -5
-        resolver.resolveAttack(attackerId, defenderId, 1);
+        resolver.resolveAttack(attackerId, defenderId, 100);
         assertThat(defender.getPopularity()).isEqualTo(41);   // -5*0.7 = -3.5 -> -4
-        resolver.resolveAttack(attackerId, defenderId, 1);
+        resolver.resolveAttack(attackerId, defenderId, 100);
         assertThat(defender.getPopularity()).isEqualTo(39);   // -5*0.49 = -2.45 -> -2
-        resolver.resolveAttack(attackerId, defenderId, 1);
+        resolver.resolveAttack(attackerId, defenderId, 100);
         assertThat(defender.getPopularity()).isEqualTo(37);   // -5*0.343 = -1.7, raised to the minimum -2
-        resolver.resolveAttack(attackerId, defenderId, 1);
+        resolver.resolveAttack(attackerId, defenderId, 100);
         assertThat(defender.getPopularity()).isEqualTo(35);   // still -2
         assertThat(defender.getWarStrain()).isEqualTo(5);
     }
 
     @Test
+    void onlyTheShareOfTheArmySentFightsAndCanBeLost() {
+        // 100 infantry, half sent against 100 defenders: whatever happens, the 50 at home survive.
+        JpaCombatResolver resolver = resolver(0.99, 100, 100, 0.99);
+        PlayerMilitaryEntity army = militaryRepository.findById(attackerId).orElseThrow();
+
+        resolver.resolveAttack(attackerId, defenderId, 50);
+
+        assertThat(army.getInfantry()).isGreaterThanOrEqualTo(50);
+        verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
+                org.mockito.ArgumentMatchers.startsWith("USA attacked DENMARK with 50% of its army"), any());
+    }
+
+    @Test
     void theBattleNewsSaysHowMuchPopularityTheDefenderLost() {
-        resolver(0.5, 50).resolveAttack(attackerId, defenderId, 1);
+        resolver(0.5, 50).resolveAttack(attackerId, defenderId, 100);
 
         verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
                 org.mockito.ArgumentMatchers.contains(" DENMARK's people lose faith in their leader (-5 popularity)."),
@@ -114,7 +127,7 @@ class JpaCombatResolverTest {
 
     @Test
     void aRepelledAttackCostsTheDefenderNothingAndSaysNothingOfIt() {
-        resolver(0.5, 1, 100, 0.99).resolveAttack(attackerId, defenderId, 1);
+        resolver(0.5, 1, 100, 0.99).resolveAttack(attackerId, defenderId, 100);
 
         assertThat(defender.getPopularity()).isEqualTo(50);
         verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
@@ -127,7 +140,7 @@ class JpaCombatResolverTest {
         // Undefended: attacker share 1, roll 0.5 -> 60% of forces lost -> strike strength 0.6 x 0.3 = 0.18.
         // Each building rolls 0.15: robot factories (0.18) fall; banks (0.144), factories (0.108)
         // and farms (0.009) stand.
-        resolver(0.5, 50, 0, 0.15).resolveAttack(attackerId, defenderId, 1);
+        resolver(0.5, 50, 0, 0.15).resolveAttack(attackerId, defenderId, 100);
 
         assertThat(defenderEco.getRobotFactories()).isZero();
         assertThat(defenderEco.getBanks()).isEqualTo(5);
@@ -140,7 +153,7 @@ class JpaCombatResolverTest {
         // 50 infantry vs 10 defending: attacker share 50/62 = 0.81, still a win at roll 0.5, but only
         // 48% of forces lost -> strength 0.145. With the same 0.15 building roll as the rout above,
         // the robot factories (0.145) now survive.
-        resolver(0.5, 50, 10, 0.15).resolveAttack(attackerId, defenderId, 1);
+        resolver(0.5, 50, 10, 0.15).resolveAttack(attackerId, defenderId, 100);
 
         assertThat(defenderEco.getRobotFactories()).isEqualTo(5);
         assertThat(defenderEco.getBanks()).isEqualTo(5);
@@ -149,7 +162,7 @@ class JpaCombatResolverTest {
     @Test
     void aDefenderWhoHoldsLosesNoBuildings() {
         // 1 infantry against 100: the attack is repelled.
-        resolver(0.5, 1, 100, 0.0).resolveAttack(attackerId, defenderId, 1);
+        resolver(0.5, 1, 100, 0.0).resolveAttack(attackerId, defenderId, 100);
 
         assertThat(defenderEco.getRobotFactories()).isEqualTo(5);
         assertThat(defenderEco.getFarms()).isEqualTo(5);
@@ -161,7 +174,7 @@ class JpaCombatResolverTest {
         attacker.setCash(0);
         JpaCombatResolver resolver = resolver(0.5, 200);   // no defenders: every defender is lost
 
-        resolver.resolveAttack(attackerId, defenderId, 1);
+        resolver.resolveAttack(attackerId, defenderId, 100);
 
         // 10% of $1M x 100% lost = $100k, capped at 12 ticks x $5k income = $60k
         assertThat(attacker.getCash()).isEqualTo(60_000);
@@ -177,7 +190,7 @@ class JpaCombatResolverTest {
         defenderEco.setLandChange(-10);   // 30 plots: the floor
         JpaCombatResolver resolver = resolver(0.5, 200);
 
-        resolver.resolveAttack(attackerId, defenderId, 1);
+        resolver.resolveAttack(attackerId, defenderId, 100);
 
         assertThat(defenderEco.getLandChange()).isEqualTo(-10);
         assertThat(attackerEco.getLandChange()).isZero();

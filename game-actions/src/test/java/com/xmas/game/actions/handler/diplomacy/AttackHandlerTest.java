@@ -63,4 +63,28 @@ class AttackHandlerTest {
         verify(state).charge(actor, 15_000);
         verify(combat).announceAttack(actor, target);
     }
+
+    @Test
+    void anAttackSendsAShareOfTheArmyThatIsNotAlreadyMarching() {
+        when(state.getCash(actor)).thenReturn(1_000_000L);
+        when(state.armyShareOnAttacks(actor)).thenReturn(60);   // 60% marching on another nation
+        ActionContext half = ActionContext.builder().actorPlayerId(actor).targetPlayerId(target).quantity(50)
+                .definition(ActionDefinition.builder().actionType(ActionType.ATTACK).costCash(15_000).targeted(true).build())
+                .build();
+        ActionContext forty = ActionContext.builder().actorPlayerId(actor).targetPlayerId(target).quantity(40)
+                .definition(half.getDefinition()).build();
+
+        assertThatThrownBy(() -> handler.validate(half))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Only 40% of your army is free");
+        assertThatCode(() -> handler.validate(forty)).doesNotThrowAnyException();
+
+        handler.begin(forty);
+        verify(state).charge(actor, 15_000);   // one price, not 40 x 15,000
+        handler.onComplete(forty);
+        verify(combat).resolveAttack(actor, target, 40);
+
+        when(state.armyShareOnAttacks(actor)).thenReturn(100);
+        assertThatThrownBy(() -> handler.validate(forty)).hasMessageContaining("whole army is already on the march");
+    }
 }

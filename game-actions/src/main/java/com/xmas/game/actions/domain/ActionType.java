@@ -108,6 +108,11 @@ public enum ActionType {
         };
     }
 
+    /** The quantity when a request gives none: an attack's is the share of the army sent, all of it by default. */
+    public int defaultQuantity() {
+        return this == ATTACK ? 100 : 1;
+    }
+
     /** Building an economy building takes a plot of the nation's land (demolishing frees one). */
     public boolean usesLand() {
         return this == BUILD_FARM || this == BUILD_FACTORY || this == BUILD_ROBOT_FACTORY || this == BUILD_BANK

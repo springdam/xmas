@@ -66,7 +66,7 @@ public class JpaCombatResolver implements CombatResolver {
 
     @Override
     @Transactional
-    public void resolveAttack(UUID attackerPlayerId, UUID defenderPlayerId, int quantity) {
+    public void resolveAttack(UUID attackerPlayerId, UUID defenderPlayerId, int armyShare) {
         PlayerEntity attacker = player(attackerPlayerId);
         PlayerEntity defender = player(defenderPlayerId);
         PlayerMilitaryEntity attackerMil = military(attackerPlayerId);
@@ -74,8 +74,10 @@ public class JpaCombatResolver implements CombatResolver {
 
         double attackerMultiplier = researchModifierService.combatMultiplier(attackerPlayerId);
         double defenderMultiplier = researchModifierService.combatDefenseMultiplier(defenderPlayerId);
+        // Only the share sent goes into battle (and only it can be lost); the rest stays home.
+        double share = Math.max(0, Math.min(100, armyShare)) / 100.0;
         CombatOutcome outcome = combatCalculator.resolve(
-                force(attackerMil), force(defenderMil), attackerMultiplier, defenderMultiplier);
+                attackingForce(attackerMil, share), force(defenderMil), attackerMultiplier, defenderMultiplier);
 
         applyLosses(attackerMil, outcome, true);
         applyLosses(defenderMil, outcome, false);
@@ -107,7 +109,8 @@ public class JpaCombatResolver implements CombatResolver {
         }
 
         newsService.record(attacker.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC,
-                attackerPlayerId, defenderPlayerId, headline(attacker, defender, outcome, buildingsLost, popularityLost) + spoils,
+                attackerPlayerId, defenderPlayerId,
+                headline(attacker, defender, outcome, buildingsLost, popularityLost, armyShare) + spoils,
                 gameTime(attacker));
         log.info("Attack {} -> {} resolved (attackerVictory={})",
                 attackerPlayerId, defenderPlayerId, outcome.isAttackerVictory());
@@ -183,20 +186,32 @@ public class JpaCombatResolver implements CombatResolver {
     }
 
     private String headline(PlayerEntity attacker, PlayerEntity defender, CombatOutcome outcome,
-                            BuildingDamageService.Losses buildingsLost, int popularityLost) {
+                            BuildingDamageService.Losses buildingsLost, int popularityLost, int armyShare) {
         String ruins = buildingsLost == null || !buildingsLost.any() ? ""
                 : " Destroyed in %s: %s.".formatted(defender.getNation(), BuildingDamageService.describe(buildingsLost));
         String morale = popularityLost <= 0 ? ""
                 : " %s's people lose faith in their leader (-%d popularity).".formatted(defender.getNation(), popularityLost);
-        return "%s attacked %s%s. Defender lost %d inf / %d tanks / %d bombers / %d ops; attacker lost %d inf / %d tanks / %d bombers / %d ops."
+        return "%s attacked %s%s%s. Defender lost %d inf / %d tanks / %d bombers / %d ops; attacker lost %d inf / %d tanks / %d bombers / %d ops."
                 .formatted(
                         attacker.getNation(), defender.getNation(),
+                        armyShare < 100 ? " with %d%% of its army".formatted(armyShare) : "",
                         outcome.isAttackerVictory() ? " and broke through" : " but was repelled",
                         outcome.defenderLost(UnitType.INFANTRY), outcome.defenderLost(UnitType.TANK),
                         outcome.defenderLost(UnitType.STEALTH_BOMBER), outcome.defenderLost(UnitType.SPECIAL_OPS),
                         outcome.attackerLost(UnitType.INFANTRY), outcome.attackerLost(UnitType.TANK),
                         outcome.attackerLost(UnitType.STEALTH_BOMBER), outcome.attackerLost(UnitType.SPECIAL_OPS))
                 + ruins + morale;
+    }
+
+    /** The share of each attacking unit type that marches (missile batteries defend at home and never march). */
+    private CombatForce attackingForce(PlayerMilitaryEntity mil, double share) {
+        return CombatForce.builder()
+                .infantry((int) Math.round(mil.getInfantry() * share))
+                .tanks((int) Math.round(mil.getTanks() * share))
+                .stealthBombers((int) Math.round(mil.getStealthBombers() * share))
+                .specialOps((int) Math.round(mil.getSpecialOps() * share))
+                .missileBatteries(0)
+                .build();
     }
 
     private CombatForce force(PlayerMilitaryEntity mil) {

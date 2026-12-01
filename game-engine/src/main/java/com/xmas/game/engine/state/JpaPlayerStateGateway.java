@@ -217,6 +217,14 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
 
     @Override
     @Transactional(readOnly = true)
+    public int armyShareOnAttacks(UUID playerId) {
+        // An attack's quantity is the percentage of the army it sent.
+        return (int) pendingActionRepository.sumPendingQuantity(playerId, PendingActionStatus.PENDING,
+                java.util.Set.of(ActionType.ATTACK));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public int spiesOnOperations(UUID playerId) {
         // A spy operation's quantity is the number of spies it sent.
         return (int) pendingActionRepository.sumPendingQuantity(playerId, PendingActionStatus.PENDING,

@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 043-attack-army-share
+      author: xmas
+      comment: An attack's quantity is now the percentage of the army sent; attacks ordered before always sent all of it.
+      changes:
+        - update:
+            tableName: pending_action
+            columns:
+              - column: { name: quantity, valueNumeric: 100 }
+            where: action_type = 'ATTACK'

@@ -1185,7 +1185,7 @@ function renderIncoming() {
         : isStrike(a.actionType)
           ? `${nationOf(a.actorPlayerId)} LAUNCHED ${a.quantity || 1} ${a.actionType === "THERMONUCLEAR_STRIKE" ? "FUSION " : ""}`
             + `WARHEAD${(a.quantity || 1) === 1 ? "" : "S"} AT YOU`
-          : `${nationOf(a.actorPlayerId)}'S ARMY IS MARCHING ON YOU`),
+          : `${nationOf(a.actorPlayerId)}'S ARMY${a.quantity && a.quantity < 100 ? ` (${a.quantity}%)` : ""} IS MARCHING ON YOU`),
       el("span", "incoming-clock", alarm.paused ? `${when} PAUSED` : when));
     return row;
   });
@@ -1543,6 +1543,7 @@ function prioBar({ sums, total }, cls) {
 /** "BUILD FACTORY x2 → IRAN" */
 function moveText(a) {
   const qty = COVERT.has(a.actionType) ? ` (${a.quantity} sp${a.quantity === 1 ? "y" : "ies"})`
+    : a.actionType === "ATTACK" ? ` (${a.quantity}% of army)`
     : a.quantity > 1 && a.actionType !== "SEND_MONEY" ? ` x${a.quantity}` : "";
   const sent = a.actionType === "SEND_MONEY" ? ` ${fmtShortCash(a.quantity)}` : "";
   const target = a.targetPlayerId ? ` → ${dashNation(a.targetPlayerId)}` : "";
@@ -2425,7 +2426,8 @@ const WARNINGS = {
   THERMONUCLEAR_STRIKE: "Warheads take 2 minutes to arrive (1 more per early warning radar the target has), and the target is warned. An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all. Secret bunkers soften the blow. "
     + "Each warhead that lands kills 85% of the target's infantry, tanks, spies and secret police (half that of stealth bombers "
     + "and special ops), and wrecks buildings.",
-  ATTACK: "Everyone sees it coming: the attack lands after a delay (30 seconds more per early warning radar the target has). One attack per nation at a time.",
+  ATTACK: "Choose how much of your army to send: only that share fights and can be lost, the rest stays home, and armies "
+    + "still marching hold their share, so you can attack several nations at once. Everyone sees it coming: the attack lands after a delay (30 seconds more per early warning radar the target has). One attack per nation at a time.",
   DECLARE_WAR: "Declaring war costs you popularity.",
   DECLARE_PEACE: "Only possible with a nation you are at war with. Making peace raises your popularity.",
   SEND_MONEY: "Gifts of $10,000 or more raise your popularity, less each time (like parades).",
@@ -2461,6 +2463,10 @@ const SPY_RISK = "If it fails, some of the spies you send may be caught, and the
 const spyCount = (me) => me.espionage?.spies ?? 0;
 /** Spies not already sent on an operation that is still under way. */
 const freeSpies = (me) => Math.max(0, spyCount(me) - (me.espionage?.spiesOnOperations ?? 0));
+/** Percentage of the army not already marching on an attack. */
+const freeArmy = (me) => Math.max(0, 100 - (me.military?.armyShareOnAttacks ?? 0));
+/** Actions whose quantity is what they send (spies, a share of the army), not how many are bought: priced once. */
+const sendsForces = (type) => COVERT.has(type) || type === "ATTACK";
 
 const actionLabel = (type) =>
   LABELS[type] || (type === "SPACE_LAUNCH" ? "LAUNCH TO MARS" : type.startsWith("RESEARCH_") ? researchName(type)
@@ -2475,9 +2481,9 @@ const uiGroup = (def) =>
 const isMilitary = (def) =>
   def.category === "ARMY" || def.actionType === "ATTACK" || isStrike(def.actionType);
 const takesQuantity = (def) => def.actionType !== "BUILD_RESEARCH_LAB"   // labs: one at a time, each dearer
-  && (def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType) || COVERT.has(def.actionType));
-/** Whether the price is per unit of quantity (builds, warheads) rather than once (spy operations send spies). */
-const pricedPerUnit = (def) => takesQuantity(def) && !COVERT.has(def.actionType);
+  && (def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType) || sendsForces(def.actionType));
+/** Whether the price is per unit of quantity (builds, warheads) rather than once (spies or an army sent). */
+const pricedPerUnit = (def) => takesQuantity(def) && !sendsForces(def.actionType);
 /** What a project really takes: the game's speed, and for research (and sharing tech) the labs' speed-up. */
 const actionMs = (def) => realMs(def.durationMillis) * eventTimeFactor(def)
   * (def.category === "RESEARCH" || def.actionType === "TRANSFER_TECHNOLOGY"
@@ -2583,6 +2589,7 @@ function blockReason(def, me, info) {
   }
   if (COVERT.has(def.actionType) && spyCount(me) === 0) return "Needs spies";
   if (COVERT.has(def.actionType) && freeSpies(me) === 0) return "All spies busy";
+  if (def.actionType === "ATTACK" && freeArmy(me) === 0) return "Whole army on the march";
   if (def.actionType === "TRANSFER_TECHNOLOGY" && !sharableTechs(me).length) return "Research something first";
   if (p.frozenUntilTick > info.currentTick && !isMilitary(def)) return "Frozen by the election";
   const banned = unBan(def.actionType) || eventBan(def.actionType);
@@ -2667,7 +2674,7 @@ function renderActions(me, info) {
     row.btn.disabled = !!reason;
     row.btn.classList.toggle("done", done);
     row.cost.textContent = done ? "" : costLabel(def);
-    const busyCount = COVERT.has(def.actionType) ? pendingOf(def.actionType).length
+    const busyCount = sendsForces(def.actionType) ? pendingOf(def.actionType).length
       : pendingOf(def.actionType).reduce((n, p) => n + p.quantity, 0);
     const levelNote = (def.maxLevel || 1) > 1 ? `Level ${def.level}/${def.maxLevel} · ` : "";
     const time = def.actionType === "TRANSFER_TECHNOLOGY" ? "" : `${fmtDuration(actionMs(def))} · `;   // by tech
@@ -2744,6 +2751,7 @@ function pendingText(p, remaining) {
   const label = actionLabel(p.actionType);
   const short = p.actionType in OWNED ? label.replace(/^\S+\s/, "") : label;
   const qty = COVERT.has(p.actionType) ? ` · ${p.quantity} SP${p.quantity === 1 ? "Y" : "IES"}`
+    : p.actionType === "ATTACK" ? ` · ${p.quantity}% OF ARMY`
     : p.quantity > 1 ? ` ×${p.quantity}` : "";
   const tech = p.researchType ? ` ${researchName(p.researchType)}` : "";
   const target = p.targetName ? ` → ${p.targetName}` : "";
@@ -2807,6 +2815,7 @@ function renderFacts() {
   if (type === "HOLD_PARADE" && me.player.paradesLeft != null) facts.push(["BEFORE ELECTION", `${me.player.paradesLeft} left`]);
   if ((def.maxLevel || 1) > 1) facts.push(["LEVEL", `${def.level} → ${def.nextLevel} of ${def.maxLevel}`]);
   if (COVERT.has(type)) facts.push(["FREE SPIES", `${freeSpies(me)}/${spyCount(me)}`]);
+  if (type === "ATTACK") facts.push(["ARMY FREE", `${freeArmy(me)}%`]);
   if (usesLand(def) && freeLand(me) !== Infinity) facts.push(["FREE LAND", String(freeLand(me))]);
   if (type === "TRANSFER_TECHNOLOGY" && def.tech) facts.push(["YOUR LEVEL", String(techLevel(me, def.tech))]);
   $("sheetFacts").replaceChildren(...facts.map(([k, v]) => {
@@ -2824,7 +2833,8 @@ function openSheet(type, opener, targetId = null) {
   const tech = transfer ? (sharableTechs(me)[0]?.actionType ?? null) : null;
   const def = transfer ? transferFor(base, me, tech) : forMe(base, me);
   // Spy operations send every free spy unless told otherwise.
-  const qty = type === "SEND_MONEY" ? 10000 : COVERT.has(type) ? Math.max(1, freeSpies(me)) : 1;
+  const qty = type === "SEND_MONEY" ? 10000 : COVERT.has(type) ? Math.max(1, freeSpies(me))
+    : type === "ATTACK" ? Math.max(1, freeArmy(me)) : 1;
   Object.assign(sheet, { def, qty, targetId, roster: [], opener, tech, falseFlag: false });
 
   $("sheetTitle").textContent = actionLabel(type);
@@ -2866,12 +2876,14 @@ function openSheet(type, opener, targetId = null) {
   // Quantity / amount
   $("qtyBlock").hidden = !takesQuantity(def);
   $("qtyLabel").textContent = type === "SEND_MONEY" ? "AMOUNT ($)" : isStrike(type) ? "WARHEADS TO LAUNCH"
-    : COVERT.has(type) ? "SPIES TO SEND" : "QUANTITY";
+    : COVERT.has(type) ? "SPIES TO SEND" : type === "ATTACK" ? "ARMY TO SEND (%)" : "QUANTITY";
   const presets = type === "SEND_MONEY"
     ? [["$10K", 10000], ["$50K", 50000], ["$100K", 100000], ["$250K", 250000]]
     : COVERT.has(type)   // a share of your free spies
       ? [["25%", "25%"], ["50%", "50%"], ["75%", "75%"], ["100%", "100%"]]
-      : [["1", 1], ["5", 5], ["10", 10], ["MAX", "max"]];
+      : type === "ATTACK"   // a share of the whole army, as far as it is free
+        ? [["25%", 25], ["50%", 50], ["75%", 75], ["100%", 100]]
+        : [["1", 1], ["5", 5], ["10", 10], ["MAX", "max"]];
   $("qtyPresets").replaceChildren(...presets.map(([label, value]) => {
     const b = el("button", "btn", label);
     b.type = "button";
@@ -2904,7 +2916,12 @@ function presetQty(value) {
   if (typeof value === "string" && value.endsWith("%")) {
     return Math.max(1, Math.ceil(maxQty() * Number(value.slice(0, -1)) / 100));
   }
-  return Number(value);
+  return capToFreeArmy(Number(value));
+}
+
+/** An attack's share presets cannot ask for more of the army than is free. */
+function capToFreeArmy(n) {
+  return sheet.def?.actionType === "ATTACK" ? Math.min(n, maxQty()) : n;
 }
 
 /** The most you can do in one go: limited by cash, warheads and caps. */
@@ -2914,6 +2931,7 @@ function maxQty() {
   const cash = me.player.cash;
   if (def.actionType === "SEND_MONEY") return Math.max(0, cash);
   if (COVERT.has(def.actionType)) return freeSpies(me);
+  if (def.actionType === "ATTACK") return freeArmy(me);
   let max = def.costCash > 0 ? Math.floor(cash / def.costCash) : 999;
   if (isStrike(def.actionType)) max = Math.min(max, warheadsFor(me, def.actionType));
   if (def.maxTotal != null) max = Math.min(max, def.maxTotal - ownedCount(me, def.actionType));
@@ -2953,6 +2971,7 @@ function updateSheet() {
   let go;
   if (def.actionType === "SEND_MONEY") go = `SEND ${fmtCash(sheet.qty)}`;
   else if (COVERT.has(def.actionType)) go = `SEND ${sheet.qty} SP${sheet.qty === 1 ? "Y" : "IES"}`;
+  else if (def.actionType === "ATTACK") go = `ATTACK WITH ${sheet.qty}%`;
   else if (quantity) go = `${actionLabel(def.actionType).split(" ")[0]} ×${sheet.qty}`;
   else go = actionLabel(def.actionType).length <= 16 ? actionLabel(def.actionType) : "CONFIRM";
 

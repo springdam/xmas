@@ -57,6 +57,11 @@ public interface PlayerStateGateway {
         return 0;
     }
 
+    /** Percentage of the player's army already marching on attacks that have not landed. */
+    default int armyShareOnAttacks(UUID playerId) {
+        return 0;
+    }
+
     /** Spies the player has sent on spy operations that are still under way. */
     default int spiesOnOperations(UUID playerId) {
         return 0;

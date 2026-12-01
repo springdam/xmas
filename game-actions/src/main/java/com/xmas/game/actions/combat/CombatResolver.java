@@ -11,5 +11,6 @@ public interface CombatResolver {
     /** Publicly announces that an attack has been launched and is on its way. */
     void announceAttack(UUID attackerPlayerId, UUID defenderPlayerId);
 
-    void resolveAttack(UUID attackerPlayerId, UUID defenderPlayerId, int quantity);
+    /** {@code armyShare}: the percentage (1-100) of each of the attacker's units that goes into battle. */
+    void resolveAttack(UUID attackerPlayerId, UUID defenderPlayerId, int armyShare);
 }
