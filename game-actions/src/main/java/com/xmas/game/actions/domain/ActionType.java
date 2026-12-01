@@ -96,6 +96,18 @@ public enum ActionType {
         this.category = category;
     }
 
+    /**
+     * Spy operations that can fly a false flag: if the spies are caught, the evidence points to a handful of
+     * random nations instead of the true sender. Stoking an insurgency never fails, so it has none.
+     */
+    public boolean supportsFalseFlag() {
+        return switch (this) {
+            case PERFORM_HEIST, PERFORM_SABOTAGE, PERFORM_CYBER_ATTACK, STEAL_TECHNOLOGY, GATHER_INTELLIGENCE,
+                 INFILTRATE_SPACE_PROGRAM, ASSASSINATE_LEADER, VANDALIZE_PALACE, TOPPLE_MONUMENT -> true;
+            default -> false;
+        };
+    }
+
     /** Building an economy building takes a plot of the nation's land (demolishing frees one). */
     public boolean usesLand() {
         return this == BUILD_FARM || this == BUILD_FACTORY || this == BUILD_ROBOT_FACTORY || this == BUILD_BANK

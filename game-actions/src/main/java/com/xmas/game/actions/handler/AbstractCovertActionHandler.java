@@ -29,6 +29,14 @@ public abstract class AbstractCovertActionHandler extends AbstractTargetedAction
         return SPY_OPERATIONS;
     }
 
+    /** A false flag costs extra (the definition's falseFlagCostFactor, 2 by default). */
+    @Override
+    protected long totalCost(ActionContext ctx) {
+        Double factor = ctx.getDefinition().getFalseFlagCostFactor();
+        long base = super.totalCost(ctx);
+        return ctx.isFalseFlag() && factor != null ? Math.round(base * factor) : base;
+    }
+
     @Override
     protected String alreadyUnderWayMessage() {
         return "Your spies are still on an operation against that nation";

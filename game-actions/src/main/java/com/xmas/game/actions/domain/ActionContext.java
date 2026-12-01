@@ -14,4 +14,6 @@ public class ActionContext {
     private final ActionDefinition definition;
     /** Transfer technology only: the tech being shared; null for every other action. */
     private final ActionType researchType;
+    /** Spy operations only: a false flag hides the sender if the spies are caught. */
+    private final boolean falseFlag;
 }

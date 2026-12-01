@@ -40,6 +40,8 @@ public class EspionageProperties {
 
     /** On a failed operation, each spy is caught with chance spyCaptureRate * defense / (attack + defense). */
     private double spyCaptureRate = 0.5;
+    /** How many nations a false flag points at when the spies are caught (the true sender may be one of them). */
+    private int falseFlagSuspects = 4;
     /** Recon: range half-width fraction at zero clarity (tighter as clarity rises to 1). */
     private double reconMaxUncertainty = 0.5;
     /** Infiltrate Space Program: confidence added when the actor also watches from orbit (satellite intel). */

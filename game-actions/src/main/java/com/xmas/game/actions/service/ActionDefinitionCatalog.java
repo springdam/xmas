@@ -55,6 +55,7 @@ public class ActionDefinitionCatalog {
                         ? properties.getTransferTechnologyCostShare() : null)
                 .researchTimeShare(type == ActionType.TRANSFER_TECHNOLOGY
                         ? properties.getTransferTechnologyTimeShare() : null)
+                .falseFlagCostFactor(type.supportsFalseFlag() ? properties.getFalseFlagCostFactor() : null)
                 .build()));
         this.definitions = definitions;
         log.info("Loaded {} action definitions", definitions.size());

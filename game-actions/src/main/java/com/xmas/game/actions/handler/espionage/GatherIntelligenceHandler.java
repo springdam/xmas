@@ -24,6 +24,6 @@ public class GatherIntelligenceHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.gatherIntelligence(ctx.getActorPlayerId(), ctx.getTargetPlayerId());
+        espionageResolver.gatherIntelligence(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.isFalseFlag());
     }
 }

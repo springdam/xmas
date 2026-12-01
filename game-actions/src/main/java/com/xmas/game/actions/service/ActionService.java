@@ -37,14 +37,17 @@ public class ActionService {
     }
 
     public ActionResult submit(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity) {
-        return submit(type, actorPlayerId, targetPlayerId, quantity, null);
+        return submit(type, actorPlayerId, targetPlayerId, quantity, null, false);
     }
 
     /** {@code researchType}: the tech a TRANSFER_TECHNOLOGY shares; must be null for every other action. */
     public ActionResult submit(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity,
-                               ActionType researchType) {
+                               ActionType researchType, boolean falseFlag) {
         if (researchType != null && type != ActionType.TRANSFER_TECHNOLOGY) {
             throw new BadRequestException("Only " + ActionType.TRANSFER_TECHNOLOGY + " takes a research type");
+        }
+        if (falseFlag && !type.supportsFalseFlag()) {
+            throw new BadRequestException(type + " cannot fly a false flag");
         }
         playerStateGateway.assertCanAct(actorPlayerId);
         ActionDefinition definition = priced(catalog.getDefinition(type), modifiers.priceFactor(actorPlayerId, type));
@@ -59,6 +62,7 @@ public class ActionService {
                 .quantity(quantity)
                 .definition(definition)
                 .researchType(researchType)
+                .falseFlag(falseFlag)
                 .build();
 
         ActionHandler handler = registry.get(type);
@@ -69,7 +73,7 @@ public class ActionService {
                 Math.round(handler.durationMillis(ctx) * modifiers.timeFactor(actorPlayerId, type)));
         if (durationMillis <= 0) {
             handler.onComplete(ctx);
-            pendingActionQueue.recordCompleted(type, actorPlayerId, targetPlayerId, quantity, researchType, Instant.now());
+            pendingActionQueue.recordCompleted(type, actorPlayerId, targetPlayerId, quantity, researchType, falseFlag, Instant.now());
             log.debug("Action {} by {} completed immediately", type, actorPlayerId);
             return ActionResult.builder()
                     .actionType(type)
@@ -80,7 +84,7 @@ public class ActionService {
         }
 
         Instant completesAt = Instant.now().plusMillis(durationMillis);
-        pendingActionQueue.enqueue(type, actorPlayerId, targetPlayerId, quantity, researchType, completesAt);
+        pendingActionQueue.enqueue(type, actorPlayerId, targetPlayerId, quantity, researchType, falseFlag, completesAt);
         log.debug("Action {} by {} scheduled until {}", type, actorPlayerId, completesAt);
         return ActionResult.builder()
                 .actionType(type)

@@ -65,12 +65,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void performHeist(UUID actorId, UUID targetId) {
+    public void performHeist(UUID actorId, UUID targetId, boolean falseFlag) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "a heist", attempt.getSpiesCaught());
+            recordFailure(actor, target, "a heist", attempt.getSpiesCaught(), falseFlag);
             return;
         }
         long incomeCap = Math.round(incomeService.perTick(targetId, economy(targetId), target.getPopularity())
@@ -87,12 +87,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void performSabotage(UUID actorId, UUID targetId) {
+    public void performSabotage(UUID actorId, UUID targetId, boolean falseFlag) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "sabotage", attempt.getSpiesCaught());
+            recordFailure(actor, target, "sabotage", attempt.getSpiesCaught(), falseFlag);
             return;
         }
         PlayerMilitaryEntity military = military(targetId);
@@ -110,12 +110,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void vandalizePalace(UUID actorId, UUID targetId) {
+    public void vandalizePalace(UUID actorId, UUID targetId, boolean falseFlag) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "palace vandalism", attempt.getSpiesCaught());
+            recordFailure(actor, target, "palace vandalism", attempt.getSpiesCaught(), falseFlag);
             return;
         }
         palaceService.onVandalized(targetId);
@@ -124,12 +124,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void toppleMonument(UUID actorId, UUID targetId) {
+    public void toppleMonument(UUID actorId, UUID targetId, boolean falseFlag) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "toppling a monument", attempt.getSpiesCaught());
+            recordFailure(actor, target, "toppling a monument", attempt.getSpiesCaught(), falseFlag);
             return;
         }
         PlayerEconomyEntity economy = economy(targetId);
@@ -150,12 +150,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void performCyberAttack(UUID actorId, UUID targetId) {
+    public void performCyberAttack(UUID actorId, UUID targetId, boolean falseFlag) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "a cyber attack", attempt.getSpiesCaught());
+            recordFailure(actor, target, "a cyber attack", attempt.getSpiesCaught(), falseFlag);
             return;
         }
         PlayerEconomyEntity economy = economy(targetId);
@@ -169,12 +169,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void stealTechnology(UUID actorId, UUID targetId) {
+    public void stealTechnology(UUID actorId, UUID targetId, boolean falseFlag) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "technology theft", attempt.getSpiesCaught());
+            recordFailure(actor, target, "technology theft", attempt.getSpiesCaught(), falseFlag);
             return;
         }
         // One level of one tech the target is ahead in, picked at random.
@@ -196,12 +196,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void gatherIntelligence(UUID actorId, UUID targetId) {
+    public void gatherIntelligence(UUID actorId, UUID targetId, boolean falseFlag) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "an intelligence operation", attempt.getSpiesCaught());
+            recordFailure(actor, target, "an intelligence operation", attempt.getSpiesCaught(), falseFlag);
             return;
         }
         // A clean success: the target never learns. Clarity sets how tight the ranges are.
@@ -211,12 +211,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void infiltrateSpaceProgram(UUID actorId, UUID targetId) {
+    public void infiltrateSpaceProgram(UUID actorId, UUID targetId, boolean falseFlag) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "an infiltration of the space programme", attempt.getSpiesCaught());
+            recordFailure(actor, target, "an infiltration of the space programme", attempt.getSpiesCaught(), falseFlag);
             return;
         }
         // Like recon, a clean success goes unnoticed. Watching the pad from orbit sharpens the report.
@@ -256,7 +256,7 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void assassinateLeader(UUID actorId, UUID targetId) {
+    public void assassinateLeader(UUID actorId, UUID targetId, boolean falseFlag) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         int threshold = popularityProperties.getVulnerabilityThreshold();
@@ -267,7 +267,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         boolean success = vulnerable && attempt.isSuccess();
 
         if (!success) {
-            recordFailure(actor, target, "an assassination", attempt.getSpiesCaught());
+            recordFailure(actor, target, "an assassination", attempt.getSpiesCaught(), falseFlag);
             return;
         }
         leaderKillService.attemptKill(actor, target, NewsType.ESPIONAGE, "assassination");
@@ -358,8 +358,25 @@ public class JpaEspionageResolver implements EspionageResolver {
      * News for a failed operation. Caught spies give the attacker away; if nobody was caught
      * the target only learns that someone tried, and the attacker hears it went unnoticed.
      */
-    private void recordFailure(PlayerEntity actor, PlayerEntity target, String operation, int spiesCaught) {
+    private void recordFailure(PlayerEntity actor, PlayerEntity target, String operation, int spiesCaught,
+                               boolean falseFlag) {
         Instant when = gameTime(actor);
+        if (spiesCaught > 0 && falseFlag) {
+            // The planted evidence points at a handful of nations, perhaps the true sender among them.
+            String suspects = orList(suspects(actor, target).stream().map(p -> String.valueOf(p.getNation())).toList());
+            newsService.record(actor.getGameId(), NewsType.ESPIONAGE, NewsVisibility.INVOLVED_ONLY,
+                    null, target.getId(),
+                    "%s's secret police caught %s attempting %s. The evidence points to %s.".formatted(
+                            target.getNation(), count(spiesCaught, "spy", "spies"), operation, suspects),
+                    when);
+            newsService.record(actor.getGameId(), NewsType.ESPIONAGE, NewsVisibility.ACTOR_ONLY,
+                    actor.getId(), target.getId(),
+                    "%s against %s failed and %s caught, but your false flag held: they suspect %s.".formatted(
+                            capitalize(operation), target.getNation(),
+                            spiesCaught == 1 ? "1 of your spies was" : spiesCaught + " of your spies were", suspects),
+                    when);
+            return;
+        }
         if (spiesCaught > 0) {
             newsService.record(actor.getGameId(), NewsType.ESPIONAGE, NewsVisibility.INVOLVED_ONLY,
                     actor.getId(), target.getId(),
@@ -377,6 +394,30 @@ public class JpaEspionageResolver implements EspionageResolver {
                 "%s against %s failed. None of your spies were caught.".formatted(
                         capitalize(operation), target.getNation()),
                 when);
+    }
+
+    /**
+     * Up to falseFlagSuspects nations a false flag points at: drawn at random from every nation still in the game
+     * except the target, so the true sender may or may not be among them. In nation order, which gives nothing away.
+     */
+    private List<PlayerEntity> suspects(PlayerEntity actor, PlayerEntity target) {
+        List<PlayerEntity> pool = new java.util.ArrayList<>(playerRepository.findByGameId(actor.getGameId()).stream()
+                .filter(p -> !p.isAdmin() && !p.isEliminated() && !p.getId().equals(target.getId()))
+                .toList());
+        List<PlayerEntity> picked = new java.util.ArrayList<>();
+        while (!pool.isEmpty() && picked.size() < properties.getFalseFlagSuspects()) {
+            picked.add(pool.remove(Math.min(pool.size() - 1, (int) (random.nextDouble() * pool.size()))));
+        }
+        picked.sort(java.util.Comparator.comparing(p -> String.valueOf(p.getNation())));
+        return picked;
+    }
+
+    /** "A", "A or B", "A, B or C". */
+    private static String orList(List<String> names) {
+        if (names.size() <= 1) {
+            return names.isEmpty() ? "nobody" : names.get(0);
+        }
+        return String.join(", ", names.subList(0, names.size() - 1)) + " or " + names.get(names.size() - 1);
     }
 
     /** "1 tank", "3 tanks". */

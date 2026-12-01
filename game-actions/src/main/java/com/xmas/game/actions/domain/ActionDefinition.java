@@ -31,6 +31,8 @@ public class ActionDefinition {
     /** Transfer technology only: share of the giver's tech level's research cost and time it takes; else null. */
     private final Double researchCostShare;
     private final Double researchTimeShare;
+    /** Spy operations that can fly a false flag: its price is multiplied by this; null for every other action. */
+    private final Double falseFlagCostFactor;
 
     /** Cost of reaching {@code level}; the base cost for non-research actions. */
     public long costForLevel(int level) {

@@ -1546,7 +1546,8 @@ function moveText(a) {
   const sent = a.actionType === "SEND_MONEY" ? ` ${fmtShortCash(a.quantity)}` : "";
   const target = a.targetPlayerId ? ` → ${dashNation(a.targetPlayerId)}` : "";
   const tech = a.researchType ? ` ${researchName(a.researchType)}` : "";
-  return `${actionLabel(a.actionType)}${tech}${sent}${qty}${target}`;
+  const flag = a.falseFlag ? " (false flag)" : "";
+  return `${actionLabel(a.actionType)}${tech}${sent}${qty}${target}${flag}`;
 }
 const movesUnderWay = (id) => liveActions().filter((a) => a.actorPlayerId === id && a.status === "PENDING")
   .sort((a, b) => Date.parse(a.completesAt) - Date.parse(b.completesAt));
@@ -2777,7 +2778,7 @@ function renderPending() {
 // Actions: dialog (quantity, target, confirm)
 // ---------------------------------------------------------------------
 
-const sheet = { def: null, qty: 1, targetId: null, roster: [], opener: null, tech: null };
+const sheet = { def: null, qty: 1, targetId: null, roster: [], opener: null, tech: null, falseFlag: false };
 
 /** COST, TIME and the other facts of the open dialog; redrawn when the tech to share changes. */
 function renderFacts() {
@@ -2813,7 +2814,7 @@ function openSheet(type, opener, targetId = null) {
   const transfer = type === "TRANSFER_TECHNOLOGY";
   const tech = transfer ? (sharableTechs(me)[0]?.actionType ?? null) : null;
   const def = transfer ? transferFor(base, me, tech) : forMe(base, me);
-  Object.assign(sheet, { def, qty: type === "SEND_MONEY" ? 10000 : 1, targetId, roster: [], opener, tech });
+  Object.assign(sheet, { def, qty: type === "SEND_MONEY" ? 10000 : 1, targetId, roster: [], opener, tech, falseFlag: false });
 
   $("sheetTitle").textContent = actionLabel(type);
   $("sheetDesc").textContent = def.description || "";
@@ -2823,6 +2824,22 @@ function openSheet(type, opener, targetId = null) {
   const warning = [WARNINGS[type], COVERT.has(type) ? SPY_RISK : null].filter(Boolean).join(" ");
   $("sheetWarn").hidden = !warning;
   $("sheetWarn").textContent = warning;
+
+  // False flag: caught spies point at random suspects instead of you
+  const flaggable = def.falseFlagCostFactor != null;
+  $("flagBlock").hidden = !flaggable;
+  if (flaggable) {
+    const factor = def.falseFlagCostFactor;
+    $("flagNote").textContent = `If your spies are caught, the target is told the evidence points to up to four random `
+      + `nations (perhaps including you) instead of you. Costs ${factor === 2 ? "double" : `${factor}×`}.`;
+    $("flagPresets").replaceChildren(...[["OWN FLAG", false], [`FALSE FLAG ×${factor}`, true]].map(([label, value]) => {
+      const b = el("button", "btn", label);
+      b.type = "button";
+      b.dataset.flag = String(value);
+      b.addEventListener("click", () => { sheet.falseFlag = value; updateSheet(); });
+      return b;
+    }));
+  }
 
   // Technology to share
   $("techBlock").hidden = !transfer;
@@ -2885,7 +2902,8 @@ function maxQty() {
 function sheetTotal() {
   const { def, qty } = sheet;
   if (def.actionType === "SEND_MONEY") return qty;
-  return def.costCash * (takesQuantity(def) ? qty : 1);
+  const flag = sheet.falseFlag && def.falseFlagCostFactor != null ? def.falseFlagCostFactor : 1;
+  return Math.round(def.costCash * (takesQuantity(def) ? qty : 1) * flag);
 }
 
 function updateSheet() {
@@ -2901,6 +2919,7 @@ function updateSheet() {
       b.classList.toggle("on", v === sheet.qty);
     }
   }
+  for (const b of $("flagPresets").children) b.classList.toggle("on", b.dataset.flag === String(sheet.falseFlag));
   const total = sheetTotal();
   $("sheetTotal").textContent = fmtCash(total);
   const left = cash - total;
@@ -2982,6 +3001,7 @@ async function submitSheet() {
   if (def.targeted) body.targetPlayerId = sheet.targetId;
   if (takesQuantity(def)) body.quantity = sheet.qty;
   if (def.actionType === "TRANSFER_TECHNOLOGY") body.researchType = sheet.tech;
+  if (sheet.falseFlag && def.falseFlagCostFactor != null) body.falseFlag = true;
   const target = sheet.roster.find((p) => p.id === sheet.targetId);
   const targetName = target ? formatNation(target.nation) : null;
 

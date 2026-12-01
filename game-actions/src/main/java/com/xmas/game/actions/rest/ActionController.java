@@ -37,8 +37,9 @@ public class ActionController implements ActionsApi {
         int quantity = request.getQuantity() == null ? 1 : request.getQuantity();
         ActionType researchType = request.getResearchType() == null ? null
                 : ActionMapper.toDomainType(request.getResearchType());
+        boolean falseFlag = Boolean.TRUE.equals(request.getFalseFlag());
         ActionResult result = actionService.submit(
-                type, actorPlayerId, request.getTargetPlayerId(), quantity, researchType);
+                type, actorPlayerId, request.getTargetPlayerId(), quantity, researchType, falseFlag);
         return ResponseEntity.ok(ActionMapper.toDto(result));
     }
 }

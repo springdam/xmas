@@ -45,6 +45,10 @@ public class PendingActionEntity {
     @Column(name = "research_type")
     private ActionType researchType;
 
+    /** Spy operations only: flying a false flag. */
+    @Column(name = "false_flag", nullable = false)
+    private boolean falseFlag;
+
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
 

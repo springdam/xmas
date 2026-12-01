@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 042-false-flag
+      author: xmas
+      comment: Spy operations can fly a false flag, hiding the sender among random suspects if the spies are caught.
+      changes:
+        - addColumn:
+            tableName: pending_action
+            columns:
+              - column: { name: false_flag, type: BOOLEAN, defaultValueBoolean: false, constraints: { nullable: false } }

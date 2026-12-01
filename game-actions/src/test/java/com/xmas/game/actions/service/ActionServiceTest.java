@@ -123,6 +123,15 @@ class ActionServiceTest {
     }
 
     @Test
+    void onlySpyOperationsCanFlyAFalseFlag() {
+        assertThatThrownBy(() -> actionService.submit(ActionType.BUILD_FARM, player, null, 1, null, true))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("cannot fly a false flag");
+        assertThat(ActionType.PERFORM_HEIST.supportsFalseFlag()).isTrue();
+        assertThat(ActionType.STOKE_INSURGENCY.supportsFalseFlag()).isFalse();
+    }
+
+    @Test
     void targetedAction_requiresTarget() {
         assertThatThrownBy(() -> actionService.submit(ActionType.PERFORM_CYBER_ATTACK, player, null, 1))
                 .isInstanceOf(BadRequestException.class);
@@ -193,13 +202,13 @@ class ActionServiceTest {
 
         @Override
         public void enqueue(ActionType type, UUID actor, UUID target, int quantity, ActionType researchType,
-                            Instant completesAt) {
+                            boolean falseFlag, Instant completesAt) {
             calls.add(type);
         }
 
         @Override
         public void recordCompleted(ActionType type, UUID actor, UUID target, int quantity, ActionType researchType,
-                                    Instant at) {
+                                    boolean falseFlag, Instant at) {
             completed.add(type);
         }
     }

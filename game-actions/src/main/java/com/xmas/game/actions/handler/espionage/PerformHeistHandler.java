@@ -24,6 +24,6 @@ public class PerformHeistHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.performHeist(ctx.getActorPlayerId(), ctx.getTargetPlayerId());
+        espionageResolver.performHeist(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.isFalseFlag());
     }
 }

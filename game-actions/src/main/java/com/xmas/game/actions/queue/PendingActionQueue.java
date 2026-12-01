@@ -11,9 +11,12 @@ import java.util.UUID;
  */
 public interface PendingActionQueue {
 
-    /** {@code researchType} is the tech a transfer shares; null for every other action. */
+    /**
+     * {@code researchType} is the tech a transfer shares (null for every other action); {@code falseFlag} marks
+     * a spy operation flying a false flag.
+     */
     void enqueue(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity, ActionType researchType,
-                 Instant completesAt);
+                 boolean falseFlag, Instant completesAt);
 
     /**
      * How long an action configured to take {@code normalMillis} really takes in the actor's game:
@@ -25,5 +28,5 @@ public interface PendingActionQueue {
 
     /** Logs an action that took effect at once (it is never resolved by the tick). */
     void recordCompleted(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity,
-                         ActionType researchType, Instant at);
+                         ActionType researchType, boolean falseFlag, Instant at);
 }

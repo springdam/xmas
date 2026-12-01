@@ -26,6 +26,9 @@ public class ActionProperties {
     private double transferTechnologyCostShare = 0.4;
     private double transferTechnologyTimeShare = 0.5;
 
+    /** A spy operation flying a false flag costs this many times its price. */
+    private double falseFlagCostFactor = 2.0;
+
     @Getter
     @Setter
     public static class Definition {

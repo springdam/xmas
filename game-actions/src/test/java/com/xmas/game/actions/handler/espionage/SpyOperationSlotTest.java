@@ -40,4 +40,25 @@ class SpyOperationSlotTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("still on an operation");
     }
+
+    @Test
+    void aFalseFlagDoublesThePrice() {
+        ActionContext flagged = ActionContext.builder()
+                .actorPlayerId(actor)
+                .targetPlayerId(target)
+                .quantity(1)
+                .falseFlag(true)
+                .definition(ActionDefinition.builder().actionType(ActionType.PERFORM_HEIST).costCash(8_000)
+                        .targeted(true).falseFlagCostFactor(2.0).build())
+                .build();
+        when(state.getCash(actor)).thenReturn(15_999L);
+        when(state.getAssetCount(actor, ActionType.HIRE_SPIES)).thenReturn(10);
+
+        assertThatThrownBy(() -> handler.validate(flagged))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Insufficient funds");
+
+        handler.begin(flagged);
+        org.mockito.Mockito.verify(state).charge(actor, 16_000L);
+    }
 }

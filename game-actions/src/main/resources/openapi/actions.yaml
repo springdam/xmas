@@ -214,6 +214,11 @@ components:
           type: number
           format: double
           description: TRANSFER_TECHNOLOGY only - its duration is this share of the giver's level's research time.
+        falseFlagCostFactor:
+          type: number
+          format: double
+          description: >-
+            Spy operations that can fly a false flag only - flying one multiplies the price by this.
     SubmitActionRequest:
       type: object
       required:
@@ -237,6 +242,12 @@ components:
         researchType:
           $ref: '#/components/schemas/ActionType'
           description: TRANSFER_TECHNOLOGY only - the tech (a RESEARCH_* action) to share with the target.
+        falseFlag:
+          type: boolean
+          default: false
+          description: >-
+            Spy operations only - fly a false flag: if the spies are caught, the target is told the evidence
+            points to up to four random nations (perhaps including you) instead of you. Costs more.
     ActionResult:
       type: object
       required:

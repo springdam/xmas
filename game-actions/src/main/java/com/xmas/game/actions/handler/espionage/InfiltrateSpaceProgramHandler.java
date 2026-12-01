@@ -25,6 +25,6 @@ public class InfiltrateSpaceProgramHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.infiltrateSpaceProgram(ctx.getActorPlayerId(), ctx.getTargetPlayerId());
+        espionageResolver.infiltrateSpaceProgram(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.isFalseFlag());
     }
 }

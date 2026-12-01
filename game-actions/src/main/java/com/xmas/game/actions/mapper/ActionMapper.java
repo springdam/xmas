@@ -29,7 +29,8 @@ public final class ActionMapper {
                 .levelCosts(d.getLevelCosts())
                 .levelDurationsMillis(d.getLevelDurationsMillis())
                 .researchCostShare(d.getResearchCostShare())
-                .researchTimeShare(d.getResearchTimeShare());
+                .researchTimeShare(d.getResearchTimeShare())
+                .falseFlagCostFactor(d.getFalseFlagCostFactor());
     }
 
     public static com.xmas.game.actions.api.model.ActionResult toDto(ActionResult r) {

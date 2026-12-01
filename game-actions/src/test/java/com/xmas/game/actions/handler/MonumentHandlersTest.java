@@ -55,6 +55,6 @@ class MonumentHandlersTest {
         assertThatCode(() -> handler.validate(ctx)).doesNotThrowAnyException();
 
         handler.onComplete(ctx);
-        verify(resolver).toppleMonument(actor, target);
+        verify(resolver).toppleMonument(actor, target, false);
     }
 }

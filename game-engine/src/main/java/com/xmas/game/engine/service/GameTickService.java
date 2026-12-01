@@ -217,6 +217,7 @@ public class GameTickService {
                 .quantity(pending.getQuantity())
                 .definition(definitionCatalog.getDefinition(type))
                 .researchType(pending.getResearchType())
+                .falseFlag(pending.isFalseFlag())
                 .build();
         handler.onComplete(ctx);
     }

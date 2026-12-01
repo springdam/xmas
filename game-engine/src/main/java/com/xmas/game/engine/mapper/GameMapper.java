@@ -75,6 +75,7 @@ public final class GameMapper {
                 .actionType(action.getActionType().name())
                 .quantity(action.getQuantity())
                 .researchType(action.getResearchType() == null ? null : action.getResearchType().name())
+                .falseFlag(action.isFalseFlag())
                 .status(ActionRecord.StatusEnum.fromValue(action.getStatus().name()))
                 .startedAt(action.getStartedAt().atOffset(ZoneOffset.UTC))
                 .completesAt(action.getCompletesAt().atOffset(ZoneOffset.UTC));

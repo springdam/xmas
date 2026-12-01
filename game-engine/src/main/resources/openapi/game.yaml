@@ -736,6 +736,9 @@ components:
         researchType:
           type: string
           description: TRANSFER_TECHNOLOGY only - the tech being shared.
+        falseFlag:
+          type: boolean
+          description: Spy operations only - flown under a false flag.
         status:
           type: string
           enum:

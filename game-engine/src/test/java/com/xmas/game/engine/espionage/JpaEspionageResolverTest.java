@@ -118,7 +118,7 @@ class JpaEspionageResolverTest {
         JpaEspionageResolver resolver = resolver(0.8);
         target.setPopularity(0);
 
-        resolver.assassinateLeader(actorId, targetId);
+        resolver.assassinateLeader(actorId, targetId, false);
 
         verify(leaderKillService).attemptKill(eq(actor), eq(target), any(), eq("assassination"));
     }
@@ -129,7 +129,7 @@ class JpaEspionageResolverTest {
         JpaEspionageResolver resolver = resolver(0.1, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9);
         target.setPopularity(24);
 
-        resolver.assassinateLeader(actorId, targetId);
+        resolver.assassinateLeader(actorId, targetId, false);
 
         verify(leaderKillService, never()).attemptKill(any(), any(), any(), any());
     }
@@ -140,7 +140,7 @@ class JpaEspionageResolverTest {
         JpaEspionageResolver resolver = resolver(0.0);   // the spies succeed, but the leader is not exposed
         target.setPopularity(25);
 
-        resolver.assassinateLeader(actorId, targetId);
+        resolver.assassinateLeader(actorId, targetId, false);
 
         verify(leaderKillService, never()).attemptKill(any(), any(), any(), any());
     }
@@ -149,7 +149,7 @@ class JpaEspionageResolverTest {
     void failedOperationLosesCaughtSpiesAndNamesTheAttacker() {
         // 10 spies vs 10 counter-intel: success 10/22 = 45%, roll 0.9 fails.
         // Capture chance 0.5 * 10/20 = 0.25 per spy: three of ten rolls are below it.
-        resolver(0.9, 0.1, 0.1, 0.1, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9).performCyberAttack(actorId, targetId);
+        resolver(0.9, 0.1, 0.1, 0.1, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9).performCyberAttack(actorId, targetId, false);
 
         assertThat(actorEsp.getSpies()).isEqualTo(7);
         assertThat(targetEco.getFactories()).isEqualTo(10);
@@ -158,10 +158,40 @@ class JpaEspionageResolverTest {
     }
 
     @Test
+    void aFalseFlagPointsTheTargetAtRandomSuspectsInsteadOfTheAttacker() {
+        // Same failure as above (3 spies caught), then 3 rolls pick suspects from the 5 nations besides the target.
+        JpaEspionageResolver resolver = resolver(0.9, 0.1, 0.1, 0.1, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9,
+                0.0, 0.0, 0.99, 0.0);
+        java.util.List<PlayerEntity> others = java.util.List.of(
+                PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId).nation(Nation.USA).build(),
+                PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId).nation(Nation.INDIA).build(),
+                PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId).nation(Nation.UK).build(),
+                PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId).nation(Nation.CHINA).build(),
+                PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId).admin(true).build());
+        java.util.List<PlayerEntity> everyone = new java.util.ArrayList<>(others);
+        everyone.add(0, actor);
+        everyone.add(target);
+        when(playerRepository.findByGameId(gameId)).thenReturn(everyone);
+
+        resolver.performCyberAttack(actorId, targetId, true);
+
+        assertThat(actorEsp.getSpies()).isEqualTo(7);
+        // Pool (no target, no game master): RUSSIA, USA, INDIA, UK, CHINA. Rolls 0, 0, 0.99, 0 take RUSSIA, USA,
+        // CHINA (last of the three left) and INDIA, sorted: the attacker is in the list by chance, not named.
+        verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.INVOLVED_ONLY), isNull(), eq(targetId),
+                eq("DENMARK's secret police caught 3 spies attempting a cyber attack. "
+                        + "The evidence points to CHINA, INDIA, RUSSIA or USA."), any());
+        verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.ACTOR_ONLY), eq(actorId), eq(targetId),
+                argThat(h -> h.contains("your false flag held: they suspect CHINA, INDIA, RUSSIA or USA")), any());
+        verify(newsService, never()).record(any(), any(), eq(NewsVisibility.INVOLVED_ONLY), eq(actorId), any(),
+                any(), any());
+    }
+
+    @Test
     void failureWithNobodyCaughtKeepsTheAttackerAnonymous() {
         targetEsp.setCounterIntel(0);   // nobody to catch them: capture chance 0
         // success 10/12, roll 0.95 fails; ten capture rolls all miss
-        resolver(0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0).performSabotage(actorId, targetId);
+        resolver(0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0).performSabotage(actorId, targetId, false);
 
         assertThat(actorEsp.getSpies()).isEqualTo(10);
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.INVOLVED_ONLY), isNull(), eq(targetId),
@@ -173,7 +203,7 @@ class JpaEspionageResolverTest {
 
     @Test
     void successCostsNoSpies() {
-        resolver(0.0).performCyberAttack(actorId, targetId);
+        resolver(0.0).performCyberAttack(actorId, targetId, false);
 
         assertThat(actorEsp.getSpies()).isEqualTo(10);
         assertThat(targetEco.getFarms()).isEqualTo(5);
@@ -189,7 +219,7 @@ class JpaEspionageResolverTest {
     void topplingAMonumentRemovesOneAndShakesThePeople() {
         targetEco.setMonuments(3);
 
-        resolver(0.0).toppleMonument(actorId, targetId);
+        resolver(0.0).toppleMonument(actorId, targetId, false);
 
         assertThat(targetEco.getMonuments()).isEqualTo(2);
         assertThat(target.getPopularity()).isEqualTo(47);
@@ -202,7 +232,7 @@ class JpaEspionageResolverTest {
         targetEco.setMonuments(3);
         targetEsp.setCounterIntel(0);
         // success 10/12, roll 0.95 fails; ten capture rolls all miss
-        resolver(0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0).toppleMonument(actorId, targetId);
+        resolver(0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0).toppleMonument(actorId, targetId, false);
 
         assertThat(targetEco.getMonuments()).isEqualTo(3);
         assertThat(target.getPopularity()).isEqualTo(50);
@@ -213,7 +243,7 @@ class JpaEspionageResolverTest {
     @Test
     void reconCountsMonuments() {
         targetEco.setMonuments(2);
-        resolver(0.0, 0.5, 0.5, 0.5, 0.5, 0.5).gatherIntelligence(actorId, targetId);
+        resolver(0.0, 0.5, 0.5, 0.5, 0.5, 0.5).gatherIntelligence(actorId, targetId, false);
 
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.ACTOR_ONLY), eq(actorId), eq(targetId),
                 argThat(h -> h.contains("banks ") && h.contains(", monuments ")), any());
@@ -221,7 +251,7 @@ class JpaEspionageResolverTest {
 
     @Test
     void successfulReconIsSecretAndCostsNoSpies() {
-        resolver(0.0, 0.5, 0.5, 0.5, 0.5, 0.5).gatherIntelligence(actorId, targetId);
+        resolver(0.0, 0.5, 0.5, 0.5, 0.5, 0.5).gatherIntelligence(actorId, targetId, false);
 
         assertThat(actorEsp.getSpies()).isEqualTo(10);
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.ACTOR_ONLY), eq(actorId), eq(targetId),
@@ -234,7 +264,7 @@ class JpaEspionageResolverTest {
         // 10 spies vs 10 secret police: success 10/22, roll 0 succeeds; that chance is the report's clarity.
         when(spaceIntelService.report(any(), anyDouble(), anyDouble(), any())).thenReturn("SPACE INTEL on DENMARK");
 
-        resolver(0.0).infiltrateSpaceProgram(actorId, targetId);
+        resolver(0.0).infiltrateSpaceProgram(actorId, targetId, false);
 
         verify(spaceIntelService).report(eq(target), doubleThat(c -> Math.abs(c - 10.0 / 22) < 1e-9), eq(0.5), any());
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.ACTOR_ONLY), eq(actorId), eq(targetId),
@@ -248,7 +278,7 @@ class JpaEspionageResolverTest {
         when(spaceIntelService.hasSatelliteIntel(actorId, targetId)).thenReturn(true);
         when(spaceIntelService.report(any(), anyDouble(), anyDouble(), any())).thenReturn("SPACE INTEL on DENMARK");
 
-        resolver(0.0).infiltrateSpaceProgram(actorId, targetId);
+        resolver(0.0).infiltrateSpaceProgram(actorId, targetId, false);
 
         verify(spaceIntelService).report(eq(target), doubleThat(c -> Math.abs(c - (10.0 / 22 + 0.2)) < 1e-9), eq(0.5), any());
     }
@@ -257,7 +287,7 @@ class JpaEspionageResolverTest {
     void aFailedInfiltrationTellsTheTargetSomeoneWasSnooping() {
         targetEsp.setCounterIntel(0);   // nobody to catch them
         // success 10/12, roll 0.95 fails; ten capture rolls all miss
-        resolver(0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0).infiltrateSpaceProgram(actorId, targetId);
+        resolver(0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0).infiltrateSpaceProgram(actorId, targetId, false);
 
         verify(spaceIntelService, never()).report(any(), anyDouble(), anyDouble(), any());
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.INVOLVED_ONLY), isNull(), eq(targetId),
@@ -269,7 +299,7 @@ class JpaEspionageResolverTest {
     void heistTakesAFifthOfTheTreasury() {
         targetCash = 100_000;
         when(incomeService.perTick(eq(targetId), any(), eq(50))).thenReturn(10_000L);
-        resolver(0.0).performHeist(actorId, targetId);
+        resolver(0.0).performHeist(actorId, targetId, false);
 
         assertThat(actor.getCash()).isEqualTo(20_000);
         assertThat(target.getCash()).isEqualTo(80_000);
@@ -279,7 +309,7 @@ class JpaEspionageResolverTest {
     void heistOnAHoardIsCappedAtTwoMinutesOfIncome() {
         targetCash = 1_000_000;
         when(incomeService.perTick(eq(targetId), any(), eq(50))).thenReturn(5_000L);
-        resolver(0.0).performHeist(actorId, targetId);
+        resolver(0.0).performHeist(actorId, targetId, false);
 
         // a fifth would be 200k; 24 ticks of 5k income caps it at 120k
         assertThat(actor.getCash()).isEqualTo(120_000);
@@ -298,7 +328,7 @@ class JpaEspionageResolverTest {
         when(researchGateway.level(actorId, ActionType.RESEARCH_CRYPTOGRAPHY)).thenReturn(1);
         when(researchGateway.level(actorId, ActionType.RESEARCH_MASS_MEDIA)).thenReturn(1);
 
-        resolver(0.0, 0.0).stealTechnology(actorId, targetId);   // success roll, then the pick
+        resolver(0.0, 0.0).stealTechnology(actorId, targetId, false);   // success roll, then the pick
 
         verify(researchGateway).advanceResearch(actorId, ActionType.RESEARCH_CRYPTOGRAPHY);
         verify(researchGateway, never()).advanceResearch(actorId, ActionType.RESEARCH_MASS_MEDIA);
@@ -309,7 +339,7 @@ class JpaEspionageResolverTest {
         when(researchRepository.findByPlayerId(targetId)).thenReturn(List.of(tech(ActionType.RESEARCH_CRYPTOGRAPHY, 2)));
         when(researchGateway.level(actorId, ActionType.RESEARCH_CRYPTOGRAPHY)).thenReturn(2);
 
-        resolver(0.0).stealTechnology(actorId, targetId);
+        resolver(0.0).stealTechnology(actorId, targetId, false);
 
         verify(researchGateway, never()).advanceResearch(any(), any());
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.INVOLVED_ONLY), eq(actorId), eq(targetId),
