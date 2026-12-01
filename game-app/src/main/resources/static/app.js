@@ -693,6 +693,29 @@ const researchName = (type) => (type === "RESEARCH_NUCLEAR_PROGRAM" ? "FISSION P
 const WARHEADS = { SPECIAL_WEAPON_ATTACK: "nukes", THERMONUCLEAR_STRIKE: "fusionNukes" };
 const isStrike = (type) => type in WARHEADS;
 const warheadsFor = (me, type) => me.specialWeapons?.[WARHEADS[type]] ?? 0;
+/**
+ * The most popularity a strike can cost its launcher when it lands: the world's fallout plus the aggressor's
+ * disgrace (game.popularity.{nuke,fusion}-{global-drop,attacker-penalty}). Bunkers are left out on purpose:
+ * enemy strikes may destroy them before ours lands, so this is the worst case.
+ */
+const STRIKE_SELF_COST = { SPECIAL_WEAPON_ATTACK: 3 + 10, THERMONUCLEAR_STRIKE: 5 + 15 };
+/** Propaganda Ministry levels 0-3 (game.research.propaganda-damage-multiplier). */
+const PROPAGANDA_DAMAGE = [1, 0.8, 0.6, 0.4];
+const strikeSelfCost = (me, type) =>
+  Math.round(STRIKE_SELF_COST[type] * PROPAGANDA_DAMAGE[Math.min(techLevel(me, "RESEARCH_PROPAGANDA_MINISTRY"), 3)]);
+/**
+ * Why launching this strike would bring down our own government, or null. Strikes of ours already in the air
+ * count too: together they must leave the leader with at least 1% (at 0% the government falls).
+ */
+function strikeSelfDestructs(me, type) {
+  const inFlight = pending.filter((p) => isStrike(p.actionType) && serverNow() < dueAt(p))
+    .reduce((n, p) => n + strikeSelfCost(me, p.actionType), 0);
+  const cost = inFlight + strikeSelfCost(me, type);
+  if (me.player.popularity - cost >= 1) return null;
+  return inFlight
+    ? `Too unpopular: with strikes in the air, this would cost you up to ${cost}%`
+    : `Too unpopular: this would cost you up to ${cost}%`;
+}
 
 async function enterGame(info) {
   game.info = info;
@@ -2614,6 +2637,10 @@ function blockReason(def, me, info) {
   if (leftThisGame(me, def) === 0) return `All ${def.maxPerGame} used this game`;
   if (def.maxTotal != null && ownedCount(me, def.actionType) >= def.maxTotal) return `Maximum of ${def.maxTotal} reached`;
   if (isStrike(def.actionType) && !(warheadsFor(me, def.actionType) > 0)) return "No warheads built";
+  if (isStrike(def.actionType)) {
+    const selfDestruct = strikeSelfDestructs(me, def.actionType);
+    if (selfDestruct) return selfDestruct;
+  }
   if (def.actionType === "DECLARE_PEACE" && !(me.relations || []).some((r) => r.status === "WAR")) return "Not at war";
   if (def.actionType === "SPACE_LAUNCH") {
     const parts = me.spaceProgram || [];
@@ -3021,11 +3048,19 @@ function updateSheet() {
 
   const busyTarget = def.targeted && underWayAgainst(def.actionType, sheet.targetId);
   const noTech = def.actionType === "TRANSFER_TECHNOLOGY" && !sheet.tech;
+  // Popularity can fall while the sheet is open, so check again here and not only on the action list.
+  const selfDestruct = isStrike(def.actionType) && strikeSelfDestructs(game.me, def.actionType);
   if (busyTarget) go = "UNDER WAY";
+  if (selfDestruct) go = "TOO UNPOPULAR";
   $("sheetGo").textContent = go;
+  if (selfDestruct) {
+    $("sheetLeft").textContent = selfDestruct;
+    $("sheetLeft").classList.add("bad");
+  }
 
   const overCap = quantity && def.actionType !== "SEND_MONEY" && sheet.qty > maxQty();
-  $("sheetGo").disabled = left < 0 || overCap || busyTarget || noTech || (def.targeted && !sheet.targetId);
+  $("sheetGo").disabled = left < 0 || overCap || busyTarget || noTech || !!selfDestruct
+    || (def.targeted && !sheet.targetId);
 }
 
 async function loadTargets() {
