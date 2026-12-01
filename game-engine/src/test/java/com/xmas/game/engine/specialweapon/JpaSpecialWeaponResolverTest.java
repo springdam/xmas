@@ -11,6 +11,7 @@ import com.xmas.game.combat.random.RandomSource;
 import com.xmas.game.common.domain.Nation;
 import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.config.PopularityProperties;
+import com.xmas.game.engine.config.ResearchProperties;
 import com.xmas.game.engine.config.SpecialWeaponProperties;
 import com.xmas.game.engine.economy.BuildingDamageService;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
@@ -29,6 +30,7 @@ import com.xmas.game.engine.repository.PlayerSpecialWeaponsRepository;
 import com.xmas.game.newsfeed.domain.NewsVisibility;
 import com.xmas.game.newsfeed.service.NewsService;
 import com.xmas.game.engine.palace.PalaceService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -257,6 +259,122 @@ class JpaSpecialWeaponResolverTest {
         assertThat(defender.getPopularity()).isEqualTo(50);
         assertThat(bystander.getPopularity()).isEqualTo(50);
         assertThat(attacker.getPopularity()).isEqualTo(40);   // its own -10 for launching, not the -3 everyone takes
+    }
+
+    // ----- The launcher's worst case (the client refuses a launch that would topple the launcher with it) -----
+
+    /** Propaganda Ministry levels 0..3, as configured. */
+    private static List<Double> propagandaLevels() {
+        List<Double> levels = new ArrayList<>(List.of(1.0));
+        levels.addAll(new ResearchProperties().getPropagandaDamageMultiplier());
+        return levels;
+    }
+
+    /** Settings other than the defaults, odd enough that rounding after Propaganda Ministry matters. */
+    private static PopularityProperties tunedPopularity() {
+        PopularityProperties tuned = new PopularityProperties();
+        tuned.setNukeGlobalDrop(7);
+        tuned.setNukeAttackerPenalty(21);
+        tuned.setFusionGlobalDrop(9);
+        tuned.setFusionAttackerPenalty(30);
+        return tuned;
+    }
+
+    @Test
+    void theWorstCaseFollowsPropagandaMinistryLevels() {
+        // Defaults: fission 3 + 10 = 13, fusion 5 + 15 = 20, then x1, x0.8, x0.6, x0.4 (rounded).
+        List<Double> levels = propagandaLevels();
+        int[] fission = {13, 10, 8, 5};
+        int[] fusion = {20, 16, 12, 8};
+        for (int level = 0; level < levels.size(); level++) {
+            JpaSpecialWeaponResolver resolver = worstCaseResolver(new PopularityProperties(), levels.get(level));
+            assertThat(resolver.launcherWorstCase(UUID.randomUUID(), false)).as("fission, level %d", level)
+                    .isEqualTo(fission[level]);
+            assertThat(resolver.launcherWorstCase(UUID.randomUUID(), true)).as("fusion, level %d", level)
+                    .isEqualTo(fusion[level]);
+        }
+    }
+
+    @Test
+    void theWorstCaseFollowsTheSettings() {
+        JpaSpecialWeaponResolver resolver = worstCaseResolver(tunedPopularity(), 1.0);
+        assertThat(resolver.launcherWorstCase(UUID.randomUUID(), false)).isEqualTo(7 + 21);
+        assertThat(resolver.launcherWorstCase(UUID.randomUUID(), true)).isEqualTo(9 + 30);
+    }
+
+    /**
+     * Whatever the settings, bunkers, Propaganda Ministry level, weapon and outcome, a strike never costs its
+     * launcher more than the worst case reported to the client, and costs exactly that when it lands on a
+     * launcher with no bunkers.
+     */
+    @Test
+    void aStrikeNeverCostsTheLauncherMoreThanTheReportedWorstCase() {
+        for (PopularityProperties settings : List.of(new PopularityProperties(), tunedPopularity())) {
+            for (double propaganda : propagandaLevels()) {
+                for (int bunkers : new int[] {0, 1, 2, 3, 4, 9}) {
+                    for (boolean fusion : new boolean[] {false, true}) {
+                        for (boolean lands : new boolean[] {true, false}) {
+                            int reported = worstCaseResolver(settings, propaganda).launcherWorstCase(UUID.randomUUID(), fusion);
+                            int lost = launcherLoss(settings, propaganda, bunkers, fusion, lands);
+                            String scenario = "base worst case %d, propaganda x%s, %d bunkers, %s, %s".formatted(
+                                    settings.strikeLauncherWorstCase(fusion), propaganda, bunkers,
+                                    fusion ? "fusion" : "fission", lands ? "landed" : "intercepted");
+                            assertThat(lost).as(scenario).isLessThanOrEqualTo(reported);
+                            if (lands && bunkers == 0) {
+                                assertThat(lost).as(scenario).isEqualTo(reported);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** A resolver for launcherWorstCase alone: only the settings and the Propaganda Ministry multiplier matter. */
+    private JpaSpecialWeaponResolver worstCaseResolver(PopularityProperties settings, double propaganda) {
+        com.xmas.game.engine.research.ResearchModifierService modifiers =
+                mock(com.xmas.game.engine.research.ResearchModifierService.class);
+        when(modifiers.popularityDamageMultiplier(any())).thenReturn(propaganda);
+        return new JpaSpecialWeaponResolver(mock(PlayerRepository.class), mock(PlayerMilitaryRepository.class),
+                mock(PlayerEconomyRepository.class), mock(GameRepository.class), () -> 0.5,
+                new SpecialWeaponProperties(), settings, modifiers, mock(NewsService.class),
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
+                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class));
+    }
+
+    /** Popularity a launcher at 90% loses to one strike of one warhead (stopped by 20 batteries when it must not land). */
+    private int launcherLoss(PopularityProperties settings, double propaganda, int bunkers, boolean fusion, boolean lands) {
+        UUID attackerId = UUID.randomUUID();
+        UUID defenderId = UUID.randomUUID();
+        UUID gameId = UUID.randomUUID();
+        PlayerRepository playerRepository = mock(PlayerRepository.class);
+        PlayerMilitaryRepository militaryRepo = mock(PlayerMilitaryRepository.class);
+        PlayerEconomyRepository economyRepo = mock(PlayerEconomyRepository.class);
+        PlayerProtectionRepository protectionRepo = mock(PlayerProtectionRepository.class);
+        com.xmas.game.engine.research.ResearchModifierService modifiers =
+                mock(com.xmas.game.engine.research.ResearchModifierService.class);
+        when(modifiers.warheadMultiplier(any())).thenReturn(1);
+        when(modifiers.popularityDamageMultiplier(any())).thenReturn(propaganda);
+        PlayerEntity attacker = PlayerEntity.builder().id(attackerId).gameId(gameId).nation(Nation.USA).popularity(90).build();
+        PlayerEntity defender = PlayerEntity.builder().id(defenderId).gameId(gameId).nation(Nation.RUSSIA).popularity(90).build();
+        when(playerRepository.findById(attackerId)).thenReturn(Optional.of(attacker));
+        when(playerRepository.findById(defenderId)).thenReturn(Optional.of(defender));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(attacker, defender));
+        when(militaryRepo.findById(defenderId)).thenReturn(Optional.of(
+                PlayerMilitaryEntity.builder().playerId(defenderId).airDefenseBatteries(lands ? 0 : 20).build()));
+        when(economyRepo.findById(defenderId)).thenReturn(Optional.of(PlayerEconomyEntity.builder().playerId(defenderId).build()));
+        when(protectionRepo.findById(attackerId)).thenReturn(Optional.of(
+                PlayerProtectionEntity.builder().playerId(attackerId).bunkers(bunkers).build()));
+        GameRepository gameRepo = mock(GameRepository.class);
+        when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
+
+        // 20 batteries stop a warhead 87.8% of the time: a roll of 0.5 is shot down, 0.99 never is.
+        new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
+                () -> lands ? 0.99 : 0.5, new SpecialWeaponProperties(), settings, modifiers, mock(NewsService.class),
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
+                protectionRepo, mock(PlayerEspionageRepository.class))
+                .launch(attackerId, defenderId, 1, fusion);
+        return 90 - attacker.getPopularity();
     }
 
     @Test

@@ -81,7 +81,8 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
   "economy":       { "farms":0,"factories":0,"robotFactories":0,"banks":0,"monuments":0,"popularityRestPoint":50 },
   "military":      { "infantry":0,"tanks":0,"missileBatteries":0,"airDefenseBatteries":0,"stealthBombers":0,"specialOps":0 },
   "espionage":     { "spies":0,"counterIntel":0 },
-  "specialWeapons":{ "nukes":0,"fusionNukes":0,"espionageSatellites":0 },   // fission and fusion warheads
+  "specialWeapons":{ "nukes":0,"fusionNukes":0,"espionageSatellites":0,      // fission and fusion warheads
+                     "fissionStrikeSelfCost":13,"fusionStrikeSelfCost":20 }, // own state only, see the notes below
   "protection":    { "doublegangers":0,"bunkers":0,"ninjaBodyguards":0 },
   "research": ["RESEARCH_ADVANCED_FARMING"],
   "relations": [ { "otherPlayerId":"uuid", "status":"WAR|PEACE" } ] }
@@ -280,6 +281,7 @@ Notes that make the UI feel right:
 - **Quantity** — most build/recruit actions accept `quantity` (default 1). `SEND_MONEY` uses `quantity` as the **dollar amount**.
 - **Timed vs immediate** — if `completedImmediately` is false, the effect appears later (watch the news feed / your next poll). Optionally show a local "pending" chip until then.
 - **Disable/annotate** actions the player can't do yet: `requiredResearch` set and not in `me.research` → show "needs {research}". `maxTotal` reached → disable. Insufficient `cash` → dim. (The server enforces all of this too and returns a `message`; the client hints are just UX.)
+- **Don't let a leader nuke themselves out of office** — a strike costs its launcher up to `specialWeapons.fissionStrikeSelfCost` / `fusionStrikeSelfCost` popularity when it lands (once per strike, whatever the warhead count). The server works these out from its settings and the player's Propaganda Ministry, ignoring bunkers. Add the cost of your own strikes still in the air and block the launch unless at least 1% would be left. Read the values from the state; never hardcode them.
 - **Don't hide assassination** on popularity — assassination is always accepted and simply fails if the target is too popular. Let players try.
 
 ---

@@ -1057,6 +1057,17 @@ components:
         espionageSatellites:
           type: integer
           format: int32
+        fissionStrikeSelfCost:
+          type: integer
+          format: int32
+          description: >-
+            Own state only - the most popularity a fission strike (SPECIAL_WEAPON_ATTACK) can cost you when it
+            lands: the global drop with no bunkers plus the attacker penalty, after Propaganda Ministry. Each strike
+            costs this once, however many warheads it carries.
+        fusionStrikeSelfCost:
+          type: integer
+          format: int32
+          description: Own state only - the same for a fusion strike (THERMONUCLEAR_STRIKE).
     ProtectionResponse:
       type: object
       required:

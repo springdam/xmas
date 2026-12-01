@@ -82,6 +82,29 @@ public class PopularityProperties {
         return Math.min(highUnrestAbove, unrestAbove + Math.max(0, monuments) * monumentRestPoints);
     }
 
+    /** Fallout and fear every nation suffers when a strike lands (bunkers shelter it). */
+    public int strikeGlobalDrop(boolean fusion) {
+        return fusion ? fusionGlobalDrop : nukeGlobalDrop;
+    }
+
+    /** What the struck nation loses on top of the global drop (bunkers shelter it). */
+    public int strikeVictimPenalty(boolean fusion) {
+        return fusion ? fusionVictimPenalty : nukeVictimPenalty;
+    }
+
+    /** The aggressor's disgrace: paid on every strike, landed or not, and no bunker shelters it. */
+    public int strikeAttackerPenalty(boolean fusion) {
+        return fusion ? fusionAttackerPenalty : nukeAttackerPenalty;
+    }
+
+    /**
+     * The most a strike can cost its launcher before Propaganda Ministry: the global drop with no bunker left to
+     * shelter it, plus the attacker penalty.
+     */
+    public int strikeLauncherWorstCase(boolean fusion) {
+        return strikeGlobalDrop(fusion) + strikeAttackerPenalty(fusion);
+    }
+
     /** Public feast: costs the action's price plus this share of the treasury, lifts popularity, then a cooldown. */
     private double feastTreasuryShare = 0.05;
     private int feastBonus = 6;

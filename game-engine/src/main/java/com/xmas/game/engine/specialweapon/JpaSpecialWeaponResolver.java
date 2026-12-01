@@ -105,6 +105,16 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
     }
 
     /**
+     * The most popularity one strike can cost this launcher, whatever happens to it: everything
+     * {@link #applyStrikePopularity} charges an attacker with no bunker left, after Propaganda Ministry. The client
+     * uses it to refuse a launch that would topple the launcher's own government.
+     */
+    public int launcherWorstCase(UUID attackerId, boolean fusion) {
+        return (int) Math.round(popularityProperties.strikeLauncherWorstCase(fusion)
+                * researchModifierService.popularityDamageMultiplier(attackerId));
+    }
+
+    /**
      * A strike that lands shakes every nation, the target most; the attacker always pays for launching. If every
      * warhead was shot down, nobody but the attacker loses anything. Returns what the target lost.
      */
@@ -119,14 +129,15 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
                 continue;   // all shot down: no fallout, no fear
             }
             // What the people suffer (fallout and fear) can be sheltered in bunkers; an aggressor's disgrace cannot.
-            double sheltered = !struck ? 0
-                    : fusion ? popularityProperties.getFusionGlobalDrop() : popularityProperties.getNukeGlobalDrop();
+            // PopularityProperties.strikeLauncherWorstCase must stay the attacker's maximum here: the client uses it
+            // to stop a leader launching a strike that would topple their own government.
+            double sheltered = !struck ? 0 : popularityProperties.strikeGlobalDrop(fusion);
             if (struck && player.getId().equals(defenderId)) {
-                sheltered += fusion ? popularityProperties.getFusionVictimPenalty() : popularityProperties.getNukeVictimPenalty();
+                sheltered += popularityProperties.strikeVictimPenalty(fusion);
             }
             double drop = sheltered * (1 - bunkerShield(player.getId()));
             if (player.getId().equals(attackerId)) {
-                drop += fusion ? popularityProperties.getFusionAttackerPenalty() : popularityProperties.getNukeAttackerPenalty();
+                drop += popularityProperties.strikeAttackerPenalty(fusion);
             }
             int effectiveDrop = (int) Math.round(drop * researchModifierService.popularityDamageMultiplier(player.getId()));
             int before = player.getPopularity();

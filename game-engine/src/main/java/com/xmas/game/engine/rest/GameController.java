@@ -54,6 +54,7 @@ public class GameController implements GameApi {
     private final com.xmas.game.engine.config.GameClockProperties clockProperties;
     private final com.xmas.game.engine.research.JpaResearchGateway researchGateway;
     private final com.xmas.game.actions.state.PlayerStateGateway playerStateGateway;
+    private final com.xmas.game.engine.specialweapon.JpaSpecialWeaponResolver specialWeaponResolver;
 
     @Override
     public ResponseEntity<GameResponse> createGame() {
@@ -196,6 +197,10 @@ public class GameController implements GameApi {
             state.satelliteWatch(spaceIntelService.watched(playerId))
                     .satelliteSlots(gameService.getSpecialWeapons(playerId).getEspionageSatellites()
                             * specialWeaponProperties.getSatelliteSlots());
+            // What your own strikes would cost you, so the client can refuse one that would topple you.
+            state.getSpecialWeapons()
+                    .fissionStrikeSelfCost(specialWeaponResolver.launcherWorstCase(playerId, false))
+                    .fusionStrikeSelfCost(specialWeaponResolver.launcherWorstCase(playerId, true));
             state.getEspionage().spiesOnOperations(playerStateGateway.spiesOnOperations(playerId));
             state.getMilitary().armyShareOnAttacks(playerStateGateway.armyShareOnAttacks(playerId));
             state.getProtection().doublegangersHired(

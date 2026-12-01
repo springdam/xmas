@@ -694,15 +694,11 @@ const WARHEADS = { SPECIAL_WEAPON_ATTACK: "nukes", THERMONUCLEAR_STRIKE: "fusion
 const isStrike = (type) => type in WARHEADS;
 const warheadsFor = (me, type) => me.specialWeapons?.[WARHEADS[type]] ?? 0;
 /**
- * The most popularity a strike can cost its launcher when it lands: the world's fallout plus the aggressor's
- * disgrace (game.popularity.{nuke,fusion}-{global-drop,attacker-penalty}). Bunkers are left out on purpose:
- * enemy strikes may destroy them before ours lands, so this is the worst case.
+ * The most popularity a strike can cost its launcher when it lands, as the server works it out from its own
+ * settings (fallout with no bunkers plus the aggressor's disgrace, after Propaganda Ministry).
  */
-const STRIKE_SELF_COST = { SPECIAL_WEAPON_ATTACK: 3 + 10, THERMONUCLEAR_STRIKE: 5 + 15 };
-/** Propaganda Ministry levels 0-3 (game.research.propaganda-damage-multiplier). */
-const PROPAGANDA_DAMAGE = [1, 0.8, 0.6, 0.4];
-const strikeSelfCost = (me, type) =>
-  Math.round(STRIKE_SELF_COST[type] * PROPAGANDA_DAMAGE[Math.min(techLevel(me, "RESEARCH_PROPAGANDA_MINISTRY"), 3)]);
+const STRIKE_SELF_COST = { SPECIAL_WEAPON_ATTACK: "fissionStrikeSelfCost", THERMONUCLEAR_STRIKE: "fusionStrikeSelfCost" };
+const strikeSelfCost = (me, type) => me.specialWeapons?.[STRIKE_SELF_COST[type]] ?? 0;
 /**
  * Why launching this strike would bring down our own government, or null. Strikes of ours already in the air
  * count too: together they must leave the leader with at least 1% (at 0% the government falls).
