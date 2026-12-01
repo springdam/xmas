@@ -2370,6 +2370,9 @@ const GROUPS = [
 ];
 const GROUPS_KEY = "xmas.groups";
 
+/** The open/close chevron on group bars (Act tab categories, the palace, UN resolutions). */
+const CHEVRON_SVG = '<svg class="chev" viewBox="0 0 8 8" aria-hidden="true"><path d="M2 1h1v1H2zM3 2h1v1H3zM4 3h1v2H4zM3 5h1v1H3zM2 6h1v1H2z"/></svg>';
+
 /** 8x8 pixel icons for the action categories (same style as the tab bar). */
 const GROUP_ICONS = {
   ECONOMY: "M6 0h1v1H6zM6 1h1v1H6zM0 2h1v1H0zM3 2h1v1H3zM6 2h2v1H6zM0 3h2v1H0zM3 3h2v1H3zM6 3h2v1H6zM0 4h8v1H0zM0 5h1v1H0zM2 5h1v1H2zM4 5h1v1H4zM6 5h2v1H6zM0 6h8v1H0zM0 7h8v1H0z",
@@ -3619,10 +3622,14 @@ function renderUnForm() {
     $("unPropose").replaceChildren(el("p", "dim", blocked));
     return;
   }
-  const details = el("details", "more-actions");
+  // A group bar like the Act tab's categories, so filing a resolution is easy to find.
+  const details = el("details", "group");
   details.open = un.formOpen;
   details.addEventListener("toggle", () => { un.formOpen = details.open; });
-  details.append(el("summary", "hd", `CHOOSE A RESOLUTION · ${fmtCash(un.overview.filingFee)} TO FILE`));
+  const summary = el("summary", "btn");
+  summary.innerHTML = CHEVRON_SVG;
+  summary.append(el("span", "grow", `CHOOSE A RESOLUTION · ${fmtCash(un.overview.filingFee)} TO FILE`));
+  details.append(summary);
 
   const types = el("div", "targets");
   for (const t of un.types.filter((x) => !x.targetsResolution)) {
