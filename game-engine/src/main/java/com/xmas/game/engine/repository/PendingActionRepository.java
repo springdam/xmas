@@ -54,4 +54,12 @@ public interface PendingActionRepository extends JpaRepository<PendingActionEnti
             """)
     long sumPendingQuantity(@Param("playerId") UUID playerId, @Param("status") PendingActionStatus status,
                             @Param("types") Collection<ActionType> types);
+
+    /** Total quantity of this player's actions of one type in any of these statuses (e.g. everything ever hired). */
+    @Query("""
+            select coalesce(sum(p.quantity), 0) from PendingActionEntity p
+            where p.actorPlayerId = :playerId and p.actionType = :type and p.status in :statuses
+            """)
+    long sumQuantity(@Param("playerId") UUID playerId, @Param("type") ActionType type,
+                     @Param("statuses") Collection<PendingActionStatus> statuses);
 }

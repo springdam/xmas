@@ -17,6 +17,8 @@ public class ActionDefinition {
     private final String description;
     /** Optional cap on how many of this asset a player may hold at once; null means no cap. */
     private final Integer maxTotal;
+    /** Optional cap on how many of this a player may get over a whole game; null means no cap. */
+    private final Integer maxPerGame;
     /** Optional research the actor must have completed before this action is allowed; null means none. */
     private final ActionType requiredResearch;
     /** Space program only: the part that must be built first; null means none. */

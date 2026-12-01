@@ -41,6 +41,7 @@ public class ActionDefinitionCatalog {
                 .publicVisibility(cfg.isPublicVisibility())
                 .description(cfg.getDescription())
                 .maxTotal(cfg.getMaxTotal())
+                .maxPerGame(cfg.getMaxPerGame())
                 .requiredResearch(cfg.getRequiredResearch())
                 .requiresBuilt(cfg.getRequiresBuilt())
                 .maxLevel(type.getCategory() == ActionCategory.RESEARCH ? Math.max(1, cfg.getMaxLevel()) : 1)

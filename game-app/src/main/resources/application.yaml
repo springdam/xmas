@@ -373,7 +373,7 @@ game:
         duration-millis: 60000
         targeted: true
         public-visibility: false
-        description: "Attempt to assassinate a rival nation's leader (only when their popularity is below the vulnerability threshold)."
+        description: "Attempt to assassinate a rival nation's leader (only when their popularity is below the vulnerability threshold; the lower it is, the likelier you succeed)."
       vandalize-palace:
         cost-cash: 10000
         duration-millis: 45000
@@ -398,7 +398,8 @@ game:
         targeted: false
         public-visibility: false
         max-total: 2
-        description: "Hire a body double (max 2) that absorbs one assassination."
+        max-per-game: 4
+        description: "Hire a body double (max 2 at a time, 4 per game) that absorbs one assassination."
       build-secret-bunker:
         cost-cash: 40000
         duration-millis: 60000

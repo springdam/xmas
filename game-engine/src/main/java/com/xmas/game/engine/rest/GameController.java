@@ -53,6 +53,7 @@ public class GameController implements GameApi {
     private final com.xmas.game.engine.config.SpecialWeaponProperties specialWeaponProperties;
     private final com.xmas.game.engine.config.GameClockProperties clockProperties;
     private final com.xmas.game.engine.research.JpaResearchGateway researchGateway;
+    private final com.xmas.game.actions.state.PlayerStateGateway playerStateGateway;
 
     @Override
     public ResponseEntity<GameResponse> createGame() {
@@ -195,6 +196,8 @@ public class GameController implements GameApi {
             state.satelliteWatch(spaceIntelService.watched(playerId))
                     .satelliteSlots(gameService.getSpecialWeapons(playerId).getEspionageSatellites()
                             * specialWeaponProperties.getSatelliteSlots());
+            state.getProtection().doublegangersHired(
+                    playerStateGateway.takenThisGame(playerId, com.xmas.game.actions.domain.ActionType.HIRE_DOUBLEGANGER));
             state.incoming(gameService.incomingAttacks(playerId).stream()
                     .map(i -> new IncomingAttack(i.id(), i.actorPlayerId(), i.actionType().name(), i.landsInMillis())
                             .quantity(i.quantity()))

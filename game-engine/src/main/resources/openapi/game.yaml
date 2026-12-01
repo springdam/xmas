@@ -1053,6 +1053,10 @@ components:
         doublegangers:
           type: integer
           format: int32
+        doublegangersHired:
+          type: integer
+          format: int32
+          description: Own state only - body doubles hired so far this game (lost ones included).
         bunkers:
           type: integer
           format: int32

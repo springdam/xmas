@@ -2388,7 +2388,9 @@ const FOOD_RULE = "Each farm feeds 3 factories or robot factories. Any beyond th
 
 /** Extra warnings shown in the dialog, from the game rules. */
 const WARNINGS = {
-  ASSASSINATE_LEADER: `Only succeeds if the target's popularity is below ${VULNERABLE_BELOW}%. You pay either way.`,
+  ASSASSINATE_LEADER: `Only possible if the target's popularity is below ${VULNERABLE_BELOW}%, and the lower it is, `
+    + `the better your odds: your spies' chance is multiplied by 1 − popularity/${VULNERABLE_BELOW + 1} `
+    + `(full odds at 0%, about 1/13 of them at ${VULNERABLE_BELOW - 1}%). You pay either way.`,
   BUILD_MONUMENT: "Your people settle at 50% popularity, plus 5 per monument (75% with five). Above that, unrest pulls you down; "
     + "below it, each monument lifts you 1 point every 20 minutes. The last stretch to 100% still takes parades and feasts. "
     + "Takes no land, but battles, cyber attacks, nukes and enemy spies can bring it down.",
@@ -2457,6 +2459,13 @@ const actionMs = (def) => realMs(def.durationMillis) * eventTimeFactor(def)
 /** A research lab's price depends on how many the nation has; the catalog shows the first. */
 const labCost = () => game.me?.economy?.nextResearchLabCost ?? null;
 const ownedCount = (me, type) => (OWNED[type] ? me[OWNED[type][0]]?.[OWNED[type][1]] ?? 0 : null);
+/** How many of an action with a per-game cap you have had this game (lost ones included); null if not tracked. */
+const HIRED = { HIRE_DOUBLEGANGER: ["protection", "doublegangersHired"] };
+const takenThisGame = (me, type) => (HIRED[type] ? me[HIRED[type][0]]?.[HIRED[type][1]] ?? 0 : null);
+/** What is left of an action's per-game cap; Infinity when it has none. */
+const leftThisGame = (me, def) =>
+  (def.maxPerGame != null && takenThisGame(me, def.actionType) != null
+    ? Math.max(0, def.maxPerGame - takenThisGame(me, def.actionType)) : Infinity);
 
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
 /** Your level in a tech (0 = not researched). */
@@ -2526,6 +2535,7 @@ function blockReason(def, me, info) {
   if (def.requiredResearch && !research.includes(def.requiredResearch)) {
     return `Needs ${titleCase(researchName(def.requiredResearch))}`;
   }
+  if (leftThisGame(me, def) === 0) return `All ${def.maxPerGame} used this game`;
   if (def.maxTotal != null && ownedCount(me, def.actionType) >= def.maxTotal) return `Maximum of ${def.maxTotal} reached`;
   if (isStrike(def.actionType) && !(warheadsFor(me, def.actionType) > 0)) return "No warheads built";
   if (def.actionType === "DECLARE_PEACE" && !(me.relations || []).some((r) => r.status === "WAR")) return "Not at war";
@@ -2762,6 +2772,7 @@ function renderFacts() {
     const n = ownedCount(me, type);
     facts.push(["OWNED", def.maxTotal != null ? `${n}/${def.maxTotal}` : String(n)]);
   }
+  if (leftThisGame(me, def) !== Infinity) facts.push(["THIS GAME", `${takenThisGame(me, type)}/${def.maxPerGame}`]);
   if (isStrike(type)) facts.push(["WARHEADS", String(warheadsFor(me, type))]);
   if (type === "HOLD_PARADE" && me.player.nextParadeGain != null) facts.push(["GAIN", `+${me.player.nextParadeGain}%`]);
   if (type === "HOLD_PARADE" && me.player.paradesLeft != null) facts.push(["BEFORE ELECTION", `${me.player.paradesLeft} left`]);
@@ -2846,6 +2857,7 @@ function maxQty() {
   let max = def.costCash > 0 ? Math.floor(cash / def.costCash) : 999;
   if (isStrike(def.actionType)) max = Math.min(max, warheadsFor(me, def.actionType));
   if (def.maxTotal != null) max = Math.min(max, def.maxTotal - ownedCount(me, def.actionType));
+  max = Math.min(max, leftThisGame(me, def));
   if (usesLand(def)) max = Math.min(max, freeLand(me));
   if (isDemolish(def)) max = Math.min(max, ownedCount(me, def.actionType));
   return Math.max(0, max);

@@ -220,6 +220,8 @@ public class BalanceService implements SmartInitializingSingleton {
         add(new Entry(prefix + ".duration-millis", group, section, "Build time", Type.INTEGER, "ms", false, bean,
                 "durationMillis"));
         add(new Entry(prefix + ".max-total", group, section, "Max owned", Type.INTEGER, null, true, bean, "maxTotal"));
+        add(new Entry(prefix + ".max-per-game", group, section, "Max per game", Type.INTEGER, null, true, bean,
+                "maxPerGame"));
         add(new Entry(prefix + ".description", group, section, "Description", Type.TEXT, null, false, bean,
                 "description"));
     }

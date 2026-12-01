@@ -29,6 +29,15 @@ public abstract class AbstractBuildHandler implements ActionHandler {
                 && state.getAssetCount(ctx.getActorPlayerId(), type()) + ctx.getQuantity() > maxTotal) {
             throw new BadRequestException("Cannot hold more than " + maxTotal + " of " + type());
         }
+        Integer maxPerGame = ctx.getDefinition().getMaxPerGame();
+        if (maxPerGame != null) {
+            int left = maxPerGame - state.takenThisGame(ctx.getActorPlayerId(), type());
+            if (ctx.getQuantity() > left) {
+                throw new BadRequestException(left <= 0
+                        ? "You have used all " + maxPerGame + " " + type() + " allowed this game"
+                        : "Only " + left + " more " + type() + " allowed this game");
+            }
+        }
         if (type().usesLand()) {
             int free = state.getFreeLand(ctx.getActorPlayerId());
             if (ctx.getQuantity() > free) {

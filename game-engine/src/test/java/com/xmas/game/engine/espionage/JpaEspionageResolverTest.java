@@ -1,6 +1,7 @@
 package com.xmas.game.engine.espionage;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -59,6 +60,7 @@ class JpaEspionageResolverTest {
     private final PlayerResearchRepository researchRepository = mock(PlayerResearchRepository.class);
     private final ResearchGateway researchGateway = mock(ResearchGateway.class);
     private final SpaceIntelService spaceIntelService = mock(SpaceIntelService.class);
+    private final LeaderKillService leaderKillService = mock(LeaderKillService.class);
     private long targetCash = 0;
     private PlayerEntity actor;
     private PlayerEntity target;
@@ -95,12 +97,52 @@ class JpaEspionageResolverTest {
         return new JpaEspionageResolver(playerRepository, espionageRepository, economyRepository,
                 militaryRepository, researchRepository, gameRepository,
                 random, new EspionageProperties(), new PopularityProperties(), modifiers,
-                researchGateway, mock(ProtectionService.class), mock(LeaderKillService.class),
+                researchGateway, mock(ProtectionService.class), leaderKillService,
                 newsService,
                 // building rolls of 0.15 against cyber strength 0.2 x fragility:
                 // farms 0.05, factories 0.12 survive; banks 0.16, robot factories 0.2 fall
                 new BuildingDamageService(new EconomyProperties(), () -> 0.15),
                 incomeService, mock(PalaceService.class), spaceIntelService);
+    }
+
+    @Test
+    void assassinationExposureFallsAsPopularityNearsTheThreshold() {
+        assertThat(JpaEspionageResolver.assassinationExposure(0, 25)).isEqualTo(1.0);
+        assertThat(JpaEspionageResolver.assassinationExposure(13, 25)).isEqualTo(0.5);
+        assertThat(JpaEspionageResolver.assassinationExposure(24, 25)).isCloseTo(2.0 / 26, within(1e-9));
+    }
+
+    @Test
+    void anUnpopularLeaderIsAssassinatedAtTheSpiesFullOdds() {
+        targetEsp.setCounterIntel(0);   // 10 spies: 10/12 = 83%
+        JpaEspionageResolver resolver = resolver(0.8);
+        target.setPopularity(0);
+
+        resolver.assassinateLeader(actorId, targetId);
+
+        verify(leaderKillService).attemptKill(eq(actor), eq(target), any(), eq("assassination"));
+    }
+
+    @Test
+    void aLeaderJustUnderTheThresholdIsHardToKill() {
+        targetEsp.setCounterIntel(0);   // 83% x (1 - 24/26) = 6.4%: a roll of 0.1 now fails
+        JpaEspionageResolver resolver = resolver(0.1, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9);
+        target.setPopularity(24);
+
+        resolver.assassinateLeader(actorId, targetId);
+
+        verify(leaderKillService, never()).attemptKill(any(), any(), any(), any());
+    }
+
+    @Test
+    void aPopularLeaderCannotBeAssassinated() {
+        targetEsp.setCounterIntel(0);
+        JpaEspionageResolver resolver = resolver(0.0);   // the spies succeed, but the leader is not exposed
+        target.setPopularity(25);
+
+        resolver.assassinateLeader(actorId, targetId);
+
+        verify(leaderKillService, never()).attemptKill(any(), any(), any(), any());
     }
 
     @Test

@@ -35,6 +35,8 @@ public class ActionProperties {
         private boolean publicVisibility;
         private String description = "";
         private Integer maxTotal;
+        /** Optional cap on how many of this a player may get over a whole game (lost ones still count). */
+        private Integer maxPerGame;
         private ActionType requiredResearch;
         /** Space program only: the part that must be built first. */
         private ActionType requiresBuilt;

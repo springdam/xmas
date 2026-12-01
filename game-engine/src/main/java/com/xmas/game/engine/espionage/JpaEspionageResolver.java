@@ -259,8 +259,11 @@ public class JpaEspionageResolver implements EspionageResolver {
     public void assassinateLeader(UUID actorId, UUID targetId) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        boolean vulnerable = target.getPopularity() < popularityProperties.getVulnerabilityThreshold();
-        Attempt attempt = attempt(actorId, targetId, protectionService.defenseScore(targetId), 0.0);
+        int threshold = popularityProperties.getVulnerabilityThreshold();
+        boolean vulnerable = target.getPopularity() < threshold;
+        // The less popular the leader, the easier the kill: just under the threshold it is a long shot.
+        double exposure = vulnerable ? assassinationExposure(target.getPopularity(), threshold) : 1.0;
+        Attempt attempt = attempt(actorId, targetId, protectionService.defenseScore(targetId), 0.0, exposure);
         boolean success = vulnerable && attempt.isSuccess();
 
         if (!success) {
@@ -268,6 +271,14 @@ public class JpaEspionageResolver implements EspionageResolver {
             return;
         }
         leaderKillService.attemptKill(actor, target, NewsType.ESPIONAGE, "assassination");
+    }
+
+    /**
+     * How exposed a vulnerable leader is: 1 - popularity / (threshold + 1). At 0% popularity the spies' odds
+     * stand; with a threshold of 25, a leader at 24% leaves them under 8% of their usual chance.
+     */
+    static double assassinationExposure(int popularity, int threshold) {
+        return Math.max(0.0, 1.0 - (double) popularity / (threshold + 1));
     }
 
     /** The outcome of one spy operation. */
@@ -314,11 +325,17 @@ public class JpaEspionageResolver implements EspionageResolver {
     }
 
     private Attempt attempt(UUID actorId, UUID targetId, double extraDefense, double extraAttack) {
+        return attempt(actorId, targetId, extraDefense, extraAttack, 1.0);
+    }
+
+    /** As above, with the success chance multiplied by {@code chanceFactor} (capture odds are unchanged). */
+    private Attempt attempt(UUID actorId, UUID targetId, double extraDefense, double extraAttack,
+                            double chanceFactor) {
         PlayerEspionageEntity actorEsp = espionage(actorId);
         double attack = actorEsp.getSpies() * researchModifierService.espionageMultiplier(actorId) + extraAttack;
         double defense = espionage(targetId).getCounterIntel()
                 * researchModifierService.counterIntelMultiplier(targetId) + extraDefense;
-        double chance = CovertOdds.successChance(attack, defense, properties.getBaseResistance());
+        double chance = CovertOdds.successChance(attack, defense, properties.getBaseResistance()) * chanceFactor;
         if (random.nextDouble() < chance) {
             return new Attempt(true, 0, chance);
         }

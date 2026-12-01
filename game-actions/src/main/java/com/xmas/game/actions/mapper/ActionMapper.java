@@ -20,6 +20,7 @@ public final class ActionMapper {
                 .publicVisibility(d.isPublicVisibility())
                 .description(d.getDescription())
                 .maxTotal(d.getMaxTotal())
+                .maxPerGame(d.getMaxPerGame())
                 .requiredResearch(d.getRequiredResearch() == null ? null
                         : com.xmas.game.actions.api.model.ActionType.fromValue(d.getRequiredResearch().name()))
                 .requiresBuilt(d.getRequiresBuilt() == null ? null

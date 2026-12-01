@@ -48,4 +48,9 @@ public interface PlayerStateGateway {
 
     /** Whether the player already has an action of one of these types under way against the target. */
     boolean hasPendingAgainst(UUID playerId, Collection<ActionType> types, UUID targetPlayerId);
+
+    /** How many of this the player has got this game, including any still under way (cancelled ones excluded). */
+    default int takenThisGame(UUID playerId, ActionType type) {
+        return 0;
+    }
 }

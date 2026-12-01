@@ -214,6 +214,14 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
 
     @Override
     @Transactional(readOnly = true)
+    public int takenThisGame(UUID playerId, ActionType type) {
+        // Every action, instant ones too, is logged in pending_action for the whole game.
+        return (int) pendingActionRepository.sumQuantity(playerId, type,
+                java.util.EnumSet.of(PendingActionStatus.PENDING, PendingActionStatus.COMPLETED));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public int getAssetCount(UUID playerId, ActionType assetType) {
         return switch (assetType) {
             case BUILD_FARM -> economy(playerId).getFarms();

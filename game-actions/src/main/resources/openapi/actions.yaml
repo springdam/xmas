@@ -181,6 +181,10 @@ components:
           type: integer
           format: int32
           description: Most of this a player may own in total (absent = no cap).
+        maxPerGame:
+          type: integer
+          format: int32
+          description: Most of this a player may get over the whole game, lost ones included (absent = no cap).
         requiredResearch:
           $ref: '#/components/schemas/ActionType'
         requiresBuilt:
