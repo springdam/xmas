@@ -20,6 +20,8 @@ import com.xmas.game.engine.entity.PlayerSpecialWeaponsEntity;
 import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
 import com.xmas.game.engine.repository.PlayerMilitaryRepository;
+import com.xmas.game.engine.repository.PlayerProtectionRepository;
+import com.xmas.game.engine.entity.PlayerProtectionEntity;
 import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.repository.PlayerSpecialWeaponsRepository;
 import com.xmas.game.newsfeed.domain.NewsVisibility;
@@ -71,7 +73,8 @@ class JpaSpecialWeaponResolverTest {
         JpaSpecialWeaponResolver resolver = new JpaSpecialWeaponResolver(
                 playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
                 random, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService, newsService,
-                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class));
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
+                mock(PlayerProtectionRepository.class));
 
         resolver.launch(attackerId, defenderId, 2, false);
 
@@ -128,7 +131,8 @@ class JpaSpecialWeaponResolverTest {
         JpaSpecialWeaponResolver resolver = new JpaSpecialWeaponResolver(
                 playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
                 () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService, newsService,
-                new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService);
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService,
+                mock(PlayerProtectionRepository.class));
 
         resolver.launch(attackerId, defenderId, 1, true);
 
@@ -148,6 +152,104 @@ class JpaSpecialWeaponResolverTest {
     }
 
     @Test
+    void bunkersShelterTheirPeopleButNotTheAggressorsDisgrace() {
+        UUID attackerId = UUID.randomUUID();
+        UUID defenderId = UUID.randomUUID();
+        UUID bystanderId = UUID.randomUUID();
+        UUID gameId = UUID.randomUUID();
+
+        PlayerRepository playerRepository = mock(PlayerRepository.class);
+        PlayerSpecialWeaponsRepository specialRepo = mock(PlayerSpecialWeaponsRepository.class);
+        PlayerMilitaryRepository militaryRepo = mock(PlayerMilitaryRepository.class);
+        PlayerEconomyRepository economyRepo = mock(PlayerEconomyRepository.class);
+        PlayerProtectionRepository protectionRepo = mock(PlayerProtectionRepository.class);
+        com.xmas.game.engine.research.ResearchModifierService researchModifierService =
+                mock(com.xmas.game.engine.research.ResearchModifierService.class);
+        when(researchModifierService.warheadMultiplier(any())).thenReturn(1);
+        when(researchModifierService.popularityDamageMultiplier(any())).thenReturn(1.0);
+
+        PlayerEntity attacker = PlayerEntity.builder().id(attackerId).gameId(gameId).nation(Nation.USA).popularity(50).build();
+        PlayerEntity defender = PlayerEntity.builder().id(defenderId).gameId(gameId).nation(Nation.RUSSIA).popularity(50).build();
+        PlayerEntity bystander = PlayerEntity.builder().id(bystanderId).gameId(gameId).nation(Nation.INDIA).popularity(50).build();
+        when(playerRepository.findById(attackerId)).thenReturn(Optional.of(attacker));
+        when(playerRepository.findById(defenderId)).thenReturn(Optional.of(defender));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(attacker, defender, bystander));
+        when(specialRepo.findById(attackerId)).thenReturn(Optional.of(
+                PlayerSpecialWeaponsEntity.builder().playerId(attackerId).fusionNukes(1).build()));
+        when(militaryRepo.findById(defenderId)).thenReturn(Optional.of(
+                PlayerMilitaryEntity.builder().playerId(defenderId).build()));
+        when(economyRepo.findById(defenderId)).thenReturn(Optional.of(
+                PlayerEconomyEntity.builder().playerId(defenderId).build()));
+        PlayerProtectionEntity attackerBunkers = PlayerProtectionEntity.builder().playerId(attackerId).bunkers(4).build();
+        PlayerProtectionEntity defenderBunkers = PlayerProtectionEntity.builder().playerId(defenderId).bunkers(2).build();
+        PlayerProtectionEntity bystanderBunkers = PlayerProtectionEntity.builder().playerId(bystanderId).bunkers(9).build();
+        when(protectionRepo.findById(attackerId)).thenReturn(Optional.of(attackerBunkers));
+        when(protectionRepo.findById(defenderId)).thenReturn(Optional.of(defenderBunkers));
+        when(protectionRepo.findById(bystanderId)).thenReturn(Optional.of(bystanderBunkers));
+        GameRepository gameRepo = mock(GameRepository.class);
+        when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
+
+        new JpaSpecialWeaponResolver(playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
+                () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService,
+                mock(NewsService.class), new BuildingDamageService(new EconomyProperties(), () -> 0.5),
+                mock(PalaceService.class), protectionRepo)
+                .launch(attackerId, defenderId, 1, true);
+
+        // Victim: (25 + 5) x (1 - 2 x 20%) = 18 instead of 30.
+        assertThat(defender.getPopularity()).isEqualTo(32);
+        // Attacker: 4 bunkers spare 80% of the 5 everyone loses (1 left), but none of its own -15.
+        assertThat(attacker.getPopularity()).isEqualTo(34);
+        // Bystander: 9 bunkers still shelter at most 80%: 5 x 0.2 = 1.
+        assertThat(bystander.getPopularity()).isEqualTo(49);
+        // The strike landed: the target loses one bunker, nobody else does.
+        assertThat(defenderBunkers.getBunkers()).isEqualTo(1);
+        assertThat(attackerBunkers.getBunkers()).isEqualTo(4);
+        assertThat(bystanderBunkers.getBunkers()).isEqualTo(9);
+    }
+
+    @Test
+    void aStrikeThatIsInterceptedLeavesTheBunkersStanding() {
+        assertThat(bunkersLeftAfterStrike(0.99, 0, 3)).isEqualTo(2);   // landed: 3 -> 2
+        assertThat(bunkersLeftAfterStrike(0.30, 5, 3)).isEqualTo(3);   // 5 batteries stop it (50%)
+        assertThat(bunkersLeftAfterStrike(0.99, 0, 0)).isZero();       // nothing to lose
+    }
+
+    private int bunkersLeftAfterStrike(double roll, int batteries, int bunkers) {
+        UUID attackerId = UUID.randomUUID();
+        UUID defenderId = UUID.randomUUID();
+        UUID gameId = UUID.randomUUID();
+        PlayerRepository playerRepository = mock(PlayerRepository.class);
+        PlayerSpecialWeaponsRepository specialRepo = mock(PlayerSpecialWeaponsRepository.class);
+        PlayerMilitaryRepository militaryRepo = mock(PlayerMilitaryRepository.class);
+        PlayerEconomyRepository economyRepo = mock(PlayerEconomyRepository.class);
+        PlayerProtectionRepository protectionRepo = mock(PlayerProtectionRepository.class);
+        com.xmas.game.engine.research.ResearchModifierService modifiers =
+                mock(com.xmas.game.engine.research.ResearchModifierService.class);
+        when(modifiers.warheadMultiplier(any())).thenReturn(1);
+        when(modifiers.popularityDamageMultiplier(any())).thenReturn(1.0);
+        PlayerEntity attacker = PlayerEntity.builder().id(attackerId).gameId(gameId).nation(Nation.USA).popularity(50).build();
+        PlayerEntity defender = PlayerEntity.builder().id(defenderId).gameId(gameId).nation(Nation.RUSSIA).popularity(50).build();
+        when(playerRepository.findById(attackerId)).thenReturn(Optional.of(attacker));
+        when(playerRepository.findById(defenderId)).thenReturn(Optional.of(defender));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(attacker, defender));
+        when(specialRepo.findById(attackerId)).thenReturn(Optional.of(
+                PlayerSpecialWeaponsEntity.builder().playerId(attackerId).nukes(1).build()));
+        when(militaryRepo.findById(defenderId)).thenReturn(Optional.of(
+                PlayerMilitaryEntity.builder().playerId(defenderId).airDefenseBatteries(batteries).build()));
+        when(economyRepo.findById(defenderId)).thenReturn(Optional.of(PlayerEconomyEntity.builder().playerId(defenderId).build()));
+        PlayerProtectionEntity shelter = PlayerProtectionEntity.builder().playerId(defenderId).bunkers(bunkers).build();
+        when(protectionRepo.findById(defenderId)).thenReturn(Optional.of(shelter));
+        GameRepository gameRepo = mock(GameRepository.class);
+        when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
+
+        new JpaSpecialWeaponResolver(playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
+                () -> roll, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, mock(NewsService.class),
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class), protectionRepo)
+                .launch(attackerId, defenderId, 1, false);
+        return shelter.getBunkers();
+    }
+
+    @Test
     void fusionWarheadsComeFromTheirOwnStockpile() {
         UUID attackerId = UUID.randomUUID();
         PlayerRepository playerRepository = mock(PlayerRepository.class);
@@ -159,7 +261,8 @@ class JpaSpecialWeaponResolverTest {
                 playerRepository, specialRepo, mock(PlayerMilitaryRepository.class), mock(PlayerEconomyRepository.class),
                 mock(GameRepository.class), () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(),
                 mock(com.xmas.game.engine.research.ResearchModifierService.class), mock(NewsService.class),
-                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class));
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
+                mock(PlayerProtectionRepository.class));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolver.launch(attackerId, UUID.randomUUID(), 1, true))
                 .hasMessageContaining("Not enough fusion warheads");
@@ -201,7 +304,8 @@ class JpaSpecialWeaponResolverTest {
         when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
         new JpaSpecialWeaponResolver(playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
                 () -> roll, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, mock(NewsService.class),
-                new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService)
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService,
+                mock(PlayerProtectionRepository.class))
                 .launch(attackerId, defenderId, 1, false);
         org.mockito.ArgumentCaptor<Integer> landed = org.mockito.ArgumentCaptor.forClass(Integer.class);
         org.mockito.Mockito.verify(palaceService, org.mockito.Mockito.atMost(1)).onNuked(any(), landed.capture(), any());

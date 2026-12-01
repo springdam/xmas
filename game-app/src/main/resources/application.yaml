@@ -32,6 +32,8 @@ game:
     satellite-slots: 2                    # rival nations each spy satellite can watch at once
     asat-hit-chance: 0.9                  # anti-satellite missile, before the target's ICBM/nuke defences (as above)
     asat-popularity-cost: 2               # the launcher's popularity loss
+    bunker-popularity-shield: 0.2         # each bunker spares its nation 20% of the popularity lost to nuke strikes
+    bunker-max-popularity-shield: 0.8     # four bunkers: the most that helps
   combat:
     missile-battery-defense: 10     # defensive power per missile battery (a tank defends with 3)
   account:
@@ -405,7 +407,8 @@ game:
         duration-millis: 60000
         targeted: false
         public-visibility: false
-        description: "Build a secret bunker to shelter the leader."
+        max-total: 4
+        description: "Build a secret bunker: each spares your people 20% of the popularity lost to nuclear strikes (80% with four). A strike that lands on you destroys one."
       hire-ninja-bodyguards:
         cost-cash: 20000
         duration-millis: 0

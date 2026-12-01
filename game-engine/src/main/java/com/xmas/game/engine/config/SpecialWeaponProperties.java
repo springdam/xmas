@@ -33,4 +33,10 @@ public class SpecialWeaponProperties {
     private double asatHitChance = 0.9;
     /** Popularity the launcher loses: the world dislikes debris in orbit. */
     private int asatPopularityCost = 2;
+    /**
+     * Share of nuke-strike popularity loss each secret bunker shelters its nation from (the victim's penalty and
+     * the drop every nation takes; never the attacker's own penalty), up to bunkerMaxPopularityShield.
+     */
+    private double bunkerPopularityShield = 0.2;
+    private double bunkerMaxPopularityShield = 0.8;
 }

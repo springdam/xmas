@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 039-bunkers-shelter-from-nukes
+      author: xmas
+      comment: Secret bunkers no longer defend against assassination (they shelter from nuke popularity loss instead).
+      changes:
+        - delete:
+            tableName: balance_override
+            where: setting_key = 'game.espionage.bunker-defense'

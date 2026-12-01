@@ -75,3 +75,5 @@ databaseChangeLog:
       file: db/changelog/changes/037-monuments.yaml
   - include:
       file: db/changelog/changes/038-drop-bodyguards.yaml
+  - include:
+      file: db/changelog/changes/039-bunkers-shelter-from-nukes.yaml

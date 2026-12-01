@@ -37,7 +37,6 @@ public class EspionageProperties {
     /** Defensive weight each protection asset adds against assassination. */
     private double ninjaBodyguardDefense = 5.0;
     private double doublegangerDefense = 3.0;
-    private double bunkerDefense = 2.0;
 
     /** On a failed operation, each spy is caught with chance spyCaptureRate * defense / (attack + defense). */
     private double spyCaptureRate = 0.5;

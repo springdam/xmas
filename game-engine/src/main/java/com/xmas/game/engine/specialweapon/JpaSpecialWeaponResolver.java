@@ -46,6 +46,7 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
     private final NewsService newsService;
     private final BuildingDamageService buildingDamageService;
     private final PalaceService palaceService;
+    private final com.xmas.game.engine.repository.PlayerProtectionRepository protectionRepository;
 
     @Override
     @Transactional
@@ -83,16 +84,20 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         economyRepository.save(targetEconomy);
         militaryRepository.save(targetMilitary);
         applyStrikePopularity(actor.getGameId(), actorId, targetId, fusion);
+        boolean bunkerLost = false;
         if (landed > 0) {
             palaceService.onNuked(targetId, landed * (fusion ? properties.getFusionPalaceDamageMultiplier() : 1),
                     actor.getNation());
+            // The bunkers sheltered the people from this strike; one of them does not survive it.
+            bunkerLost = destroyOneBunker(targetId);
         }
 
         int intercepted = effectiveWarheads - landed;
         newsService.record(actor.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC, actorId, targetId,
-                "%s launched %d %swarhead(s) (%d incoming) at %s: %d intercepted, %d struck home.".formatted(
+                "%s launched %d %swarhead(s) (%d incoming) at %s: %d intercepted, %d struck home.%s".formatted(
                         actor.getNation(), warheads, fusion ? "thermonuclear " : "", effectiveWarheads,
-                        target.getNation(), intercepted, landed),
+                        target.getNation(), intercepted, landed,
+                        bunkerLost ? " One of %s's bunkers was destroyed.".formatted(target.getNation()) : ""),
                 gameTime(actor));
         log.info("Special weapon strike {} -> {}: {} of {} landed", actorId, targetId, landed, warheads);
     }
@@ -103,17 +108,37 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
             if (player.isAdmin() || player.isEliminated()) {
                 continue;
             }
-            int drop = fusion ? popularityProperties.getFusionGlobalDrop() : popularityProperties.getNukeGlobalDrop();
+            // What the people suffer (fallout and fear) can be sheltered in bunkers; an aggressor's disgrace cannot.
+            double sheltered = fusion ? popularityProperties.getFusionGlobalDrop() : popularityProperties.getNukeGlobalDrop();
+            if (player.getId().equals(defenderId)) {
+                sheltered += fusion ? popularityProperties.getFusionVictimPenalty() : popularityProperties.getNukeVictimPenalty();
+            }
+            double drop = sheltered * (1 - bunkerShield(player.getId()));
             if (player.getId().equals(attackerId)) {
                 drop += fusion ? popularityProperties.getFusionAttackerPenalty() : popularityProperties.getNukeAttackerPenalty();
-            }
-            if (player.getId().equals(defenderId)) {
-                drop += fusion ? popularityProperties.getFusionVictimPenalty() : popularityProperties.getNukeVictimPenalty();
             }
             int effectiveDrop = (int) Math.round(drop * researchModifierService.popularityDamageMultiplier(player.getId()));
             player.setPopularity(com.xmas.game.engine.domain.Popularity.clamp(player.getPopularity() - effectiveDrop));
             playerRepository.save(player);
         }
+    }
+
+    /** A strike that lands costs its target one secret bunker (bystanders keep theirs). True if one was lost. */
+    private boolean destroyOneBunker(UUID playerId) {
+        return protectionRepository.findById(playerId)
+                .filter(p -> p.getBunkers() > 0)
+                .map(p -> {
+                    p.setBunkers(p.getBunkers() - 1);
+                    protectionRepository.save(p);
+                    return true;
+                })
+                .orElse(false);
+    }
+
+    /** Share of nuke popularity loss this nation's secret bunkers shelter it from. */
+    private double bunkerShield(UUID playerId) {
+        int bunkers = protectionRepository.findById(playerId).map(p -> p.getBunkers()).orElse(0);
+        return Math.min(properties.getBunkerMaxPopularityShield(), bunkers * properties.getBunkerPopularityShield());
     }
 
     /** Buildings roll against the blast by fragility; ground forces lose a straight fraction. */
