@@ -25,6 +25,6 @@ public class VandalizePalaceHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.vandalizePalace(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.isFalseFlag());
+        espionageResolver.vandalizePalace(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), order(ctx));
     }
 }

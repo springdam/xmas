@@ -24,6 +24,6 @@ public class PerformCyberAttackHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.performCyberAttack(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.isFalseFlag());
+        espionageResolver.performCyberAttack(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), order(ctx));
     }
 }

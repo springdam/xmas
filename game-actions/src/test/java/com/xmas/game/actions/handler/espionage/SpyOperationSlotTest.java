@@ -30,15 +30,15 @@ class SpyOperationSlotTest {
             .build();
 
     @Test
-    void anySpyOperationUnderWayBlocksAnotherAgainstTheSameNation() {
+    void theSameOperationCannotRunTwiceAgainstOneNation() {
         when(state.getCash(actor)).thenReturn(1_000_000L);
         when(state.getAssetCount(actor, ActionType.HIRE_SPIES)).thenReturn(10);
         assertThatCode(() -> handler.validate(ctx)).doesNotThrowAnyException();
 
-        when(state.hasPendingAgainst(actor, AbstractCovertActionHandler.SPY_OPERATIONS, target)).thenReturn(true);
+        when(state.hasPendingAgainst(actor, java.util.Set.of(ActionType.PERFORM_HEIST), target)).thenReturn(true);
         assertThatThrownBy(() -> handler.validate(ctx))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("still on an operation");
+                .hasMessageContaining("already on a PERFORM_HEIST against that nation");
     }
 
     @Test
@@ -60,5 +60,28 @@ class SpyOperationSlotTest {
 
         handler.begin(flagged);
         org.mockito.Mockito.verify(state).charge(actor, 16_000L);
+    }
+
+    @Test
+    void onlyFreeSpiesCanBeSentAndThePriceIsPerOperation() {
+        when(state.getCash(actor)).thenReturn(1_000_000L);
+        when(state.getAssetCount(actor, ActionType.HIRE_SPIES)).thenReturn(10);
+        when(state.spiesOnOperations(actor)).thenReturn(7);   // 7 are away on other operations
+        ActionContext four = ActionContext.builder().actorPlayerId(actor).targetPlayerId(target).quantity(4)
+                .definition(ActionDefinition.builder().actionType(ActionType.PERFORM_HEIST).costCash(8_000)
+                        .targeted(true).build())
+                .build();
+        ActionContext three = ActionContext.builder().actorPlayerId(actor).targetPlayerId(target).quantity(3)
+                .definition(four.getDefinition()).build();
+
+        assertThatThrownBy(() -> handler.validate(four))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Only 3 of your spies are free");
+        assertThatCode(() -> handler.validate(three)).doesNotThrowAnyException();
+        handler.begin(three);
+        org.mockito.Mockito.verify(state).charge(actor, 8_000L);   // not 3 x 8,000
+
+        when(state.spiesOnOperations(actor)).thenReturn(10);
+        assertThatThrownBy(() -> handler.validate(three)).hasMessageContaining("All your spies are busy");
     }
 }

@@ -24,6 +24,6 @@ public class PerformSabotageHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.performSabotage(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.isFalseFlag());
+        espionageResolver.performSabotage(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), order(ctx));
     }
 }

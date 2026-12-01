@@ -1032,6 +1032,10 @@ components:
         counterIntel:
           type: integer
           format: int32
+        spiesOnOperations:
+          type: integer
+          format: int32
+          description: Own state only - spies sent on spy operations still under way (the rest are free).
     SpecialWeaponsResponse:
       type: object
       required:

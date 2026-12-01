@@ -34,6 +34,6 @@ public class ToppleMonumentHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.toppleMonument(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.isFalseFlag());
+        espionageResolver.toppleMonument(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), order(ctx));
     }
 }

@@ -1481,7 +1481,7 @@ function actionWeight(a) {
   const def = actionDef(a.actionType);
   if (!def) return FREE_MOVE;
   if (a.actionType === "SEND_MONEY") return Math.max(a.quantity, FREE_MOVE);
-  return Math.max((def.costCash || 0) * (takesQuantity(def) ? a.quantity : 1), FREE_MOVE);
+  return Math.max((def.costCash || 0) * (pricedPerUnit(def) ? a.quantity : 1), FREE_MOVE);
 }
 
 function gmView() { try { return localStorage.getItem(GM_VIEW_KEY) || "control"; } catch { return "control"; } }
@@ -1542,7 +1542,8 @@ function prioBar({ sums, total }, cls) {
 
 /** "BUILD FACTORY x2 → IRAN" */
 function moveText(a) {
-  const qty = a.quantity > 1 && a.actionType !== "SEND_MONEY" ? ` x${a.quantity}` : "";
+  const qty = COVERT.has(a.actionType) ? ` (${a.quantity} sp${a.quantity === 1 ? "y" : "ies"})`
+    : a.quantity > 1 && a.actionType !== "SEND_MONEY" ? ` x${a.quantity}` : "";
   const sent = a.actionType === "SEND_MONEY" ? ` ${fmtShortCash(a.quantity)}` : "";
   const target = a.targetPlayerId ? ` → ${dashNation(a.targetPlayerId)}` : "";
   const tech = a.researchType ? ` ${researchName(a.researchType)}` : "";
@@ -2454,9 +2455,12 @@ const COVERT = new Set([
   "PERFORM_CYBER_ATTACK", "PERFORM_SABOTAGE", "PERFORM_HEIST", "STEAL_TECHNOLOGY",
   "GATHER_INTELLIGENCE", "INFILTRATE_SPACE_PROGRAM", "ASSASSINATE_LEADER", "VANDALIZE_PALACE", "STOKE_INSURGENCY", "TOPPLE_MONUMENT",
 ]);
-const SPY_RISK = "If it fails, some of your spies may be caught, and the target may learn who sent them. "
-  + "Your spies run one operation per nation at a time.";
+const SPY_RISK = "If it fails, some of the spies you send may be caught, and the target may learn who sent them. "
+  + "More spies mean better odds, but more to lose. Spies you send are busy until the operation ends; the rest can "
+  + "run other operations at once, though never the same one against the same nation twice.";
 const spyCount = (me) => me.espionage?.spies ?? 0;
+/** Spies not already sent on an operation that is still under way. */
+const freeSpies = (me) => Math.max(0, spyCount(me) - (me.espionage?.spiesOnOperations ?? 0));
 
 const actionLabel = (type) =>
   LABELS[type] || (type === "SPACE_LAUNCH" ? "LAUNCH TO MARS" : type.startsWith("RESEARCH_") ? researchName(type)
@@ -2471,7 +2475,9 @@ const uiGroup = (def) =>
 const isMilitary = (def) =>
   def.category === "ARMY" || def.actionType === "ATTACK" || isStrike(def.actionType);
 const takesQuantity = (def) => def.actionType !== "BUILD_RESEARCH_LAB"   // labs: one at a time, each dearer
-  && (def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType));
+  && (def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType) || COVERT.has(def.actionType));
+/** Whether the price is per unit of quantity (builds, warheads) rather than once (spy operations send spies). */
+const pricedPerUnit = (def) => takesQuantity(def) && !COVERT.has(def.actionType);
 /** What a project really takes: the game's speed, and for research (and sharing tech) the labs' speed-up. */
 const actionMs = (def) => realMs(def.durationMillis) * eventTimeFactor(def)
   * (def.category === "RESEARCH" || def.actionType === "TRANSFER_TECHNOLOGY"
@@ -2576,6 +2582,7 @@ function blockReason(def, me, info) {
     if (p.nextParadeGain === 0) return "Crowds are tired";
   }
   if (COVERT.has(def.actionType) && spyCount(me) === 0) return "Needs spies";
+  if (COVERT.has(def.actionType) && freeSpies(me) === 0) return "All spies busy";
   if (def.actionType === "TRANSFER_TECHNOLOGY" && !sharableTechs(me).length) return "Research something first";
   if (p.frozenUntilTick > info.currentTick && !isMilitary(def)) return "Frozen by the election";
   const banned = unBan(def.actionType) || eventBan(def.actionType);
@@ -2660,7 +2667,8 @@ function renderActions(me, info) {
     row.btn.disabled = !!reason;
     row.btn.classList.toggle("done", done);
     row.cost.textContent = done ? "" : costLabel(def);
-    const busyCount = pendingOf(def.actionType).reduce((n, p) => n + p.quantity, 0);
+    const busyCount = COVERT.has(def.actionType) ? pendingOf(def.actionType).length
+      : pendingOf(def.actionType).reduce((n, p) => n + p.quantity, 0);
     const levelNote = (def.maxLevel || 1) > 1 ? `Level ${def.level}/${def.maxLevel} · ` : "";
     const time = def.actionType === "TRANSFER_TECHNOLOGY" ? "" : `${fmtDuration(actionMs(def))} · `;   // by tech
     let text = `${levelNote}${reason || `${time}${def.description || ""}`}`;
@@ -2692,8 +2700,8 @@ function pausedMillis() {
 /** When an action lands: the server pushes timers back by every pause since it was ordered, so countdowns stand still. */
 const dueAt = (p) => p.completesAt + pausedMillis() - (p.pausedAtOrder ?? pausedMillis());
 
-/** Actions the server allows only one of per target at a time; all spy operations share one slot. */
-const slotOf = (type) => (COVERT.has(type) ? "SPY" : type === "ATTACK" ? type : null);
+/** Actions the server allows only one of per target at a time: attacks, and each spy operation on its own. */
+const slotOf = (type) => (COVERT.has(type) || type === "ATTACK" ? type : null);
 const underWayAgainst = (type, targetId) => {
   const slot = slotOf(type);
   return slot != null && pending.some((p) =>
@@ -2735,7 +2743,8 @@ function addPending(def, body, completesAt, targetName) {
 function pendingText(p, remaining) {
   const label = actionLabel(p.actionType);
   const short = p.actionType in OWNED ? label.replace(/^\S+\s/, "") : label;
-  const qty = p.quantity > 1 ? ` ×${p.quantity}` : "";
+  const qty = COVERT.has(p.actionType) ? ` · ${p.quantity} SP${p.quantity === 1 ? "Y" : "IES"}`
+    : p.quantity > 1 ? ` ×${p.quantity}` : "";
   const tech = p.researchType ? ` ${researchName(p.researchType)}` : "";
   const target = p.targetName ? ` → ${p.targetName}` : "";
   const when = remaining > 0 ? fmtDuration(remaining).toUpperCase() : "DUE";
@@ -2786,7 +2795,7 @@ function renderFacts() {
   const type = def.actionType;
   const me = game.me;
   const facts = [];
-  if (type !== "SEND_MONEY") facts.push([takesQuantity(def) && !isStrike(type) ? "EACH" : "COST", costLabel(def)]);
+  if (type !== "SEND_MONEY") facts.push([pricedPerUnit(def) && !isStrike(type) ? "EACH" : "COST", costLabel(def)]);
   facts.push(["TIME", fmtDuration(actionMs(def))]);
   if (type in OWNED) {
     const n = ownedCount(me, type);
@@ -2797,7 +2806,7 @@ function renderFacts() {
   if (type === "HOLD_PARADE" && me.player.nextParadeGain != null) facts.push(["GAIN", `+${me.player.nextParadeGain}%`]);
   if (type === "HOLD_PARADE" && me.player.paradesLeft != null) facts.push(["BEFORE ELECTION", `${me.player.paradesLeft} left`]);
   if ((def.maxLevel || 1) > 1) facts.push(["LEVEL", `${def.level} → ${def.nextLevel} of ${def.maxLevel}`]);
-  if (COVERT.has(type)) facts.push(["YOUR SPIES", String(spyCount(me))]);
+  if (COVERT.has(type)) facts.push(["FREE SPIES", `${freeSpies(me)}/${spyCount(me)}`]);
   if (usesLand(def) && freeLand(me) !== Infinity) facts.push(["FREE LAND", String(freeLand(me))]);
   if (type === "TRANSFER_TECHNOLOGY" && def.tech) facts.push(["YOUR LEVEL", String(techLevel(me, def.tech))]);
   $("sheetFacts").replaceChildren(...facts.map(([k, v]) => {
@@ -2814,7 +2823,9 @@ function openSheet(type, opener, targetId = null) {
   const transfer = type === "TRANSFER_TECHNOLOGY";
   const tech = transfer ? (sharableTechs(me)[0]?.actionType ?? null) : null;
   const def = transfer ? transferFor(base, me, tech) : forMe(base, me);
-  Object.assign(sheet, { def, qty: type === "SEND_MONEY" ? 10000 : 1, targetId, roster: [], opener, tech, falseFlag: false });
+  // Spy operations send every free spy unless told otherwise.
+  const qty = type === "SEND_MONEY" ? 10000 : COVERT.has(type) ? Math.max(1, freeSpies(me)) : 1;
+  Object.assign(sheet, { def, qty, targetId, roster: [], opener, tech, falseFlag: false });
 
   $("sheetTitle").textContent = actionLabel(type);
   $("sheetDesc").textContent = def.description || "";
@@ -2854,15 +2865,18 @@ function openSheet(type, opener, targetId = null) {
 
   // Quantity / amount
   $("qtyBlock").hidden = !takesQuantity(def);
-  $("qtyLabel").textContent = type === "SEND_MONEY" ? "AMOUNT ($)" : isStrike(type) ? "WARHEADS TO LAUNCH" : "QUANTITY";
+  $("qtyLabel").textContent = type === "SEND_MONEY" ? "AMOUNT ($)" : isStrike(type) ? "WARHEADS TO LAUNCH"
+    : COVERT.has(type) ? "SPIES TO SEND" : "QUANTITY";
   const presets = type === "SEND_MONEY"
     ? [["$10K", 10000], ["$50K", 50000], ["$100K", 100000], ["$250K", 250000]]
-    : [["1", 1], ["5", 5], ["10", 10], ["MAX", "max"]];
+    : COVERT.has(type)   // a share of your free spies
+      ? [["25%", "25%"], ["50%", "50%"], ["75%", "75%"], ["100%", "100%"]]
+      : [["1", 1], ["5", 5], ["10", 10], ["MAX", "max"]];
   $("qtyPresets").replaceChildren(...presets.map(([label, value]) => {
     const b = el("button", "btn", label);
     b.type = "button";
     b.dataset.value = value;
-    b.addEventListener("click", () => { sheet.qty = value === "max" ? maxQty() : value; updateSheet(); });
+    b.addEventListener("click", () => { sheet.qty = presetQty(value); updateSheet(); });
     return b;
   }));
 
@@ -2884,12 +2898,22 @@ function closeSheet() {
   if (sheet.opener && document.contains(sheet.opener)) sheet.opener.focus();
 }
 
+/** A quantity preset's value: a number, "max", or a share like "25%" of the most you can send (at least 1). */
+function presetQty(value) {
+  if (value === "max") return maxQty();
+  if (typeof value === "string" && value.endsWith("%")) {
+    return Math.max(1, Math.ceil(maxQty() * Number(value.slice(0, -1)) / 100));
+  }
+  return Number(value);
+}
+
 /** The most you can do in one go: limited by cash, warheads and caps. */
 function maxQty() {
   const { def } = sheet;
   const me = game.me;
   const cash = me.player.cash;
   if (def.actionType === "SEND_MONEY") return Math.max(0, cash);
+  if (COVERT.has(def.actionType)) return freeSpies(me);
   let max = def.costCash > 0 ? Math.floor(cash / def.costCash) : 999;
   if (isStrike(def.actionType)) max = Math.min(max, warheadsFor(me, def.actionType));
   if (def.maxTotal != null) max = Math.min(max, def.maxTotal - ownedCount(me, def.actionType));
@@ -2903,7 +2927,7 @@ function sheetTotal() {
   const { def, qty } = sheet;
   if (def.actionType === "SEND_MONEY") return qty;
   const flag = sheet.falseFlag && def.falseFlagCostFactor != null ? def.falseFlagCostFactor : 1;
-  return Math.round(def.costCash * (takesQuantity(def) ? qty : 1) * flag);
+  return Math.round(def.costCash * (pricedPerUnit(def) ? qty : 1) * flag);
 }
 
 function updateSheet() {
@@ -2915,7 +2939,7 @@ function updateSheet() {
     sheet.qty = Math.max(1, Math.floor(Number(sheet.qty) || 1));
     if (document.activeElement !== $("qtyInput")) $("qtyInput").value = sheet.qty;
     for (const b of $("qtyPresets").children) {
-      const v = b.dataset.value === "max" ? maxQty() : Number(b.dataset.value);
+      const v = presetQty(b.dataset.value);
       b.classList.toggle("on", v === sheet.qty);
     }
   }
@@ -2928,6 +2952,7 @@ function updateSheet() {
 
   let go;
   if (def.actionType === "SEND_MONEY") go = `SEND ${fmtCash(sheet.qty)}`;
+  else if (COVERT.has(def.actionType)) go = `SEND ${sheet.qty} SP${sheet.qty === 1 ? "Y" : "IES"}`;
   else if (quantity) go = `${actionLabel(def.actionType).split(" ")[0]} ×${sheet.qty}`;
   else go = actionLabel(def.actionType).length <= 16 ? actionLabel(def.actionType) : "CONFIRM";
 

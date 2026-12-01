@@ -57,6 +57,11 @@ public interface PlayerStateGateway {
         return 0;
     }
 
+    /** Spies the player has sent on spy operations that are still under way. */
+    default int spiesOnOperations(UUID playerId) {
+        return 0;
+    }
+
     /** How many of this the player has got this game, including any still under way (cancelled ones excluded). */
     default int takenThisGame(UUID playerId, ActionType type) {
         return 0;

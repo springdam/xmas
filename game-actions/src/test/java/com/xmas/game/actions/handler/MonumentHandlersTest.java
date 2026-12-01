@@ -55,6 +55,6 @@ class MonumentHandlersTest {
         assertThatCode(() -> handler.validate(ctx)).doesNotThrowAnyException();
 
         handler.onComplete(ctx);
-        verify(resolver).toppleMonument(actor, target, false);
+        verify(resolver).toppleMonument(actor, target, new com.xmas.game.actions.espionage.SpyOrder(1, false));
     }
 }

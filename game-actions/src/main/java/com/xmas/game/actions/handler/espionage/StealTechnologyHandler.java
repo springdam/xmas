@@ -24,6 +24,6 @@ public class StealTechnologyHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.stealTechnology(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.isFalseFlag());
+        espionageResolver.stealTechnology(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), order(ctx));
     }
 }

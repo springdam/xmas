@@ -24,6 +24,6 @@ public class AssassinateLeaderHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.assassinateLeader(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.isFalseFlag());
+        espionageResolver.assassinateLeader(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), order(ctx));
     }
 }

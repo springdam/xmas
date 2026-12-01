@@ -217,6 +217,14 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
 
     @Override
     @Transactional(readOnly = true)
+    public int spiesOnOperations(UUID playerId) {
+        // A spy operation's quantity is the number of spies it sent.
+        return (int) pendingActionRepository.sumPendingQuantity(playerId, PendingActionStatus.PENDING,
+                com.xmas.game.actions.handler.AbstractCovertActionHandler.SPY_OPERATIONS);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public long earlyWarningMillis(UUID targetPlayerId, boolean nuclear) {
         int radars = economyRepository.findById(targetPlayerId).map(PlayerEconomyEntity::getEarlyWarningRadars).orElse(0);
         return radars * (nuclear ? specialWeaponProperties.getEarlyWarningNukeDelayMillis()

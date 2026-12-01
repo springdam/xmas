@@ -1,6 +1,7 @@
 package com.xmas.game.engine.espionage;
 
 import com.xmas.game.actions.espionage.EspionageResolver;
+import com.xmas.game.actions.espionage.SpyOrder;
 import com.xmas.game.combat.random.RandomSource;
 import com.xmas.game.common.error.NotFoundException;
 import com.xmas.game.engine.config.EspionageProperties;
@@ -65,12 +66,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void performHeist(UUID actorId, UUID targetId, boolean falseFlag) {
+    public void performHeist(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        Attempt attempt = attempt(actorId, targetId, order.spies(), 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "a heist", attempt.getSpiesCaught(), falseFlag);
+            recordFailure(actor, target, "a heist", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
         long incomeCap = Math.round(incomeService.perTick(targetId, economy(targetId), target.getPopularity())
@@ -87,12 +88,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void performSabotage(UUID actorId, UUID targetId, boolean falseFlag) {
+    public void performSabotage(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        Attempt attempt = attempt(actorId, targetId, order.spies(), 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "sabotage", attempt.getSpiesCaught(), falseFlag);
+            recordFailure(actor, target, "sabotage", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
         PlayerMilitaryEntity military = military(targetId);
@@ -110,12 +111,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void vandalizePalace(UUID actorId, UUID targetId, boolean falseFlag) {
+    public void vandalizePalace(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        Attempt attempt = attempt(actorId, targetId, order.spies(), 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "palace vandalism", attempt.getSpiesCaught(), falseFlag);
+            recordFailure(actor, target, "palace vandalism", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
         palaceService.onVandalized(targetId);
@@ -124,12 +125,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void toppleMonument(UUID actorId, UUID targetId, boolean falseFlag) {
+    public void toppleMonument(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        Attempt attempt = attempt(actorId, targetId, order.spies(), 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "toppling a monument", attempt.getSpiesCaught(), falseFlag);
+            recordFailure(actor, target, "toppling a monument", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
         PlayerEconomyEntity economy = economy(targetId);
@@ -150,12 +151,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void performCyberAttack(UUID actorId, UUID targetId, boolean falseFlag) {
+    public void performCyberAttack(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        Attempt attempt = attempt(actorId, targetId, order.spies(), 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "a cyber attack", attempt.getSpiesCaught(), falseFlag);
+            recordFailure(actor, target, "a cyber attack", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
         PlayerEconomyEntity economy = economy(targetId);
@@ -169,12 +170,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void stealTechnology(UUID actorId, UUID targetId, boolean falseFlag) {
+    public void stealTechnology(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        Attempt attempt = attempt(actorId, targetId, order.spies(), 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "technology theft", attempt.getSpiesCaught(), falseFlag);
+            recordFailure(actor, target, "technology theft", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
         // One level of one tech the target is ahead in, picked at random.
@@ -196,12 +197,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void gatherIntelligence(UUID actorId, UUID targetId, boolean falseFlag) {
+    public void gatherIntelligence(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        Attempt attempt = attempt(actorId, targetId, order.spies(), 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "an intelligence operation", attempt.getSpiesCaught(), falseFlag);
+            recordFailure(actor, target, "an intelligence operation", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
         // A clean success: the target never learns. Clarity sets how tight the ranges are.
@@ -211,12 +212,12 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void infiltrateSpaceProgram(UUID actorId, UUID targetId, boolean falseFlag) {
+    public void infiltrateSpaceProgram(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        Attempt attempt = attempt(actorId, targetId, order.spies(), 0.0, 0.0);
         if (!attempt.isSuccess()) {
-            recordFailure(actor, target, "an infiltration of the space programme", attempt.getSpiesCaught(), falseFlag);
+            recordFailure(actor, target, "an infiltration of the space programme", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
         // Like recon, a clean success goes unnoticed. Watching the pad from orbit sharpens the report.
@@ -256,18 +257,18 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
-    public void assassinateLeader(UUID actorId, UUID targetId, boolean falseFlag) {
+    public void assassinateLeader(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         int threshold = popularityProperties.getVulnerabilityThreshold();
         boolean vulnerable = target.getPopularity() < threshold;
         // The less popular the leader, the easier the kill: just under the threshold it is a long shot.
         double exposure = vulnerable ? assassinationExposure(target.getPopularity(), threshold) : 1.0;
-        Attempt attempt = attempt(actorId, targetId, protectionService.defenseScore(targetId), 0.0, exposure);
+        Attempt attempt = attempt(actorId, targetId, order.spies(), protectionService.defenseScore(targetId), 0.0, exposure);
         boolean success = vulnerable && attempt.isSuccess();
 
         if (!success) {
-            recordFailure(actor, target, "an assassination", attempt.getSpiesCaught(), falseFlag);
+            recordFailure(actor, target, "an assassination", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
         leaderKillService.attemptKill(actor, target, NewsType.ESPIONAGE, "assassination");
@@ -296,12 +297,12 @@ public class JpaEspionageResolver implements EspionageResolver {
      */
     @Override
     @Transactional
-    public void stokeInsurgency(UUID actorId, UUID targetId) {
+    public void stokeInsurgency(UUID actorId, UUID targetId, SpyOrder order) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         PlayerEspionageEntity actorEsp = espionage(actorId);
         PlayerEspionageEntity targetEsp = espionage(targetId);
-        int spies = actorEsp.getSpies();
+        int spies = Math.min(order.spies(), actorEsp.getSpies());   // only the spies sent take to the streets
         int police = targetEsp.getCounterIntel();
         if (police == 0) {
             record(actor, target, "%s stoked an insurgency in %s, but it had no secret police to fight.".formatted(
@@ -315,7 +316,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         int policeKilled = Math.min(police, (int) Math.round(police * k * spyShare * (0.5 + random.nextDouble())));
         int spiesLost = Math.min(spies, (int) Math.round(spies * k * (1 - spyShare) * (0.5 + random.nextDouble())));
         targetEsp.setCounterIntel(police - policeKilled);
-        actorEsp.setSpies(spies - spiesLost);
+        actorEsp.setSpies(actorEsp.getSpies() - spiesLost);
         espionageRepository.save(targetEsp);
         espionageRepository.save(actorEsp);
         record(actor, target, "%s stoked an insurgency in %s: the mob killed %s of the secret police%s.".formatted(
@@ -324,22 +325,26 @@ public class JpaEspionageResolver implements EspionageResolver {
                         : " and %s died in the fighting".formatted(count(spiesLost, "spy", "spies"))));
     }
 
-    private Attempt attempt(UUID actorId, UUID targetId, double extraDefense, double extraAttack) {
-        return attempt(actorId, targetId, extraDefense, extraAttack, 1.0);
+    private Attempt attempt(UUID actorId, UUID targetId, int sent, double extraDefense, double extraAttack) {
+        return attempt(actorId, targetId, sent, extraDefense, extraAttack, 1.0);
     }
 
-    /** As above, with the success chance multiplied by {@code chanceFactor} (capture odds are unchanged). */
-    private Attempt attempt(UUID actorId, UUID targetId, double extraDefense, double extraAttack,
+    /**
+     * As above, with the success chance multiplied by {@code chanceFactor} (capture odds are unchanged). Only the
+     * spies sent take part (fewer if some were lost since the order), and only they can be caught.
+     */
+    private Attempt attempt(UUID actorId, UUID targetId, int sent, double extraDefense, double extraAttack,
                             double chanceFactor) {
         PlayerEspionageEntity actorEsp = espionage(actorId);
-        double attack = actorEsp.getSpies() * researchModifierService.espionageMultiplier(actorId) + extraAttack;
+        int spies = Math.min(sent, actorEsp.getSpies());
+        double attack = spies * researchModifierService.espionageMultiplier(actorId) + extraAttack;
         double defense = espionage(targetId).getCounterIntel()
                 * researchModifierService.counterIntelMultiplier(targetId) + extraDefense;
         double chance = CovertOdds.successChance(attack, defense, properties.getBaseResistance()) * chanceFactor;
         if (random.nextDouble() < chance) {
             return new Attempt(true, 0, chance);
         }
-        int caught = CovertOdds.spiesCaught(actorEsp.getSpies(),
+        int caught = CovertOdds.spiesCaught(spies,
                 CovertOdds.captureChance(attack, defense, properties.getSpyCaptureRate()), random);
         if (caught > 0) {
             actorEsp.setSpies(actorEsp.getSpies() - caught);

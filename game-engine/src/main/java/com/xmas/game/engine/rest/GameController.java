@@ -196,6 +196,7 @@ public class GameController implements GameApi {
             state.satelliteWatch(spaceIntelService.watched(playerId))
                     .satelliteSlots(gameService.getSpecialWeapons(playerId).getEspionageSatellites()
                             * specialWeaponProperties.getSatelliteSlots());
+            state.getEspionage().spiesOnOperations(playerStateGateway.spiesOnOperations(playerId));
             state.getProtection().doublegangersHired(
                     playerStateGateway.takenThisGame(playerId, com.xmas.game.actions.domain.ActionType.HIRE_DOUBLEGANGER));
             state.incoming(gameService.incomingAttacks(playerId).stream()

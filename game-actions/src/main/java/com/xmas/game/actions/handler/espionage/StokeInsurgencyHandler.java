@@ -25,6 +25,6 @@ public class StokeInsurgencyHandler extends AbstractCovertActionHandler {
 
     @Override
     public void onComplete(ActionContext ctx) {
-        espionageResolver.stokeInsurgency(ctx.getActorPlayerId(), ctx.getTargetPlayerId());
+        espionageResolver.stokeInsurgency(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), order(ctx));
     }
 }
