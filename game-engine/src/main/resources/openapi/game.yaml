@@ -959,6 +959,10 @@ components:
           type: integer
           format: int32
           description: Monuments for the masses (at most 5, take no land); each raises the popularity rest point.
+        earlyWarningRadars:
+          type: integer
+          format: int32
+          description: Early warning radars (at most 2, take no land); each delays strikes and attacks on this nation.
         popularityRestPoint:
           type: integer
           format: int32

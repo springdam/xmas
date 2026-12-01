@@ -12,6 +12,7 @@ public enum ActionType {
     BUILD_RESEARCH_LAB(ActionCategory.ECONOMY),
     RECLAIM_LAND(ActionCategory.ECONOMY),
     BUILD_MONUMENT(ActionCategory.ECONOMY),
+    BUILD_EARLY_WARNING_RADAR(ActionCategory.ECONOMY),
     DEMOLISH_FARM(ActionCategory.ECONOMY),
     DEMOLISH_FACTORY(ActionCategory.ECONOMY),
     DEMOLISH_ROBOT_FACTORY(ActionCategory.ECONOMY),

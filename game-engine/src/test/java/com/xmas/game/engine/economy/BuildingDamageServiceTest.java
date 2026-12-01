@@ -47,6 +47,20 @@ class BuildingDamageServiceTest {
     }
 
     @Test
+    void radarsAreAsFragileAsRobotFactories() {
+        // strength 0.5: radars 0.5 (fragility 1.0), banks 0.4; every roll is 0.45
+        PlayerEconomyEntity economy = economy();
+        economy.setEarlyWarningRadars(2);
+        BuildingDamageService.Losses losses =
+                new BuildingDamageService(new EconomyProperties(), () -> 0.45).strike(economy, 0.5);
+
+        assertThat(losses.getRadars()).isEqualTo(2);
+        assertThat(economy.getEarlyWarningRadars()).isZero();
+        assertThat(economy.getBanks()).isEqualTo(10);   // 0.45 >= 0.4
+        assertThat(BuildingDamageService.describe(losses)).isEqualTo("10 robot factories and 2 radars");
+    }
+
+    @Test
     void describesLostMonuments() {
         assertThat(BuildingDamageService.describe(new BuildingDamageService.Losses(0, 0, 1, 0, 2)))
                 .isEqualTo("1 robot factory and 2 monuments");

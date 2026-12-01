@@ -46,6 +46,7 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
     private final GameRepository gameRepository;
     private final LandService landService;
     private final PendingActionRepository pendingActionRepository;
+    private final com.xmas.game.engine.config.SpecialWeaponProperties specialWeaponProperties;
 
     @Override
     @Transactional(readOnly = true)
@@ -117,11 +118,14 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
     @Transactional
     public void addAsset(UUID playerId, ActionType assetType, int quantity) {
         switch (assetType) {
-            case BUILD_FARM, BUILD_FACTORY, BUILD_ROBOT_FACTORY, BUILD_BANK, RECLAIM_LAND, BUILD_MONUMENT -> {
+            case BUILD_FARM, BUILD_FACTORY, BUILD_ROBOT_FACTORY, BUILD_BANK, RECLAIM_LAND, BUILD_MONUMENT,
+                 BUILD_EARLY_WARNING_RADAR -> {
                 PlayerEconomyEntity economy = economy(playerId);
                 switch (assetType) {
                     case RECLAIM_LAND -> economy.setLandReclaimed(economy.getLandReclaimed() + quantity);
                     case BUILD_MONUMENT -> economy.setMonuments(economy.getMonuments() + quantity);
+                    case BUILD_EARLY_WARNING_RADAR ->
+                            economy.setEarlyWarningRadars(economy.getEarlyWarningRadars() + quantity);
                     case BUILD_FARM -> economy.setFarms(economy.getFarms() + quantity);
                     case BUILD_FACTORY -> economy.setFactories(economy.getFactories() + quantity);
                     case BUILD_ROBOT_FACTORY -> economy.setRobotFactories(economy.getRobotFactories() + quantity);
@@ -213,6 +217,14 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
 
     @Override
     @Transactional(readOnly = true)
+    public long earlyWarningMillis(UUID targetPlayerId, boolean nuclear) {
+        int radars = economyRepository.findById(targetPlayerId).map(PlayerEconomyEntity::getEarlyWarningRadars).orElse(0);
+        return radars * (nuclear ? specialWeaponProperties.getEarlyWarningNukeDelayMillis()
+                : specialWeaponProperties.getEarlyWarningAttackDelayMillis());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public int takenThisGame(UUID playerId, ActionType type) {
         // Every action, instant ones too, is logged in pending_action for the whole game.
         return (int) pendingActionRepository.sumQuantity(playerId, type,
@@ -230,6 +242,7 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
             case BUILD_RESEARCH_LAB -> economy(playerId).getResearchLabs();
             case RECLAIM_LAND -> economy(playerId).getLandReclaimed();
             case BUILD_MONUMENT -> economy(playerId).getMonuments();
+            case BUILD_EARLY_WARNING_RADAR -> economy(playerId).getEarlyWarningRadars();
             case RECRUIT_INFANTRY -> military(playerId).getInfantry();
             case RECRUIT_TANK -> military(playerId).getTanks();
             case BUILD_MISSILE_BATTERY -> military(playerId).getMissileBatteries();

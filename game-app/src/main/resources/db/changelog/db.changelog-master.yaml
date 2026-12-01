@@ -77,3 +77,5 @@ databaseChangeLog:
       file: db/changelog/changes/038-drop-bodyguards.yaml
   - include:
       file: db/changelog/changes/039-bunkers-shelter-from-nukes.yaml
+  - include:
+      file: db/changelog/changes/040-early-warning-radars.yaml

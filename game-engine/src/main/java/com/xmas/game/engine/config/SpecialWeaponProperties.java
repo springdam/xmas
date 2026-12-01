@@ -44,4 +44,7 @@ public class SpecialWeaponProperties {
      * often airborne or dispersed, and special ops scatter (0.5 = one fission warhead takes 17.5% of them).
      */
     private double hardenedUnitLossShare = 0.5;
+    /** Each early warning radar a nation has delays strikes on it by this much, and attacks by the second. */
+    private long earlyWarningNukeDelayMillis = 60000;
+    private long earlyWarningAttackDelayMillis = 30000;
 }

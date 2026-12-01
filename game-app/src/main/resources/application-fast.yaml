@@ -50,6 +50,10 @@ game:
         duration-millis: 0
       attack:
         duration-millis: 5000
+      special-weapon-attack:
+        duration-millis: 5000
+      thermonuclear-strike:
+        duration-millis: 5000
       perform-cyber-attack:
         duration-millis: 5000
       perform-sabotage:

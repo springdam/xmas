@@ -35,6 +35,8 @@ game:
     bunker-popularity-shield: 0.2         # each bunker spares its nation 20% of the popularity lost to nuke strikes
     bunker-max-popularity-shield: 0.8     # four bunkers: the most that helps
     hardened-unit-loss-share: 0.5         # stealth bombers and special ops lose half what troops lose to a strike
+    early-warning-nuke-delay-millis: 60000    # each early warning radar: strikes on its nation land 1 minute later
+    early-warning-attack-delay-millis: 30000  # ... and attacks 30 seconds later
   combat:
     missile-battery-defense: 10     # defensive power per missile battery (a tank defends with 3)
   account:
@@ -51,7 +53,7 @@ game:
     industry-per-farm: 3
     unfed-industry-factor: 0.5
     # A beaten defender loses buildings: strength = share of their forces destroyed x this.
-    # Each building falls with chance strength x fragility (robot 1.0, bank 0.8, factory 0.6, monument 0.3, farm 0.05).
+    # Each building falls with chance strength x fragility (robot 1.0, radar 1.0, bank 0.8, factory 0.6, monument 0.3, farm 0.05).
     battle-damage-scale: 0.3
   upkeep:
     infantry: 5
@@ -202,6 +204,13 @@ game:
         public-visibility: false
         max-total: 5
         description: "Raise a monument for the masses (at most five, takes no land). Each lifts the popularity your people settle at by 5 (50 to 75) and, below it, pulls popularity back up: +1 every 20 minutes per monument."
+      build-early-warning-radar:
+        cost-cash: 30000
+        duration-millis: 120000
+        targeted: false
+        public-visibility: false
+        max-total: 2
+        description: "Build an early warning radar (at most two, takes no land). Each makes nukes aimed at you land 1 minute later and attacks 30 seconds later. Fragile: battles, cyber attacks and nukes easily knock it out."
       demolish-farm:
         cost-cash: 0
         duration-millis: 0
@@ -355,13 +364,13 @@ game:
         description: "Build a fusion warhead (hydrogen bomb). Costs nearly twice a fission warhead but each one that lands destroys about 85%, and wrecks two palace tiers."
       special-weapon-attack:
         cost-cash: 50000
-        duration-millis: 0
+        duration-millis: 120000      # warheads fly for 2 minutes; the target is warned
         targeted: true
         public-visibility: true
         description: "Launch fission warheads at a rival nation."
       thermonuclear-strike:
         cost-cash: 50000
-        duration-millis: 0
+        duration-millis: 120000      # warheads fly for 2 minutes; the target is warned
         targeted: true
         public-visibility: true
         description: "Launch fusion warheads at a rival nation. ICBM/nuke defence batteries stop them just as well as fission, but any that land are devastating."

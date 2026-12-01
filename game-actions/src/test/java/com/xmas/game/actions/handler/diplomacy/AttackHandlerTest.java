@@ -43,6 +43,20 @@ class AttackHandlerTest {
     }
 
     @Test
+    void eachEarlyWarningRadarOfTheDefenderAddsHalfAMinute() {
+        ActionContext timed = ActionContext.builder()
+                .actorPlayerId(actor)
+                .targetPlayerId(target)
+                .quantity(1)
+                .definition(ActionDefinition.builder().actionType(ActionType.ATTACK).durationMillis(60_000)
+                        .targeted(true).build())
+                .build();
+        when(state.earlyWarningMillis(target, false)).thenReturn(60_000L);   // two radars
+
+        org.assertj.core.api.Assertions.assertThat(handler.durationMillis(timed)).isEqualTo(120_000L);
+    }
+
+    @Test
     void launchingAnnouncesTheAttack() {
         handler.begin(ctx);
 

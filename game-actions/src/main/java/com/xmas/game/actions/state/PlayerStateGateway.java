@@ -49,6 +49,14 @@ public interface PlayerStateGateway {
     /** Whether the player already has an action of one of these types under way against the target. */
     boolean hasPendingAgainst(UUID playerId, Collection<ActionType> types, UUID targetPlayerId);
 
+    /**
+     * Extra flight time the target's early warning radars add to a strike ({@code nuclear}) or an attack aimed at it,
+     * at normal game speed.
+     */
+    default long earlyWarningMillis(UUID targetPlayerId, boolean nuclear) {
+        return 0;
+    }
+
     /** How many of this the player has got this game, including any still under way (cancelled ones excluded). */
     default int takenThisGame(UUID playerId, ActionType type) {
         return 0;

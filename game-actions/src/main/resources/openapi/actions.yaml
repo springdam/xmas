@@ -80,6 +80,7 @@ components:
         - BUILD_RESEARCH_LAB
         - RECLAIM_LAND
         - BUILD_MONUMENT
+        - BUILD_EARLY_WARNING_RADAR
         - DEMOLISH_FARM
         - DEMOLISH_FACTORY
         - DEMOLISH_ROBOT_FACTORY

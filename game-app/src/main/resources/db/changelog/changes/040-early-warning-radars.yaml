@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 040-early-warning-radars
+      author: xmas
+      comment: Early warning radars delay strikes and attacks on their nation.
+      changes:
+        - addColumn:
+            tableName: player_economy
+            columns:
+              - column: { name: early_warning_radars, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }

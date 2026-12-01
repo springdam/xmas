@@ -37,6 +37,8 @@ public class EconomyProperties {
     private double robotFactoryFragility = 1.0;
     /** Monuments: sturdy stone, between a farm and a factory. */
     private double monumentFragility = 0.3;
+    /** Early warning radars: delicate antennas, as fragile as a robot factory. */
+    private double radarFragility = 1.0;
 
     /**
      * A defender who loses a battle has their buildings struck with strength

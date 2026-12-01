@@ -50,6 +50,10 @@ public class PlayerEconomyEntity {
     @Column(name = "monuments", nullable = false)
     private int monuments;
 
+    /** Early warning radars: strikes and attacks on this nation land later. They take no land. */
+    @Column(name = "early_warning_radars", nullable = false)
+    private int earlyWarningRadars;
+
     /** All the land the nation has: the start, plus reclaimed plots, plus or minus plots won or lost in battle. */
     public int land(int startingLand) {
         return startingLand + landChange + landReclaimed;

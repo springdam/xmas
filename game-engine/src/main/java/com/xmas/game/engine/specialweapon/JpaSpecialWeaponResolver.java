@@ -2,7 +2,6 @@ package com.xmas.game.engine.specialweapon;
 
 import com.xmas.game.actions.specialweapon.SpecialWeaponResolver;
 import com.xmas.game.combat.random.RandomSource;
-import com.xmas.game.common.error.BadRequestException;
 import com.xmas.game.common.error.NotFoundException;
 import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.config.SpecialWeaponProperties;
@@ -11,12 +10,10 @@ import com.xmas.game.engine.economy.BuildingDamageService;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.entity.PlayerMilitaryEntity;
-import com.xmas.game.engine.entity.PlayerSpecialWeaponsEntity;
 import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
 import com.xmas.game.engine.repository.PlayerMilitaryRepository;
 import com.xmas.game.engine.repository.PlayerRepository;
-import com.xmas.game.engine.repository.PlayerSpecialWeaponsRepository;
 import com.xmas.game.engine.research.ResearchModifierService;
 import com.xmas.game.newsfeed.domain.NewsType;
 import com.xmas.game.newsfeed.domain.NewsVisibility;
@@ -35,7 +32,6 @@ import com.xmas.game.engine.palace.PalaceService;
 public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
 
     private final PlayerRepository playerRepository;
-    private final PlayerSpecialWeaponsRepository specialWeaponsRepository;
     private final PlayerMilitaryRepository militaryRepository;
     private final PlayerEconomyRepository economyRepository;
     private final GameRepository gameRepository;
@@ -54,10 +50,6 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
     public void launch(UUID actorId, UUID targetId, int warheads, boolean fusion) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        PlayerSpecialWeaponsEntity arsenal = special(actorId);
-        if ((fusion ? arsenal.getFusionNukes() : arsenal.getNukes()) < warheads) {
-            throw new BadRequestException(fusion ? "Not enough fusion warheads to launch" : "Not enough warheads to launch");
-        }
         PlayerMilitaryEntity targetMilitary = military(targetId);
         PlayerEconomyEntity targetEconomy = economy(targetId);
 
@@ -76,13 +68,6 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         double destruction = Math.min(1.0, landed * perWarhead);
         applyDestruction(targetEconomy, targetMilitary, destruction);
         killAgents(targetId, destruction);
-        if (fusion) {
-            arsenal.setFusionNukes(arsenal.getFusionNukes() - warheads);
-        } else {
-            arsenal.setNukes(arsenal.getNukes() - warheads);
-        }
-
-        specialWeaponsRepository.save(arsenal);
         economyRepository.save(targetEconomy);
         militaryRepository.save(targetMilitary);
         applyStrikePopularity(actor.getGameId(), actorId, targetId, fusion);
@@ -182,10 +167,6 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
                 .orElseThrow(() -> new NotFoundException("Player not found: " + playerId));
     }
 
-    private PlayerSpecialWeaponsEntity special(UUID playerId) {
-        return specialWeaponsRepository.findById(playerId)
-                .orElseThrow(() -> new NotFoundException("Player special weapons not found: " + playerId));
-    }
 
     private PlayerMilitaryEntity military(UUID playerId) {
         return militaryRepository.findById(playerId)

@@ -269,14 +269,18 @@ public class GameService {
                            long landsInMillis) {
     }
 
-    /** Announced attacks marching on this player, soonest first. While paused the countdown stands still. */
+    /** Announced attacks, anti-satellite missiles and warheads on their way to this player, soonest first.
+     *  While paused the countdown stands still. */
     @Transactional(readOnly = true)
     public List<Incoming> incomingAttacks(UUID playerId) {
         PlayerEntity player = getPlayer(playerId);
         GameEntity game = getGame(player.getGameId());
         Instant now = game.getPausedAt() != null ? game.getPausedAt() : Instant.now();
         return pendingActionRepository.findByTargetPlayerIdAndActionTypeInAndStatusOrderByCompletesAt(
-                        playerId, Set.of(com.xmas.game.actions.domain.ActionType.ATTACK, com.xmas.game.actions.domain.ActionType.LAUNCH_ASAT), PendingActionStatus.PENDING)
+                        playerId, Set.of(com.xmas.game.actions.domain.ActionType.ATTACK, com.xmas.game.actions.domain.ActionType.LAUNCH_ASAT,
+                                com.xmas.game.actions.domain.ActionType.SPECIAL_WEAPON_ATTACK,
+                                com.xmas.game.actions.domain.ActionType.THERMONUCLEAR_STRIKE),
+                        PendingActionStatus.PENDING)
                 .stream()
                 .map(p -> new Incoming(p.getId(), p.getActorPlayerId(), p.getActionType(), p.getQuantity(),
                         Math.max(0, p.getCompletesAt().toEpochMilli() - now.toEpochMilli())))

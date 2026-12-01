@@ -77,7 +77,7 @@ class JpaSpecialWeaponResolverTest {
         when(espionageRepo.findById(defenderId)).thenReturn(Optional.of(defenderAgents));
 
         JpaSpecialWeaponResolver resolver = new JpaSpecialWeaponResolver(
-                playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
+                playerRepository, militaryRepo, economyRepo, gameRepo,
                 random, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService, newsService,
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
                 mock(PlayerProtectionRepository.class), espionageRepo);
@@ -98,7 +98,6 @@ class JpaSpecialWeaponResolverTest {
         // Spies and secret police lose the same 70%.
         assertThat(defenderAgents.getSpies()).isEqualTo(6);
         assertThat(defenderAgents.getCounterIntel()).isEqualTo(3);
-        assertThat(arsenal.getNukes()).isEqualTo(1);
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.PUBLIC), eq(attackerId), eq(defenderId),
                 any(), any());
     }
@@ -141,7 +140,7 @@ class JpaSpecialWeaponResolverTest {
         when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
 
         JpaSpecialWeaponResolver resolver = new JpaSpecialWeaponResolver(
-                playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
+                playerRepository, militaryRepo, economyRepo, gameRepo,
                 () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService, newsService,
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService,
                 mock(PlayerProtectionRepository.class),
@@ -152,8 +151,6 @@ class JpaSpecialWeaponResolverTest {
         // One fusion warhead: 85% of the ground forces go (one fission warhead takes 35%).
         assertThat(defenderMil.getInfantry()).isEqualTo(15);
         assertThat(defenderMil.getTanks()).isEqualTo(6);
-        assertThat(arsenal.getFusionNukes()).isEqualTo(1);
-        assertThat(arsenal.getNukes()).isEqualTo(3);
         // Victim -25 and attacker -15, plus -5 for everyone.
         assertThat(defender.getPopularity()).isEqualTo(20);
         assertThat(attacker.getPopularity()).isEqualTo(30);
@@ -202,7 +199,7 @@ class JpaSpecialWeaponResolverTest {
         GameRepository gameRepo = mock(GameRepository.class);
         when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
 
-        new JpaSpecialWeaponResolver(playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
+        new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
                 () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService,
                 mock(NewsService.class), new BuildingDamageService(new EconomyProperties(), () -> 0.5),
                 mock(PalaceService.class), protectionRepo,
@@ -256,32 +253,12 @@ class JpaSpecialWeaponResolverTest {
         GameRepository gameRepo = mock(GameRepository.class);
         when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
 
-        new JpaSpecialWeaponResolver(playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
+        new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
                 () -> roll, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, mock(NewsService.class),
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class), protectionRepo,
                 mock(PlayerEspionageRepository.class))
                 .launch(attackerId, defenderId, 1, false);
         return shelter.getBunkers();
-    }
-
-    @Test
-    void fusionWarheadsComeFromTheirOwnStockpile() {
-        UUID attackerId = UUID.randomUUID();
-        PlayerRepository playerRepository = mock(PlayerRepository.class);
-        PlayerSpecialWeaponsRepository specialRepo = mock(PlayerSpecialWeaponsRepository.class);
-        when(playerRepository.findById(any())).thenReturn(Optional.of(PlayerEntity.builder().id(attackerId).build()));
-        when(specialRepo.findById(attackerId)).thenReturn(Optional.of(
-                PlayerSpecialWeaponsEntity.builder().playerId(attackerId).nukes(5).fusionNukes(0).build()));
-        JpaSpecialWeaponResolver resolver = new JpaSpecialWeaponResolver(
-                playerRepository, specialRepo, mock(PlayerMilitaryRepository.class), mock(PlayerEconomyRepository.class),
-                mock(GameRepository.class), () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(),
-                mock(com.xmas.game.engine.research.ResearchModifierService.class), mock(NewsService.class),
-                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
-                mock(PlayerProtectionRepository.class),
-                mock(PlayerEspionageRepository.class));
-
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolver.launch(attackerId, UUID.randomUUID(), 1, true))
-                .hasMessageContaining("Not enough fusion warheads");
     }
 
     @Test
@@ -318,7 +295,7 @@ class JpaSpecialWeaponResolverTest {
         when(economyRepo.findById(defenderId)).thenReturn(Optional.of(PlayerEconomyEntity.builder().playerId(defenderId).build()));
         GameRepository gameRepo = mock(GameRepository.class);
         when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
-        new JpaSpecialWeaponResolver(playerRepository, specialRepo, militaryRepo, economyRepo, gameRepo,
+        new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
                 () -> roll, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, mock(NewsService.class),
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService,
                 mock(PlayerProtectionRepository.class),

@@ -28,6 +28,12 @@ public class AttackHandler extends AbstractTargetedActionHandler {
         return Set.of(ActionType.ATTACK);
     }
 
+    /** The defender's early warning radars spot the army sooner: each one adds to the time before it arrives. */
+    @Override
+    public long durationMillis(com.xmas.game.actions.domain.ActionContext ctx) {
+        return ctx.getDefinition().getDurationMillis() + state.earlyWarningMillis(ctx.getTargetPlayerId(), false);
+    }
+
     @Override
     public void begin(ActionContext ctx) {
         super.begin(ctx);

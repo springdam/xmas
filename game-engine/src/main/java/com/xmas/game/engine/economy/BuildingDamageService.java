@@ -31,14 +31,19 @@ public class BuildingDamageService {
         int robotFactories;
         int banks;
         int monuments;
+        int radars;
 
-        /** Losses that spare the monuments. */
+        /** Losses that spare the monuments and radars. */
         public Losses(int farms, int factories, int robotFactories, int banks) {
-            this(farms, factories, robotFactories, banks, 0);
+            this(farms, factories, robotFactories, banks, 0, 0);
+        }
+
+        public Losses(int farms, int factories, int robotFactories, int banks, int monuments) {
+            this(farms, factories, robotFactories, banks, monuments, 0);
         }
 
         public boolean any() {
-            return farms + factories + robotFactories + banks + monuments > 0;
+            return farms + factories + robotFactories + banks + monuments + radars > 0;
         }
     }
 
@@ -49,12 +54,14 @@ public class BuildingDamageService {
         int robotFactories = roll(economy.getRobotFactories(), strength * properties.getRobotFactoryFragility());
         int banks = roll(economy.getBanks(), strength * properties.getBankFragility());
         int monuments = roll(economy.getMonuments(), strength * properties.getMonumentFragility());
+        int radars = roll(economy.getEarlyWarningRadars(), strength * properties.getRadarFragility());
         economy.setFarms(economy.getFarms() - farms);
         economy.setFactories(economy.getFactories() - factories);
         economy.setRobotFactories(economy.getRobotFactories() - robotFactories);
         economy.setBanks(economy.getBanks() - banks);
         economy.setMonuments(economy.getMonuments() - monuments);
-        return new Losses(farms, factories, robotFactories, banks, monuments);
+        economy.setEarlyWarningRadars(economy.getEarlyWarningRadars() - radars);
+        return new Losses(farms, factories, robotFactories, banks, monuments, radars);
     }
 
     /** "2 factories, 1 bank and 1 robot factory", or "no buildings". */
@@ -65,6 +72,7 @@ public class BuildingDamageService {
         add(parts, losses.getBanks(), "bank", "banks");
         add(parts, losses.getRobotFactories(), "robot factory", "robot factories");
         add(parts, losses.getMonuments(), "monument", "monuments");
+        add(parts, losses.getRadars(), "radar", "radars");
         if (parts.isEmpty()) {
             return "no buildings";
         }

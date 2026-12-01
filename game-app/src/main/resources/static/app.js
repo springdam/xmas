@@ -818,7 +818,7 @@ function selectTab(name) {
 // ---------- Nation header + tab ----------
 
 const SECTIONS = [
-  { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["monuments", "Monuments"], ["fed", "Fed ind."]] },
+  { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["monuments", "Monuments"], ["earlyWarningRadars", "Radars"], ["fed", "Fed ind."]] },
   { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Missiles"]] },
   { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"]] },
   { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
@@ -1182,7 +1182,10 @@ function renderIncoming() {
     row.append(el("span", "incoming-sign", "⚠"),
       el("span", "grow", a.actionType === "LAUNCH_ASAT"
         ? `${nationOf(a.actorPlayerId)}'S ANTI-SATELLITE MISSILE IS HEADING FOR YOUR SATELLITES`
-        : `${nationOf(a.actorPlayerId)}'S ARMY IS MARCHING ON YOU`),
+        : isStrike(a.actionType)
+          ? `${nationOf(a.actorPlayerId)} LAUNCHED ${a.quantity || 1} ${a.actionType === "THERMONUCLEAR_STRIKE" ? "FUSION " : ""}`
+            + `WARHEAD${(a.quantity || 1) === 1 ? "" : "S"} AT YOU`
+          : `${nationOf(a.actorPlayerId)}'S ARMY IS MARCHING ON YOU`),
       el("span", "incoming-clock", alarm.paused ? `${when} PAUSED` : when));
     return row;
   });
@@ -1193,7 +1196,10 @@ function renderIncoming() {
     renderIncoming();
   });
   const foot = el("div", "incoming-foot");
-  foot.append(el("span", "grow", "Build up your army and missiles before it lands."), mute);
+  const nukes = live.some((a) => isStrike(a.actionType));
+  foot.append(el("span", "grow", nukes
+    ? "ICBM/nuke defence batteries and bunkers built before impact still count."
+    : "Build up your army and missiles before it lands."), mute);
   box.replaceChildren(...rows, foot);
 }
 
@@ -2338,6 +2344,7 @@ const GROUP_ICONS = {
 const LABELS = {
   RECLAIM_LAND: "RECLAIM LAND FROM THE SEA",
   BUILD_MONUMENT: "BUILD MONUMENT",
+  BUILD_EARLY_WARNING_RADAR: "BUILD EARLY WARNING RADAR",
   TOPPLE_MONUMENT: "TOPPLE MONUMENT",
   HIRE_DOUBLEGANGER: "HIRE BODY DOUBLE",
   BUILD_ESPIONAGE_SATELLITE: "BUILD SPY SATELLITE",
@@ -2364,6 +2371,7 @@ const OWNED = {
   BUILD_FARM: ["economy", "farms"], BUILD_FACTORY: ["economy", "factories"],
   BUILD_ROBOT_FACTORY: ["economy", "robotFactories"], BUILD_BANK: ["economy", "banks"],
   BUILD_RESEARCH_LAB: ["economy", "researchLabs"], RECLAIM_LAND: ["economy", "landReclaimed"],
+  BUILD_EARLY_WARNING_RADAR: ["economy", "earlyWarningRadars"],
   RECRUIT_INFANTRY: ["military", "infantry"], RECRUIT_TANK: ["military", "tanks"],
   BUILD_MISSILE_BATTERY: ["military", "missileBatteries"], BUILD_AIR_DEFENSE_BATTERY: ["military", "airDefenseBatteries"],
   BUILD_STEALTH_BOMBER: ["military", "stealthBombers"], RECRUIT_SPECIAL_OPS: ["military", "specialOps"],
@@ -2394,6 +2402,9 @@ const WARNINGS = {
   BUILD_MONUMENT: "Your people settle at 50% popularity, plus 5 per monument (75% with five). Above that, unrest pulls you down; "
     + "below it, each monument lifts you 1 point every 20 minutes. The last stretch to 100% still takes parades and feasts. "
     + "Takes no land, but battles, cyber attacks, nukes and enemy spies can bring it down.",
+  BUILD_EARLY_WARNING_RADAR: "Each radar makes nukes launched at you land 1 minute later and attacks 30 seconds later, "
+    + "so you have longer to build defences. At most two, takes no land. Fragile: battles, cyber attacks and nukes "
+    + "easily knock it out, so it may not last until the next strike.",
   TOPPLE_MONUMENT: "Pulls down one of their monuments: their popularity rests lower, and they lose 3 popularity at once.",
   POINT_SATELLITE: "Each satellite watches two rivals. Changing orbit takes a while and uses up the slot on the way. "
     + "Stop watching a nation to free its slot at once.",
@@ -2402,16 +2413,17 @@ const WARNINGS = {
     + "One missile per nation at a time.",
   INFILTRATE_SPACE_PROGRAM: "The better your odds, the tighter the part count, and the likelier you learn what they are building now. "
     + "A finished ship is always spotted. A spy satellite sharpens the report. Allowed under an Espionage Convention.",
-  SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all. Secret bunkers soften the blow for the nations that have them. "
+  SPECIAL_WEAPON_ATTACK: "Warheads take 2 minutes to arrive (1 more per early warning radar the target has), and the target is warned: defences they build meanwhile still count. "
+    + "Every nation loses popularity when a nuke lands, you most of all. Secret bunkers soften the blow for the nations that have them. "
     + "Each warhead that lands kills 35% of the target's infantry, tanks, spies and secret police (half that of stealth bombers "
     + "and special ops), and wrecks buildings.",
   BUILD_SECRET_BUNKER: "Shelters your people when nukes fly: each bunker spares you 20% of the popularity you would lose to a strike "
     + "(on you, or the drop every nation takes), up to 80% with four. It does not soften the penalty for launching one yourself. "
     + "Each strike that lands on you destroys one of your bunkers; strikes on others leave yours standing.",
-  THERMONUCLEAR_STRIKE: "An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all. Secret bunkers soften the blow. "
+  THERMONUCLEAR_STRIKE: "Warheads take 2 minutes to arrive (1 more per early warning radar the target has), and the target is warned. An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all. Secret bunkers soften the blow. "
     + "Each warhead that lands kills 85% of the target's infantry, tanks, spies and secret police (half that of stealth bombers "
     + "and special ops), and wrecks buildings.",
-  ATTACK: "Everyone sees it coming: the attack lands after a delay. One attack per nation at a time.",
+  ATTACK: "Everyone sees it coming: the attack lands after a delay (30 seconds more per early warning radar the target has). One attack per nation at a time.",
   DECLARE_WAR: "Declaring war costs you popularity.",
   DECLARE_PEACE: "Only possible with a nation you are at war with. Making peace raises your popularity.",
   SEND_MONEY: "Gifts of $10,000 or more raise your popularity, less each time (like parades).",

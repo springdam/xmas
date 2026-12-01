@@ -33,6 +33,19 @@ public class ThermonuclearStrikeHandler extends AbstractTargetedActionHandler {
         }
     }
 
+    /** The target's early warning radars spot the launch sooner: each one adds to the time before impact. */
+    @Override
+    public long durationMillis(ActionContext ctx) {
+        return ctx.getDefinition().getDurationMillis() + state.earlyWarningMillis(ctx.getTargetPlayerId(), true);
+    }
+
+    /** The warheads leave the stockpile at launch: they are in the air until they land. */
+    @Override
+    public void begin(ActionContext ctx) {
+        super.begin(ctx);
+        state.addAsset(ctx.getActorPlayerId(), ActionType.BUILD_FUSION_NUKE, -ctx.getQuantity());
+    }
+
     @Override
     public void onComplete(ActionContext ctx) {
         specialWeaponResolver.launch(ctx.getActorPlayerId(), ctx.getTargetPlayerId(), ctx.getQuantity(), true);
