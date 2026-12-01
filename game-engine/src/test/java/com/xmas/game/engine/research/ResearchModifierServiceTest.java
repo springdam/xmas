@@ -49,7 +49,7 @@ class ResearchModifierServiceTest {
         researched(ActionType.RESEARCH_PROPAGANDA_MINISTRY, 3);
         researched(ActionType.RESEARCH_MIRV, 2);
 
-        assertThat(service.popularityDamageMultiplier(player)).isEqualTo(0.30);
+        assertThat(service.popularityDamageMultiplier(player)).isEqualTo(0.40);
         assertThat(service.warheadMultiplier(player)).isEqualTo(3);
     }
 }

@@ -49,5 +49,5 @@ public class ResearchProperties {
     /** RESEARCH_MASS_MEDIA: parade/praise decay used instead of the base (higher = slower falloff). */
     private List<Double> massMediaDecay = List.of(0.75, 0.85, 0.92);
     /** RESEARCH_PROPAGANDA_MINISTRY: fraction of popularity damage you take from enemy actions. */
-    private List<Double> propagandaDamageMultiplier = List.of(0.75, 0.50, 0.30);
+    private List<Double> propagandaDamageMultiplier = List.of(0.80, 0.60, 0.40);   // 20%, 40%, 60% less
 }
