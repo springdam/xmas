@@ -9,11 +9,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "game.special-weapons")
 public class SpecialWeaponProperties {
 
-    /** Interception probability contributed per ICBM/nuke defence battery (airDefenseBatteries). */
+    /** Each ICBM/nuke defence battery's (airDefenseBatteries) own chance to stop an incoming warhead. */
     private double interceptionPerBattery = 0.10;
 
-    /** Cap on the combined interception probability. */
-    private double maxInterceptionProbability = 0.5;
+    /**
+     * Chance that n ICBM/nuke defence batteries stop one incoming warhead (or anti-satellite missile): each battery
+     * gets its own shot, so it is 1 - (1 - interceptionPerBattery)^n. Every battery adds a little less, never 100%.
+     */
+    public double interception(int batteries) {
+        return 1 - Math.pow(1 - interceptionPerBattery, Math.max(0, batteries));
+    }
 
     /** Fraction of each of the target's asset pools destroyed per fission warhead that lands. */
     private double destructionPerWarhead = 0.35;

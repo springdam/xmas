@@ -266,11 +266,12 @@ class JpaSpecialWeaponResolverTest {
     }
 
     @Test
-    void defenceBatteriesStopTenPercentEachAndNeverMoreThanHalf() {
-        assertThat(landedAgainst(3, 0.29)).isZero();   // 3 batteries: 30% interception
-        assertThat(landedAgainst(3, 0.31)).isEqualTo(1);
-        assertThat(landedAgainst(8, 0.49)).isZero();   // even an old stockpile of 8 is capped at 50%
-        assertThat(landedAgainst(8, 0.51)).isEqualTo(1);
+    void eachDefenceBatteryTakesItsOwnTenPercentShot() {
+        assertThat(landedAgainst(3, 0.26)).isZero();   // 3 batteries: 1 - 0.9^3 = 27.1% interception
+        assertThat(landedAgainst(3, 0.28)).isEqualTo(1);
+        assertThat(landedAgainst(8, 0.56)).isZero();   // 8: 1 - 0.9^8 = 57.0%, no cap any more
+        assertThat(landedAgainst(8, 0.58)).isEqualTo(1);
+        assertThat(landedAgainst(20, 0.87)).isZero();  // 20: 87.8%
     }
 
     /** Warheads that land when one fission warhead meets this many batteries and the dice roll {@code roll}. */

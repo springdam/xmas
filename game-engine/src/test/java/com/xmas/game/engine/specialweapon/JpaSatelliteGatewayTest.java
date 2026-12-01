@@ -68,9 +68,9 @@ class JpaSatelliteGatewayTest {
     void ninetyPercentToHitLessTenPerDefenceBatteryDownToForty() {
         JpaSatelliteGateway gateway = gateway(0.0);
         assertThat(gateway.hitChance(0)).isCloseTo(0.9, within(1e-9));
-        assertThat(gateway.hitChance(3)).isCloseTo(0.6, within(1e-9));
-        assertThat(gateway.hitChance(5)).isCloseTo(0.4, within(1e-9));
-        assertThat(gateway.hitChance(9)).isCloseTo(0.4, within(1e-9));   // interception caps at 50%, like for warheads
+        assertThat(gateway.hitChance(3)).isCloseTo(0.9 * 0.729, within(1e-9));      // gets past each battery 90% of the time
+        assertThat(gateway.hitChance(5)).isCloseTo(0.9 * 0.59049, within(1e-9));
+        assertThat(gateway.hitChance(9)).isCloseTo(0.9 * Math.pow(0.9, 9), within(1e-9));   // no cap any more
     }
 
     @Test

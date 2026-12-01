@@ -126,7 +126,7 @@ The game admin (GM) is the exception for player state: `GET /players/{id}` gives
 **Anti-satellite missiles.** `LAUNCH_ASAT` ($75k, 2 min flight, needs `RESEARCH_ASAT_PROGRAM`, which needs Satellite Network) targets a nation with at least one satellite.
 
 - **Launch:** It is public news, and the launcher loses 2 popularity. The target sees it in `incoming`.
-- **Arrival:** It destroys one satellite with chance 90%, less 10% per ICBM/nuke defence battery the target has (capped like warhead interception, so never below 40%).
+- **Arrival:** It destroys one satellite with chance 90% x 0.9^n, where n is the target's ICBM/nuke defence batteries: each battery takes its own 10% shot at it, as at warheads.
 - **After a hit:** A nation that loses a satellite drops its newest watches beyond the slots left, and is told which rivals it lost sight of.
 - **Restrictions:** One missile per target at a time. Ceasefires, peacekeeping and the Christmas Truce count it as a strike. A Steel Shortage stops it like other special weapons.
 

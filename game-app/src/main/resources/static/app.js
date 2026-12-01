@@ -2455,7 +2455,7 @@ const WARNINGS = {
   POINT_SATELLITE: "Each satellite watches two rivals. Changing orbit takes a while and uses up the slot on the way. "
     + "Stop watching a nation to free its slot at once.",
   LAUNCH_ASAT: "Everyone sees the launch and you lose 2 popularity. When it arrives it destroys one satellite 90% of the time, "
-    + "less 10% for each ICBM/nuke defence battery they have. A nation that loses a satellite loses sight of the rivals it watched last. "
+    + "if it gets past their ICBM/nuke defence batteries (each takes a 10% shot at it). A nation that loses a satellite loses sight of the rivals it watched last. "
     + "One missile per nation at a time.",
   INFILTRATE_SPACE_PROGRAM: "The better your odds, the tighter the part count, and the likelier you learn what they are building now. "
     + "A finished ship is always spotted. A spy satellite sharpens the report. Allowed under an Espionage Convention.",

@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 044-uncapped-nuke-defence
+      author: xmas
+      comment: ICBM/nuke defence batteries now stack as 1 - 0.9^n with no cap and no limit on how many a nation builds.
+      changes:
+        - delete:
+            tableName: balance_override
+            where: setting_key IN ('game.special-weapons.max-interception-probability', 'game.actions.definitions.build-air-defense-battery.max-total')

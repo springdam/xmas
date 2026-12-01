@@ -125,11 +125,9 @@ public class JpaSatelliteGateway implements SatelliteGateway {
         loseSightBeyondCapacity(target);
     }
 
-    /** The missile's chance to hit: the base chance less what the defences intercept, as for warheads. */
+    /** The missile's chance to hit: the base chance, if it gets past the defences (as warheads must). */
     double hitChance(int defenceBatteries) {
-        double interception = Math.min(properties.getMaxInterceptionProbability(),
-                defenceBatteries * properties.getInterceptionPerBattery());
-        return Math.max(0.0, properties.getAsatHitChance() - interception);
+        return properties.getAsatHitChance() * (1 - properties.interception(defenceBatteries));
     }
 
     /** Drops the newest watches the remaining satellites can no longer hold. */

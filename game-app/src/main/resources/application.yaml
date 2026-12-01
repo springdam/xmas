@@ -24,8 +24,7 @@ game:
   admin:
     usernames: []                   # site admins (the balance page); set per stage: GAME_ADMIN_USERNAMES=xell
   special-weapons:
-    interception-per-battery: 0.10        # chance per ICBM/nuke defence battery to stop each warhead
-    max-interception-probability: 0.5     # five batteries (the most a nation may hold)
+    interception-per-battery: 0.10        # each ICBM/nuke defence battery's own chance to stop a warhead: n stop 1 - 0.9^n
     destruction-per-warhead: 0.35         # fission: share of the target's buildings and troops per landed warhead
     fusion-destruction-per-warhead: 0.85  # fusion
     fusion-palace-damage-multiplier: 2    # palace tiers per landed fusion warhead, vs 1 for fission
@@ -259,8 +258,7 @@ game:
         duration-millis: 60000
         targeted: false
         public-visibility: false
-        max-total: 5
-        description: "Build an ICBM/nuke defence battery: each one gives every incoming warhead a 10% chance of being shot down. At most five, for 50%."
+        description: "Build an ICBM/nuke defence battery: each one takes its own 10% shot at every incoming warhead, so n batteries stop a warhead with chance 1 - 0.9^n (5: 41%, 10: 65%, 20: 88%). No limit."
       build-stealth-bomber:
         cost-cash: 25000
         duration-millis: 150000
@@ -347,7 +345,7 @@ game:
         targeted: true
         public-visibility: true
         required-research: RESEARCH_ASAT_PROGRAM
-        description: "Fire an anti-satellite missile at a rival's satellites. The world sees it launch (-2 popularity for you); two minutes later it destroys one satellite, 90% of the time less 10% per ICBM/nuke defence battery the target has."
+        description: "Fire an anti-satellite missile at a rival's satellites. The world sees it launch (-2 popularity for you); two minutes later it destroys one satellite 90% of the time, if it gets past the target's ICBM/nuke defence batteries (each takes a 10% shot at it)."
       build-nuke:
         cost-cash: 250000
         duration-millis: 300000

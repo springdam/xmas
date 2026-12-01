@@ -55,8 +55,7 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         PlayerMilitaryEntity targetMilitary = military(targetId);
         PlayerEconomyEntity targetEconomy = economy(targetId);
 
-        double interception = Math.min(properties.getMaxInterceptionProbability(),
-                targetMilitary.getAirDefenseBatteries() * properties.getInterceptionPerBattery());
+        double interception = properties.interception(targetMilitary.getAirDefenseBatteries());
 
         int effectiveWarheads = warheads * researchModifierService.warheadMultiplier(actorId);
         int landed = 0;
