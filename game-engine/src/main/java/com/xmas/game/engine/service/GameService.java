@@ -302,7 +302,7 @@ public class GameService {
         specialWeaponsRepository.save(PlayerSpecialWeaponsEntity.builder()
                 .playerId(playerId).nukes(0).espionageSatellites(0).build());
         protectionRepository.save(PlayerProtectionEntity.builder()
-                .playerId(playerId).doublegangers(0).bunkers(0).bodyguards(0).ninjaBodyguards(0).build());
+                .playerId(playerId).doublegangers(0).bunkers(0).ninjaBodyguards(0).build());
     }
 
     private GameEntity requireGame(UUID gameId) {

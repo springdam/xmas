@@ -28,9 +28,6 @@ public class PlayerProtectionEntity {
     @Column(name = "bunkers", nullable = false)
     private int bunkers;
 
-    @Column(name = "bodyguards", nullable = false)
-    private int bodyguards;
-
     @Column(name = "ninja_bodyguards", nullable = false)
     private int ninjaBodyguards;
 }

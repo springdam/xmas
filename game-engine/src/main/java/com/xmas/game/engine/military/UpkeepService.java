@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Army upkeep: every tick a nation pays for its infantry, tanks, stealth bombers and special
- * ops. Defenses (batteries), spies and bodyguards are free. A nation that can't pay loses a
+ * ops. Defenses (batteries), spies and ninja bodyguards are free. A nation that can't pay loses a
  * share of each unit type to desertion.
  */
 @Service

@@ -73,4 +73,5 @@ databaseChangeLog:
       file: db/changelog/changes/036-satellite-watch.yaml
   - include:
       file: db/changelog/changes/037-monuments.yaml
-
+  - include:
+      file: db/changelog/changes/038-drop-bodyguards.yaml

@@ -35,7 +35,6 @@ public class EspionageProperties {
     private double assassinationCashPenalty = 0.25;
 
     /** Defensive weight each protection asset adds against assassination. */
-    private double bodyguardDefense = 2.0;
     private double ninjaBodyguardDefense = 5.0;
     private double doublegangerDefense = 3.0;
     private double bunkerDefense = 2.0;

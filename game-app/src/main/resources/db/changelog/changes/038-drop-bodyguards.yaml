@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 038-drop-bodyguards
+      author: xmas
+      comment: HIRE_BODYGUARDS was removed; ninja bodyguards remain the only guards.
+      changes:
+        - delete:
+            tableName: pending_action
+            where: action_type = 'HIRE_BODYGUARDS'
+        - delete:
+            tableName: balance_override
+            where: setting_key LIKE '%.hire-bodyguards.%' OR setting_key = 'game.espionage.bodyguard-defense'
+        - dropColumn:
+            tableName: player_protection
+            columnName: bodyguards

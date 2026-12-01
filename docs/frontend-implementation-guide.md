@@ -82,7 +82,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
   "military":      { "infantry":0,"tanks":0,"missileBatteries":0,"airDefenseBatteries":0,"stealthBombers":0,"specialOps":0 },
   "espionage":     { "spies":0,"counterIntel":0 },
   "specialWeapons":{ "nukes":0,"fusionNukes":0,"espionageSatellites":0 },   // fission and fusion warheads
-  "protection":    { "doublegangers":0,"bunkers":0,"bodyguards":0,"ninjaBodyguards":0 },
+  "protection":    { "doublegangers":0,"bunkers":0,"ninjaBodyguards":0 },
   "research": ["RESEARCH_ADVANCED_FARMING"],
   "relations": [ { "otherPlayerId":"uuid", "status":"WAR|PEACE" } ] }
 
@@ -236,7 +236,7 @@ function renderDashboard(me) {
   section("military", me.military, ["infantry","tanks","stealthBombers","specialOps","airDefenseBatteries","missileBatteries"]);
   section("espionage", me.espionage, ["spies","counterIntel"]);
   section("specialWeapons", me.specialWeapons, ["nukes","espionageSatellites"]);
-  section("protection", me.protection, ["doublegangers","bunkers","bodyguards","ninjaBodyguards"]);
+  section("protection", me.protection, ["doublegangers","bunkers","ninjaBodyguards"]);
   el("research").textContent = (me.research || []).join(", ") || "none";
   el("relations").textContent = (me.relations || [])
     .map(r => `${r.status} with ${nameOf(r.otherPlayerId)}`).join(", "); // nameOf: look up nation/username in the cached roster

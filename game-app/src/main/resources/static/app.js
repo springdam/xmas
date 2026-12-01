@@ -822,7 +822,7 @@ const SECTIONS = [
   { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Missiles"]] },
   { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"]] },
   { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
-  { key: "protection", title: "PROTECTION", fields: [["doublegangers", "Doubles"], ["bunkers", "Bunkers"], ["bodyguards", "Guards"], ["ninjaBodyguards", "Ninjas"]] },
+  { key: "protection", title: "PROTECTION", fields: [["doublegangers", "Doubles"], ["bunkers", "Bunkers"], ["ninjaBodyguards", "Ninjas"]] },
 ];
 
 function windowFrame(title, id) {
@@ -1820,7 +1820,7 @@ function nationDetail(st, info) {
       ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
     block("COVERT & NUKES", [["Spies", s.spies], ["Secret police", s.counterIntel], ["Satellites", w.espionageSatellites],
       ["Fission", w.nukes], ["Fusion", w.fusionNukes ?? 0]]),
-    block("LEADER", [["Popularity", `${st.player.popularity}%`], ["Bodyguards", pr.bodyguards], ["Ninjas", pr.ninjaBodyguards],
+    block("LEADER", [["Popularity", `${st.player.popularity}%`], ["Ninjas", pr.ninjaBodyguards],
       ["Doubles", pr.doublegangers], ["Bunkers", pr.bunkers]]),
     block("PALACE", [["Style", pal.style ? titleCase(pal.style.replaceAll("_", " ")) : "–"], ["Value", fmtCash(pal.value ?? 0)],
       ["Walls", pal.walls ?? 0], ["Floor", pal.floor ?? 0], ["Throne", pal.throne ?? 0], ["Pillars", pal.pillars ?? 0],
@@ -2370,7 +2370,7 @@ const OWNED = {
   BUILD_ESPIONAGE_SATELLITE: ["specialWeapons", "espionageSatellites"], BUILD_NUKE: ["specialWeapons", "nukes"], BUILD_FUSION_NUKE: ["specialWeapons", "fusionNukes"],
   HIRE_SPIES: ["espionage", "spies"], HIRE_COUNTER_INTEL: ["espionage", "counterIntel"],
   HIRE_DOUBLEGANGER: ["protection", "doublegangers"], BUILD_SECRET_BUNKER: ["protection", "bunkers"],
-  HIRE_BODYGUARDS: ["protection", "bodyguards"], HIRE_NINJA_BODYGUARDS: ["protection", "ninjaBodyguards"],
+  HIRE_NINJA_BODYGUARDS: ["protection", "ninjaBodyguards"],
   DEMOLISH_FARM: ["economy", "farms"], DEMOLISH_FACTORY: ["economy", "factories"],
   DEMOLISH_ROBOT_FACTORY: ["economy", "robotFactories"], DEMOLISH_BANK: ["economy", "banks"],
 };

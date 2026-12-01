@@ -146,7 +146,6 @@ public final class GameMapper {
         return new ProtectionResponse()
                 .doublegangers(protection.getDoublegangers())
                 .bunkers(protection.getBunkers())
-                .bodyguards(protection.getBodyguards())
                 .ninjaBodyguards(protection.getNinjaBodyguards());
     }
 

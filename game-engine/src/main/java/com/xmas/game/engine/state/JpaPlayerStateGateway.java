@@ -165,12 +165,11 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
                 }
                 specialWeaponsRepository.save(special);
             }
-            case HIRE_DOUBLEGANGER, BUILD_SECRET_BUNKER, HIRE_BODYGUARDS, HIRE_NINJA_BODYGUARDS -> {
+            case HIRE_DOUBLEGANGER, BUILD_SECRET_BUNKER, HIRE_NINJA_BODYGUARDS -> {
                 PlayerProtectionEntity protection = protection(playerId);
                 switch (assetType) {
                     case HIRE_DOUBLEGANGER -> protection.setDoublegangers(protection.getDoublegangers() + quantity);
                     case BUILD_SECRET_BUNKER -> protection.setBunkers(protection.getBunkers() + quantity);
-                    case HIRE_BODYGUARDS -> protection.setBodyguards(protection.getBodyguards() + quantity);
                     case HIRE_NINJA_BODYGUARDS ->
                             protection.setNinjaBodyguards(protection.getNinjaBodyguards() + quantity);
                     default -> throw new BadRequestException(assetType + " is not a storable asset");
@@ -244,7 +243,6 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
             case BUILD_ESPIONAGE_SATELLITE -> special(playerId).getEspionageSatellites();
             case HIRE_DOUBLEGANGER -> protection(playerId).getDoublegangers();
             case BUILD_SECRET_BUNKER -> protection(playerId).getBunkers();
-            case HIRE_BODYGUARDS -> protection(playerId).getBodyguards();
             case HIRE_NINJA_BODYGUARDS -> protection(playerId).getNinjaBodyguards();
             default -> throw new BadRequestException(assetType + " is not a storable asset");
         };

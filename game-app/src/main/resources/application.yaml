@@ -406,12 +406,6 @@ game:
         targeted: false
         public-visibility: false
         description: "Build a secret bunker to shelter the leader."
-      hire-bodyguards:
-        cost-cash: 8000
-        duration-millis: 0
-        targeted: false
-        public-visibility: false
-        description: "Hire bodyguards to protect the leader."
       hire-ninja-bodyguards:
         cost-cash: 20000
         duration-millis: 0

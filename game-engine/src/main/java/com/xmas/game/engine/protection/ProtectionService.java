@@ -25,15 +25,9 @@ public class ProtectionService {
     @Transactional(readOnly = true)
     public double defenseScore(UUID playerId) {
         PlayerProtectionEntity p = protection(playerId);
-        double base = p.getBodyguards() * properties.getBodyguardDefense()
-                + p.getNinjaBodyguards() * properties.getNinjaBodyguardDefense()
+        double base = p.getNinjaBodyguards() * properties.getNinjaBodyguardDefense()
                 + p.getBunkers() * properties.getBunkerDefense();
         return base * researchModifierService.protectionDefenseMultiplier(playerId);
-    }
-
-    @Transactional(readOnly = true)
-    public int bodyguards(UUID playerId) {
-        return protection(playerId).getBodyguards() + protection(playerId).getNinjaBodyguards();
     }
 
     private PlayerProtectionEntity protection(UUID playerId) {
