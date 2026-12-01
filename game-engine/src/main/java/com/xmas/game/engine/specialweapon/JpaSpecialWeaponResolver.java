@@ -47,6 +47,7 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
     private final BuildingDamageService buildingDamageService;
     private final PalaceService palaceService;
     private final com.xmas.game.engine.repository.PlayerProtectionRepository protectionRepository;
+    private final com.xmas.game.engine.repository.PlayerEspionageRepository espionageRepository;
 
     @Override
     @Transactional
@@ -74,6 +75,7 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         double perWarhead = fusion ? properties.getFusionDestructionPerWarhead() : properties.getDestructionPerWarhead();
         double destruction = Math.min(1.0, landed * perWarhead);
         applyDestruction(targetEconomy, targetMilitary, destruction);
+        killAgents(targetId, destruction);
         if (fusion) {
             arsenal.setFusionNukes(arsenal.getFusionNukes() - warheads);
         } else {
@@ -148,6 +150,21 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         }
         military.setInfantry(reduce(military.getInfantry(), fraction));
         military.setTanks(reduce(military.getTanks(), fraction));
+        double hardened = fraction * properties.getHardenedUnitLossShare();
+        military.setStealthBombers(reduce(military.getStealthBombers(), hardened));
+        military.setSpecialOps(reduce(military.getSpecialOps(), hardened));
+    }
+
+    /** Spies and secret police die in the blast like the troops do: the same share. */
+    private void killAgents(UUID playerId, double fraction) {
+        if (fraction <= 0) {
+            return;
+        }
+        espionageRepository.findById(playerId).ifPresent(espionage -> {
+            espionage.setSpies(reduce(espionage.getSpies(), fraction));
+            espionage.setCounterIntel(reduce(espionage.getCounterIntel(), fraction));
+            espionageRepository.save(espionage);
+        });
     }
 
     private int reduce(int units, double fraction) {

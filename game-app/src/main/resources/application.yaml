@@ -34,6 +34,7 @@ game:
     asat-popularity-cost: 2               # the launcher's popularity loss
     bunker-popularity-shield: 0.2         # each bunker spares its nation 20% of the popularity lost to nuke strikes
     bunker-max-popularity-shield: 0.8     # four bunkers: the most that helps
+    hardened-unit-loss-share: 0.5         # stealth bombers and special ops lose half what troops lose to a strike
   combat:
     missile-battery-defense: 10     # defensive power per missile battery (a tank defends with 3)
   account:

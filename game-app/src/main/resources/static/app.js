@@ -2402,11 +2402,15 @@ const WARNINGS = {
     + "One missile per nation at a time.",
   INFILTRATE_SPACE_PROGRAM: "The better your odds, the tighter the part count, and the likelier you learn what they are building now. "
     + "A finished ship is always spotted. A spy satellite sharpens the report. Allowed under an Espionage Convention.",
-  SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all. Secret bunkers soften the blow for the nations that have them.",
+  SPECIAL_WEAPON_ATTACK: "Every nation loses popularity when a nuke flies, you most of all. Secret bunkers soften the blow for the nations that have them. "
+    + "Each warhead that lands kills 35% of the target's infantry, tanks, spies and secret police (half that of stealth bombers "
+    + "and special ops), and wrecks buildings.",
   BUILD_SECRET_BUNKER: "Shelters your people when nukes fly: each bunker spares you 20% of the popularity you would lose to a strike "
     + "(on you, or the drop every nation takes), up to 80% with four. It does not soften the penalty for launching one yourself. "
     + "Each strike that lands on you destroys one of your bunkers; strikes on others leave yours standing.",
-  THERMONUCLEAR_STRIKE: "An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all. Secret bunkers soften the blow.",
+  THERMONUCLEAR_STRIKE: "An H-bomb shakes the world harder than fission: everyone loses more popularity, you most of all. Secret bunkers soften the blow. "
+    + "Each warhead that lands kills 85% of the target's infantry, tanks, spies and secret police (half that of stealth bombers "
+    + "and special ops), and wrecks buildings.",
   ATTACK: "Everyone sees it coming: the attack lands after a delay. One attack per nation at a time.",
   DECLARE_WAR: "Declaring war costs you popularity.",
   DECLARE_PEACE: "Only possible with a nation you are at war with. Making peace raises your popularity.",

@@ -39,4 +39,9 @@ public class SpecialWeaponProperties {
      */
     private double bunkerPopularityShield = 0.2;
     private double bunkerMaxPopularityShield = 0.8;
+    /**
+     * Stealth bombers and special ops lose this share of what infantry and tanks lose to a strike: bombers are
+     * often airborne or dispersed, and special ops scatter (0.5 = one fission warhead takes 17.5% of them).
+     */
+    private double hardenedUnitLossShare = 0.5;
 }
