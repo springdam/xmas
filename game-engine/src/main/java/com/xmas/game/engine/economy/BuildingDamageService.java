@@ -5,6 +5,7 @@ import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import org.springframework.stereotype.Service;
@@ -23,14 +24,21 @@ public class BuildingDamageService {
 
     /** Buildings destroyed by one strike. */
     @Value
+    @AllArgsConstructor
     public static class Losses {
         int farms;
         int factories;
         int robotFactories;
         int banks;
+        int monuments;
+
+        /** Losses that spare the monuments. */
+        public Losses(int farms, int factories, int robotFactories, int banks) {
+            this(farms, factories, robotFactories, banks, 0);
+        }
 
         public boolean any() {
-            return farms + factories + robotFactories + banks > 0;
+            return farms + factories + robotFactories + banks + monuments > 0;
         }
     }
 
@@ -40,11 +48,13 @@ public class BuildingDamageService {
         int factories = roll(economy.getFactories(), strength * properties.getFactoryFragility());
         int robotFactories = roll(economy.getRobotFactories(), strength * properties.getRobotFactoryFragility());
         int banks = roll(economy.getBanks(), strength * properties.getBankFragility());
+        int monuments = roll(economy.getMonuments(), strength * properties.getMonumentFragility());
         economy.setFarms(economy.getFarms() - farms);
         economy.setFactories(economy.getFactories() - factories);
         economy.setRobotFactories(economy.getRobotFactories() - robotFactories);
         economy.setBanks(economy.getBanks() - banks);
-        return new Losses(farms, factories, robotFactories, banks);
+        economy.setMonuments(economy.getMonuments() - monuments);
+        return new Losses(farms, factories, robotFactories, banks, monuments);
     }
 
     /** "2 factories, 1 bank and 1 robot factory", or "no buildings". */
@@ -54,6 +64,7 @@ public class BuildingDamageService {
         add(parts, losses.getFactories(), "factory", "factories");
         add(parts, losses.getBanks(), "bank", "banks");
         add(parts, losses.getRobotFactories(), "robot factory", "robot factories");
+        add(parts, losses.getMonuments(), "monument", "monuments");
         if (parts.isEmpty()) {
             return "no buildings";
         }

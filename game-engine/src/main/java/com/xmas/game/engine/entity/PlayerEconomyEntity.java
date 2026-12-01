@@ -46,6 +46,10 @@ public class PlayerEconomyEntity {
     @Column(name = "land_reclaimed", nullable = false)
     private int landReclaimed;
 
+    /** Monuments for the masses: each raises the popularity the people settle at. They take no land. */
+    @Column(name = "monuments", nullable = false)
+    private int monuments;
+
     /** All the land the nation has: the start, plus reclaimed plots, plus or minus plots won or lost in battle. */
     public int land(int startingLand) {
         return startingLand + landChange + landReclaimed;

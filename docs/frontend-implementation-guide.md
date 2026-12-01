@@ -78,7 +78,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 
 // PlayerStateResponse — the sub-objects are ABSENT (undefined) in the limited view
 { "player": { ... },
-  "economy":       { "farms":0,"factories":0,"robotFactories":0,"banks":0 },
+  "economy":       { "farms":0,"factories":0,"robotFactories":0,"banks":0,"monuments":0,"popularityRestPoint":50 },
   "military":      { "infantry":0,"tanks":0,"missileBatteries":0,"airDefenseBatteries":0,"stealthBombers":0,"specialOps":0 },
   "espionage":     { "spies":0,"counterIntel":0 },
   "specialWeapons":{ "nukes":0,"fusionNukes":0,"espionageSatellites":0 },   // fission and fusion warheads
@@ -245,6 +245,19 @@ function renderDashboard(me) {
 
 Popularity is the key stat to surface prominently (it drives income and vulnerability). A colored bar (green ≥ 50, amber 25–49, red < 25) reads well on a phone. Below 25% a leader can be assassinated; at 0% the government falls.
 
+**Rest point and monuments.** The people settle at `economy.popularityRestPoint`: 50, plus 5 per monument, at most 75.
+
+- **Above the rest point**, unrest pulls popularity down by 1 every 5 minutes, and by 1 every 2.5 minutes above 75.
+- **Below the rest point**, each monument pulls it back up by 1 every 20 minutes (every 4 minutes with five). Without monuments, nothing lifts it.
+
+`BUILD_MONUMENT` costs $40k and takes 2 min. You can have at most 5, and they take no land.
+
+- **Damage:** monuments fall in battles, cyber attacks and nukes with fragility 0.3.
+- **Toppling:** `TOPPLE_MONUMENT` is a spy op ($9k, 45 s) that pulls one down. The target loses 3 popularity, and it only works on a nation with a monument.
+- **Recon:** Gather Intelligence counts monuments.
+
+Draw the rest point on the bar; the bundled client uses a dashed marker and a "RESTS AT" label.
+
 ---
 
 ## 7. Actions
@@ -315,7 +328,7 @@ Any standing nation can put a resolution to a public vote. Poll `GET /games/{gam
 | `AID_PACKAGE` | a nation | every other standing nation pays it 2% of its cash | instant |
 | `PEACEKEEPING_MISSION` | a nation | no strikes on it, and it may strike no one | 10 min |
 | `ASSET_FREEZE` | a nation | no `SEND_MONEY` to or from it; parades and praise for it are halved | 20 min |
-| `ESPIONAGE_CONVENTION` | a nation | no covert ops (heist, sabotage, cyber attack, steal technology, assassination, vandalism, stoking an insurgency); intel gathering is allowed | 15 min |
+| `ESPIONAGE_CONVENTION` | a nation | no covert ops (heist, sabotage, cyber attack, steal technology, assassination, vandalism, stoking an insurgency, toppling a monument); intel gathering is allowed | 15 min |
 | `SPACE_MORATORIUM` | a nation | no SPACE-category actions (parts or launch) | 15 min |
 | `REPEAL` | a resolution in force | lifts it early; send `repealProposalId` | instant |
 

@@ -441,4 +441,63 @@ class GameTickServiceTest {
         verify(handler, never()).onComplete(any(ActionContext.class));
         assertThat(pending.getStatus()).isEqualTo(PendingActionStatus.PENDING);
     }
+
+    // ---- Unrest and monuments ----
+
+    private GameEntity atTick(long tick) {
+        return GameEntity.builder().id(UUID.randomUUID()).currentTick(tick).build();
+    }
+
+    private PlayerEntity withPopularity(int popularity) {
+        return PlayerEntity.builder().id(UUID.randomUUID()).popularity(popularity).build();
+    }
+
+    @Test
+    void withoutMonumentsPopularitySettlesAtFiftyFromAboveOnly() {
+        PlayerEntity content = withPopularity(60);
+        tickService.unrest(atTick(60), content, 0);
+        assertThat(content.getPopularity()).isEqualTo(59);          // one point every 5 minutes above 50
+
+        PlayerEntity unhappy = withPopularity(40);
+        tickService.unrest(atTick(240), unhappy, 0);
+        assertThat(unhappy.getPopularity()).isEqualTo(40);          // nothing lifts it
+    }
+
+    @Test
+    void monumentsRaiseTheRestPointSoUnrestStartsHigher() {
+        PlayerEntity player = withPopularity(60);
+        tickService.unrest(atTick(60), player, 3);                  // rest point 65
+        assertThat(player.getPopularity()).isEqualTo(60);
+
+        PlayerEntity restless = withPopularity(70);
+        tickService.unrest(atTick(60), restless, 3);
+        assertThat(restless.getPopularity()).isEqualTo(69);
+    }
+
+    @Test
+    void aboveSeventyFiveTheFastUnrestStillApplies() {
+        PlayerEntity player = withPopularity(90);
+        tickService.unrest(atTick(30), player, 5);                  // rest point capped at 75
+        assertThat(player.getPopularity()).isEqualTo(89);
+    }
+
+    @Test
+    void belowTheRestPointMonumentsPullPopularityBackUp() {
+        PlayerEntity one = withPopularity(40);
+        tickService.unrest(atTick(120), one, 1);                    // one monument: every 240 ticks
+        assertThat(one.getPopularity()).isEqualTo(40);
+        tickService.unrest(atTick(240), one, 1);
+        assertThat(one.getPopularity()).isEqualTo(41);
+
+        PlayerEntity five = withPopularity(40);
+        tickService.unrest(atTick(48), five, 5);                    // five: every 48 ticks (4 minutes)
+        assertThat(five.getPopularity()).isEqualTo(41);
+    }
+
+    @Test
+    void atTheRestPointNothingMoves() {
+        PlayerEntity player = withPopularity(60);
+        tickService.unrest(atTick(240), player, 2);                 // rest point 60
+        assertThat(player.getPopularity()).isEqualTo(60);
+    }
 }

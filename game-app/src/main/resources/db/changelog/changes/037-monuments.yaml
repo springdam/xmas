@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 037-player-economy-monuments
+      author: xmas
+      comment: Monuments for the masses raise the popularity a nation settles at.
+      changes:
+        - addColumn:
+            tableName: player_economy
+            columns:
+              - column: { name: monuments, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }

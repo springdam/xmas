@@ -215,12 +215,14 @@
       </div>
       <div class="hud-row baseline">
         <span class="hd label">POPULARITY</span>
+        <span id="popRest" class="pop-rest dim small" title="The popularity your people settle at: unrest above it, monuments pull you back up below it"></span>
         <span class="grow"></span>
         <span id="popValue" class="pop-value">0%</span>
       </div>
       <div id="popBar" class="popbar" role="meter" aria-label="Popularity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div id="popFill" class="popfill"></div>
         <div class="popline"></div>
+        <div id="popRestMark" class="poprest" hidden></div>
       </div>
     </header>
 

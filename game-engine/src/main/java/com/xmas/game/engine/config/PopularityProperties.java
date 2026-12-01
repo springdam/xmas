@@ -58,13 +58,29 @@ public class PopularityProperties {
     private int vulnerabilityThreshold = 25;
 
     /**
-     * Unrest: popularity drifts down towards unrestAbove by one point every unrestTicks, and every
-     * highUnrestTicks above highUnrestAbove. Below unrestAbove it doesn't fall by itself.
+     * Unrest: popularity drifts down towards the rest point (unrestAbove, raised by monuments) by one
+     * point every unrestTicks, and every highUnrestTicks above highUnrestAbove. Below the rest point
+     * it doesn't fall by itself.
      */
     private int unrestAbove = 50;
     private long unrestTicks = 60;
     private int highUnrestAbove = 75;
     private long highUnrestTicks = 30;
+
+    /** Each monument raises the rest point by this much (never above highUnrestAbove). */
+    private int monumentRestPoints = 5;
+    /**
+     * Below the rest point, monuments pull popularity back up: one point every this many ticks per
+     * monument (20 minutes for one, 4 for five).
+     */
+    private long monumentRecoveryTicks = 240;
+    /** Popularity the target loses when spies topple one of its monuments (before Propaganda Ministry). */
+    private int monumentToppledPenalty = 3;
+
+    /** The popularity a nation with this many monuments settles at: unrest above it, recovery below. */
+    public int restPoint(int monuments) {
+        return Math.min(highUnrestAbove, unrestAbove + Math.max(0, monuments) * monumentRestPoints);
+    }
 
     /** Public feast: costs the action's price plus this share of the treasury, lifts popularity, then a cooldown. */
     private double feastTreasuryShare = 0.05;

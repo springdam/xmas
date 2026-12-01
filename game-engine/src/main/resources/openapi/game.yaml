@@ -955,6 +955,16 @@ components:
           type: integer
           format: int32
           description: Plots reclaimed from the sea (part of landCapacity).
+        monuments:
+          type: integer
+          format: int32
+          description: Monuments for the masses (at most 5, take no land); each raises the popularity rest point.
+        popularityRestPoint:
+          type: integer
+          format: int32
+          description: >-
+            The popularity this nation settles at: 50 plus 5 per monument, at most 75. Above it unrest
+            pulls popularity down; below it monuments pull it back up.
         researchLabs:
           type: integer
           format: int32

@@ -26,6 +26,9 @@ public interface EspionageResolver {
 
     void vandalizePalace(UUID actorPlayerId, UUID targetPlayerId);
 
+    /** Pulls down one of the target's monuments, shaking its people. */
+    void toppleMonument(UUID actorPlayerId, UUID targetPlayerId);
+
     /** Turns the target's people against its secret police, killing a share of them. */
     void stokeInsurgency(UUID actorPlayerId, UUID targetPlayerId);
 }

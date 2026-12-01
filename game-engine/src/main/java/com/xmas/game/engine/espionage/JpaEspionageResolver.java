@@ -124,6 +124,32 @@ public class JpaEspionageResolver implements EspionageResolver {
 
     @Override
     @Transactional
+    public void toppleMonument(UUID actorId, UUID targetId) {
+        PlayerEntity actor = player(actorId);
+        PlayerEntity target = player(targetId);
+        Attempt attempt = attempt(actorId, targetId, 0.0, 0.0);
+        if (!attempt.isSuccess()) {
+            recordFailure(actor, target, "toppling a monument", attempt.getSpiesCaught());
+            return;
+        }
+        PlayerEconomyEntity economy = economy(targetId);
+        if (economy.getMonuments() < 1) {
+            record(actor, target, "%s's agents found no monument left standing in %s.".formatted(
+                    actor.getNation(), target.getNation()));
+            return;
+        }
+        economy.setMonuments(economy.getMonuments() - 1);
+        economyRepository.save(economy);
+        int before = target.getPopularity();
+        target.setPopularity(Popularity.clamp(before
+                - victimPenalty(targetId, popularityProperties.getMonumentToppledPenalty())));
+        playerRepository.save(target);
+        record(actor, target, "%s's agents toppled a monument in %s (-%d popularity, %d left standing).".formatted(
+                actor.getNation(), target.getNation(), before - target.getPopularity(), economy.getMonuments()));
+    }
+
+    @Override
+    @Transactional
     public void performCyberAttack(UUID actorId, UUID targetId) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
@@ -213,13 +239,13 @@ public class JpaEspionageResolver implements EspionageResolver {
         }
         return ("INTEL on %s (%.0f%% confidence) — Army: infantry %s, tanks %s, stealth bombers %s, special ops %s, "
                 + "nuke defence %s, missile batteries %s. Economy: farms %s, factories %s, robot factories %s, "
-                + "banks %s. Tech detected: %s.").formatted(
+                + "banks %s, monuments %s. Tech detected: %s.").formatted(
                 target.getNation(), clarity * 100,
                 range(mil.getInfantry(), fraction), range(mil.getTanks(), fraction),
                 range(mil.getStealthBombers(), fraction), range(mil.getSpecialOps(), fraction),
                 range(mil.getAirDefenseBatteries(), fraction), range(mil.getMissileBatteries(), fraction),
                 range(eco.getFarms(), fraction), range(eco.getFactories(), fraction),
-                range(eco.getRobotFactories(), fraction), range(eco.getBanks(), fraction),
+                range(eco.getRobotFactories(), fraction), range(eco.getBanks(), fraction), range(eco.getMonuments(), fraction),
                 techs.isEmpty() ? "none" : techs.toString());
     }
 
