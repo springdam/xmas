@@ -1135,6 +1135,7 @@ body.under-attack .red-alert {
 .impact.nuke .impact-title { color: var(--warn); }
 .impact-sub { margin-top: 10px; font-size: 22px; }
 .impact-body { margin-top: 10px; font-size: 18px; opacity: .8; }
+.impact-body + .impact-body { margin-top: 4px; }
 .impact-tap { margin-top: 16px; font-family: 'Silkscreen', ui-monospace, monospace; font-size: 10px; opacity: .7; animation: blink 1s steps(1) infinite; }
 @keyframes impact-flash { 0% { background: #fff; } 25% { background: #ffe9a8; } 100% { background: rgba(40, 20, 0, .94); } }
 @keyframes impact-static { 50% { background: rgba(120, 0, 0, .95); } }

@@ -1275,7 +1275,10 @@ function playImpact() {
   box.className = `impact ${hit.kind}`;
   const card = el("div", "impact-card");
   card.append(el("div", "impact-title", hit.title), el("div", "impact-sub", hit.sub));
-  if (hit.body) card.append(el("div", "impact-body", hit.body));
+  // The report beneath: one line per sentence (what was destroyed, who died, what it cost at home).
+  if (hit.body) {
+    for (const line of hit.body.split(/(?<=[.!?])\s+/).filter(Boolean)) card.append(el("div", "impact-body", line));
+  }
   card.append(el("div", "impact-tap", impacts.length > 1 ? `TAP FOR THE NEXT (${impacts.length - 1} MORE)` : "TAP TO CONTINUE"));
   box.replaceChildren(card);
   box.hidden = false;

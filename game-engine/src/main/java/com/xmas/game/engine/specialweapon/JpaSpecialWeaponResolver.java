@@ -19,6 +19,8 @@ import com.xmas.game.newsfeed.domain.NewsType;
 import com.xmas.game.newsfeed.domain.NewsVisibility;
 import com.xmas.game.newsfeed.service.NewsService;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -66,11 +68,12 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
 
         double perWarhead = fusion ? properties.getFusionDestructionPerWarhead() : properties.getDestructionPerWarhead();
         double destruction = Math.min(1.0, landed * perWarhead);
-        applyDestruction(targetEconomy, targetMilitary, destruction);
-        killAgents(targetId, destruction);
+        List<String> killed = new ArrayList<>();
+        BuildingDamageService.Losses buildings = applyDestruction(targetEconomy, targetMilitary, destruction, killed);
+        killAgents(targetId, destruction, killed);
         economyRepository.save(targetEconomy);
         militaryRepository.save(targetMilitary);
-        applyStrikePopularity(actor.getGameId(), actorId, targetId, fusion);
+        int popularityLost = applyStrikePopularity(actor.getGameId(), actorId, targetId, fusion);
         boolean bunkerLost = false;
         if (landed > 0) {
             palaceService.onNuked(targetId, landed * (fusion ? properties.getFusionPalaceDamageMultiplier() : 1),
@@ -80,17 +83,32 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         }
 
         int intercepted = effectiveWarheads - landed;
+        // The damage report, one sentence per kind of loss (the target's impact card shows each on its own line).
+        StringBuilder report = new StringBuilder();
+        if (buildings != null && buildings.any()) {
+            report.append(" Destroyed: %s.".formatted(BuildingDamageService.describe(buildings)));
+        }
+        if (!killed.isEmpty()) {
+            report.append(" Killed: %s.".formatted(andList(killed)));
+        }
+        if (popularityLost > 0) {
+            report.append(" %s's people lost %d popularity.".formatted(target.getNation(), popularityLost));
+        }
+        if (bunkerLost) {
+            report.append(" One of %s's bunkers was destroyed.".formatted(target.getNation()));
+        }
         newsService.record(actor.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC, actorId, targetId,
                 "%s launched %d %swarhead(s) (%d incoming) at %s: %d intercepted, %d struck home.%s".formatted(
                         actor.getNation(), warheads, fusion ? "thermonuclear " : "", effectiveWarheads,
-                        target.getNation(), intercepted, landed,
-                        bunkerLost ? " One of %s's bunkers was destroyed.".formatted(target.getNation()) : ""),
+                        target.getNation(), intercepted, landed, report),
                 gameTime(actor));
         log.info("Special weapon strike {} -> {}: {} of {} landed", actorId, targetId, landed, warheads);
     }
 
-    private void applyStrikePopularity(java.util.UUID gameId, java.util.UUID attackerId, java.util.UUID defenderId,
-                                       boolean fusion) {
+    /** Every nation loses popularity; returns what the target lost. */
+    private int applyStrikePopularity(java.util.UUID gameId, java.util.UUID attackerId, java.util.UUID defenderId,
+                                      boolean fusion) {
+        int defenderLost = 0;
         for (PlayerEntity player : playerRepository.findByGameId(gameId)) {
             if (player.isAdmin() || player.isEliminated()) {
                 continue;
@@ -105,9 +123,14 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
                 drop += fusion ? popularityProperties.getFusionAttackerPenalty() : popularityProperties.getNukeAttackerPenalty();
             }
             int effectiveDrop = (int) Math.round(drop * researchModifierService.popularityDamageMultiplier(player.getId()));
-            player.setPopularity(com.xmas.game.engine.domain.Popularity.clamp(player.getPopularity() - effectiveDrop));
+            int before = player.getPopularity();
+            player.setPopularity(com.xmas.game.engine.domain.Popularity.clamp(before - effectiveDrop));
+            if (player.getId().equals(defenderId)) {
+                defenderLost = before - player.getPopularity();
+            }
             playerRepository.save(player);
         }
+        return defenderLost;
     }
 
     /** A strike that lands costs its target one secret bunker (bystanders keep theirs). True if one was lost. */
@@ -128,27 +151,59 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         return Math.min(properties.getBunkerMaxPopularityShield(), bunkers * properties.getBunkerPopularityShield());
     }
 
-    /** Buildings roll against the blast by fragility; ground forces lose a straight fraction. */
-    private void applyDestruction(PlayerEconomyEntity economy, PlayerMilitaryEntity military, double fraction) {
-        if (fraction > 0) {
-            buildingDamageService.strike(economy, fraction);
+    /**
+     * Buildings roll against the blast by fragility; ground forces lose a straight fraction. Returns the buildings
+     * lost (null if nothing landed) and adds the units killed to {@code killed}.
+     */
+    private BuildingDamageService.Losses applyDestruction(PlayerEconomyEntity economy, PlayerMilitaryEntity military,
+                                                          double fraction, List<String> killed) {
+        if (fraction <= 0) {
+            return null;
         }
-        military.setInfantry(reduce(military.getInfantry(), fraction));
-        military.setTanks(reduce(military.getTanks(), fraction));
+        BuildingDamageService.Losses buildings = buildingDamageService.strike(economy, fraction);
         double hardened = fraction * properties.getHardenedUnitLossShare();
-        military.setStealthBombers(reduce(military.getStealthBombers(), hardened));
-        military.setSpecialOps(reduce(military.getSpecialOps(), hardened));
+        int infantry = military.getInfantry();
+        int tanks = military.getTanks();
+        int bombers = military.getStealthBombers();
+        int ops = military.getSpecialOps();
+        military.setInfantry(reduce(infantry, fraction));
+        military.setTanks(reduce(tanks, fraction));
+        military.setStealthBombers(reduce(bombers, hardened));
+        military.setSpecialOps(reduce(ops, hardened));
+        addKilled(killed, infantry - military.getInfantry(), "infantry", "infantry");
+        addKilled(killed, tanks - military.getTanks(), "tank", "tanks");
+        addKilled(killed, bombers - military.getStealthBombers(), "stealth bomber", "stealth bombers");
+        addKilled(killed, ops - military.getSpecialOps(), "special ops unit", "special ops");
+        return buildings;
     }
 
-    /** Spies and secret police die in the blast like the troops do: the same share. */
-    private void killAgents(UUID playerId, double fraction) {
+    private static void addKilled(List<String> killed, int n, String one, String many) {
+        if (n > 0) {
+            killed.add(n + " " + (n == 1 ? one : many));
+        }
+    }
+
+    /** "a", "a and b", "a, b and c". */
+    private static String andList(List<String> parts) {
+        if (parts.size() == 1) {
+            return parts.get(0);
+        }
+        return String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.get(parts.size() - 1);
+    }
+
+    /** Spies and secret police die in the blast like the troops do: the same share. Adds them to {@code killed}. */
+    private void killAgents(UUID playerId, double fraction, List<String> killed) {
         if (fraction <= 0) {
             return;
         }
         espionageRepository.findById(playerId).ifPresent(espionage -> {
-            espionage.setSpies(reduce(espionage.getSpies(), fraction));
-            espionage.setCounterIntel(reduce(espionage.getCounterIntel(), fraction));
+            int spies = espionage.getSpies();
+            int police = espionage.getCounterIntel();
+            espionage.setSpies(reduce(spies, fraction));
+            espionage.setCounterIntel(reduce(police, fraction));
             espionageRepository.save(espionage);
+            addKilled(killed, spies - espionage.getSpies(), "spy", "spies");
+            addKilled(killed, police - espionage.getCounterIntel(), "secret police officer", "secret police");
         });
     }
 

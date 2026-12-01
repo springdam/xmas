@@ -157,7 +157,11 @@ class JpaSpecialWeaponResolverTest {
         assertThat(bystander.getPopularity()).isEqualTo(45);
         verify(palaceService).onNuked(eq(defenderId), eq(2), any());
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.PUBLIC), eq(attackerId), eq(defenderId),
-                eq("USA launched 1 thermonuclear warhead(s) (1 incoming) at RUSSIA: 0 intercepted, 1 struck home."),
+                // The damage report: strength 0.85, every building rolls 0.5 (farms 0.04 survive, the rest fall).
+                eq("USA launched 1 thermonuclear warhead(s) (1 incoming) at RUSSIA: 0 intercepted, 1 struck home."
+                        + " Destroyed: 10 factories, 10 banks and 10 robot factories."
+                        + " Killed: 85 infantry and 34 tanks."
+                        + " RUSSIA's people lost 30 popularity."),
                 any());
     }
 
