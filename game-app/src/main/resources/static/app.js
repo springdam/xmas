@@ -855,7 +855,7 @@ function selectTab(name) {
 
 const SECTIONS = [
   { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["monuments", "Monuments"], ["earlyWarningRadars", "Radars"], ["fed", "Fed ind."]] },
-  { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Missiles"]] },
+  { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Drones"]] },
   { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"]] },
   { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
   { key: "protection", title: "PROTECTION", fields: [["doublegangers", "Doubles"], ["bunkers", "Bunkers"], ["ninjaBodyguards", "Ninjas"]] },
@@ -1235,7 +1235,7 @@ function renderIncoming() {
   const nukes = live.some((a) => isStrike(a.actionType));
   foot.append(el("span", "grow", nukes
     ? "ICBM/nuke defence batteries and bunkers built before impact still count."
-    : "Build up your army and missiles before it lands."), mute);
+    : "Build up your army and defensive drones before it lands."), mute);
   box.replaceChildren(...rows, foot);
 }
 
@@ -1863,7 +1863,7 @@ function nationDetail(st, info) {
     block("ECONOMY", [["Cash", fmtCash(st.player.cash)], ["Farms", e.farms], ["Factories", e.factories],
       ["Robot fac.", e.robotFactories], ["Banks", e.banks], ["Research labs", e.researchLabs ?? 1],
       ["Land", `${e.landInUse}/${e.landCapacity}`]]),
-    block("MILITARY", [["Infantry", m.infantry], ["Tanks", m.tanks], ["Missiles", m.missileBatteries],
+    block("MILITARY", [["Infantry", m.infantry], ["Tanks", m.tanks], ["Drones", m.missileBatteries],
       ["Nuke def.", m.airDefenseBatteries], ["Bombers", m.stealthBombers], ["Spec. ops", m.specialOps],
       ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
     block("COVERT & NUKES", [["Spies", s.spies], ["Secret police", s.counterIntel], ["Satellites", w.espionageSatellites],
@@ -2384,6 +2384,7 @@ const GROUP_ICONS = {
 };
 
 const LABELS = {
+  BUILD_MISSILE_BATTERY: "BUILD DEFENSIVE DRONE UNIT",
   RECLAIM_LAND: "RECLAIM LAND FROM THE SEA",
   BUILD_MONUMENT: "BUILD MONUMENT",
   BUILD_EARLY_WARNING_RADAR: "BUILD EARLY WARNING RADAR",
@@ -3158,7 +3159,7 @@ const isUnreadAfter = (ev, mark) => evTime(ev) > mark
 /** Short labels for the intel report, matching the Nation tab. */
 const INTEL_LABELS = {
   "stealth bombers": "Bombers", "special ops": "Spec. ops", "nuke defence": "Nuke def.", "air defense": "Nuke def.",
-  "missile batteries": "Missiles", "robot factories": "Robot fac.",
+  "defensive drone units": "Drones", "missile batteries": "Drones", "robot factories": "Robot fac.",
 };
 const involvesMe = (ev) => ev.actorPlayerId === state.playerId || ev.targetPlayerId === state.playerId;
 

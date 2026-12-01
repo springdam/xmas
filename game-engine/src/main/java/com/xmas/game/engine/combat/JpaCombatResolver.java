@@ -203,7 +203,7 @@ public class JpaCombatResolver implements CombatResolver {
                 + ruins + morale;
     }
 
-    /** The share of each attacking unit type that marches (missile batteries defend at home and never march). */
+    /** The share of each attacking unit type that marches (defensive drone units, missile batteries in the code, defend at home and never march). */
     private CombatForce attackingForce(PlayerMilitaryEntity mil, double share) {
         return CombatForce.builder()
                 .infantry((int) Math.round(mil.getInfantry() * share))

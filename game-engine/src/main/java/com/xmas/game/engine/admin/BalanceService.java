@@ -376,6 +376,8 @@ public class BalanceService implements SmartInitializingSingleton {
     /** "farmYield" → "Farm yield", "PERSONAL_PROTECTION" → "Personal protection" */
     static String humanize(String name) {
         String words = kebab(name).replace('-', ' ');
+        // Missile batteries are called defensive drone units in the game (the code keeps the old name).
+        words = words.replace("missile battery", "defensive drone unit");
         return Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 

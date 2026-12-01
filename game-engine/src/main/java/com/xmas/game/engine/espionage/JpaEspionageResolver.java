@@ -239,7 +239,7 @@ public class JpaEspionageResolver implements EspionageResolver {
             }
         }
         return ("INTEL on %s (%.0f%% confidence) — Army: infantry %s, tanks %s, stealth bombers %s, special ops %s, "
-                + "nuke defence %s, missile batteries %s. Economy: farms %s, factories %s, robot factories %s, "
+                + "nuke defence %s, defensive drone units %s. Economy: farms %s, factories %s, robot factories %s, "
                 + "banks %s, monuments %s. Tech detected: %s.").formatted(
                 target.getNation(), clarity * 100,
                 range(mil.getInfantry(), fraction), range(mil.getTanks(), fraction),

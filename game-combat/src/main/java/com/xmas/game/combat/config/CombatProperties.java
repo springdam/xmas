@@ -19,7 +19,7 @@ public class CombatProperties {
     private double tankDefense = 3.0;
     private double stealthBomberDefense = 2.0;
     private double specialOpsDefense = 5.0;
-    /** Defensive power of each missile battery (no counters, no upkeep, never destroyed). */
+    /** Defensive power of each missile battery, called a defensive drone unit in the game (no counters, no upkeep, never destroyed). */
     private double missileBatteryDefense = 10.0;
 
     /** Multiplier a unit deals against the type it counters, and against the type that counters it. */

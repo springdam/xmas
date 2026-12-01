@@ -38,7 +38,7 @@ game:
     early-warning-nuke-delay-millis: 60000    # each early warning radar: strikes on its nation land 1 minute later
     early-warning-attack-delay-millis: 30000  # ... and attacks 30 seconds later
   combat:
-    missile-battery-defense: 10     # defensive power per missile battery (a tank defends with 3)
+    missile-battery-defense: 10     # defensive power per defensive drone unit (a tank defends with 3)
   account:
     session-ttl-minutes: 720
   clock:
@@ -253,7 +253,7 @@ game:
         duration-millis: 60000
         targeted: false
         public-visibility: false
-        description: "Static missile defences: each battery adds 10 defensive power when you are attacked (about three tanks' worth). Never attacks, costs no upkeep and is never destroyed in battle."
+        description: "Defensive drone units guard your homeland: each adds 10 defensive power when you are attacked (about three tanks' worth). Never attacks, costs no upkeep and is never destroyed in battle."
       build-air-defense-battery:
         cost-cash: 35000
         duration-millis: 60000

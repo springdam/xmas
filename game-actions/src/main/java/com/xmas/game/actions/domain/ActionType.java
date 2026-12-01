@@ -20,7 +20,7 @@ public enum ActionType {
 
     RECRUIT_INFANTRY(ActionCategory.ARMY),
     RECRUIT_TANK(ActionCategory.ARMY),
-    BUILD_MISSILE_BATTERY(ActionCategory.ARMY),
+    BUILD_MISSILE_BATTERY(ActionCategory.ARMY),   // shown to players as "defensive drone unit"
     BUILD_AIR_DEFENSE_BATTERY(ActionCategory.ARMY),
     BUILD_STEALTH_BOMBER(ActionCategory.ARMY),
     RECRUIT_SPECIAL_OPS(ActionCategory.ARMY),
