@@ -12,6 +12,10 @@ tags:
     description: The United Nations - proposals, votes and vetoes
   - name: world-events
     description: World events the game admin starts on a running game
+  - name: observer
+    description: >
+      Watching a game on the big-screen observer view. Observers take no part in the game and see only what
+      is public, so the screen gives no player an edge.
   - name: admin
     description: >
       The site admin's balance sheet: every price and stat in the game, changed live. Only the accounts
@@ -262,6 +266,47 @@ paths:
                 $ref: '#/components/schemas/PalaceResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/observers:
+    post:
+      tags:
+        - observer
+      operationId: watchGame
+      summary: Watch a game on the observer screen (lobby or under way; not a game you play in)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '204':
+          description: Watching (calling it again is harmless)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      tags:
+        - observer
+      operationId: stopWatchingGame
+      summary: Stop watching a game
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '204':
+          description: No longer watching
+  /games/{gameId}/observer-view:
+    get:
+      tags:
+        - observer
+      operationId: getObserverView
+      summary: Everything public about the game, for the observer screen (observers only)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The public picture of the game right now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObserverView'
   /un/resolution-types:
     get:
       tags:
@@ -846,6 +891,9 @@ components:
         joined:
           type: boolean
           description: Whether the caller is already in this game.
+        watching:
+          type: boolean
+          description: Whether the caller watches this game on the observer screen.
     PlayerResponse:
       type: object
       required:
@@ -1638,3 +1686,137 @@ components:
           description: Events in force first, then recent past ones, newest first.
           items:
             $ref: '#/components/schemas/WorldEvent'
+    ObserverView:
+      type: object
+      description: >
+        Everything public about a game, for the observer screen. Only what every player can already see: no cash,
+        armies, research, secret operations or warheads in flight (those show once they land, in the news).
+      required:
+        - game
+        - nations
+        - wars
+        - inFlight
+        - news
+        - un
+        - worldEvents
+      properties:
+        game:
+          $ref: '#/components/schemas/GameResponse'
+        nations:
+          type: array
+          description: Every nation, in scoreboard order (see ObservedNation.rank).
+          items:
+            $ref: '#/components/schemas/ObservedNation'
+        wars:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObservedWar'
+        inFlight:
+          type: array
+          description: Publicly announced moves under way (marching armies, anti-satellite missiles), soonest first.
+          items:
+            $ref: '#/components/schemas/ObservedMove'
+        news:
+          type: array
+          description: Public news, newest first.
+          items:
+            $ref: '#/components/schemas/ObservedNews'
+        un:
+          $ref: '#/components/schemas/UnOverview'
+        worldEvents:
+          $ref: '#/components/schemas/WorldEventOverview'
+    ObservedNation:
+      type: object
+      required:
+        - playerId
+        - nation
+        - popularity
+        - eliminated
+        - palaceValue
+        - rank
+      properties:
+        playerId:
+          type: string
+          format: uuid
+        nation:
+          $ref: '#/components/schemas/Nation'
+        username:
+          type: string
+        avatarUrl:
+          type: string
+        popularity:
+          type: integer
+          format: int32
+        eliminated:
+          type: boolean
+        palaceValue:
+          type: integer
+          format: int64
+        rank:
+          type: integer
+          format: int32
+          description: >
+            1 for the leader. Standing nations by palace value, then popularity; fallen nations after them, by
+            palace value. Cash never counts: it is secret.
+    ObservedWar:
+      type: object
+      required:
+        - playerA
+        - playerB
+      properties:
+        playerA:
+          type: string
+          format: uuid
+        playerB:
+          type: string
+          format: uuid
+    ObservedMove:
+      type: object
+      required:
+        - id
+        - actionType
+        - actorPlayerId
+        - targetPlayerId
+        - landsInMillis
+      properties:
+        id:
+          type: string
+          format: uuid
+        actionType:
+          type: string
+          description: ATTACK or LAUNCH_ASAT.
+        actorPlayerId:
+          type: string
+          format: uuid
+        targetPlayerId:
+          type: string
+          format: uuid
+        landsInMillis:
+          type: integer
+          format: int64
+          description: Real time left before it arrives (stands still while the game is paused).
+    ObservedNews:
+      type: object
+      required:
+        - id
+        - type
+        - headline
+        - gameTime
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: ATTACK, ESPIONAGE, DIPLOMACY, UN, WORLD or GAME_STARTED.
+        actorPlayerId:
+          type: string
+          format: uuid
+        targetPlayerId:
+          type: string
+          format: uuid
+        headline:
+          type: string
+        gameTime:
+          type: string
+          format: date-time

@@ -34,6 +34,14 @@ testing add the `fast` profile (`SPRING_PROFILES_ACTIVE=develop,fast`): builds a
 become instant, strikes and spy ops take 5 seconds, and election/war-strain timers are short.
 Data lives in memory either way and is lost when the server stops.
 
+## Observers
+
+Anyone logged in can **WATCH** a game from the Open games list, in the lobby or while it runs, instead of playing
+in it. The observer gets a wide, big-screen view: what is going on (world events, UN votes, armies on the march,
+the news) on the left, a world map with every nation, its wars and the moves in flight in the middle, and the
+scoreboard (palace value) on the right. Observers see only public information: no cash, no secret news, no nukes
+until they land. API and details: [frontend guide §4 Observer](docs/frontend-implementation-guide.md#observer).
+
 ## The UN
 
 Nations can file resolutions (sanctions, embargoes, ceasefires, aid, repeals and more) and vote on them

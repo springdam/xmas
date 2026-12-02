@@ -41,6 +41,14 @@ public class NewsService {
         return repository.feedForPlayer(playerId, gameId, PageRequest.of(0, capped));
     }
 
+    /** Only the news the whole world sees: for the observer screen. */
+    @Transactional(readOnly = true)
+    public List<NewsEventEntity> publicFeed(UUID gameId, int limit) {
+        int capped = Math.min(Math.max(limit, 1), MAX_FEED_SIZE);
+        return repository.findByGameIdAndVisibilityOrderByGameTimeDesc(gameId,
+                com.xmas.game.newsfeed.domain.NewsVisibility.PUBLIC, PageRequest.of(0, capped));
+    }
+
     /** The whole game's news, secret items included: only for the game master. */
     @Transactional(readOnly = true)
     public List<NewsEventEntity> feedForGame(UUID gameId, int limit) {

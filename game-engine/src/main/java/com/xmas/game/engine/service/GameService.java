@@ -9,6 +9,7 @@ import com.xmas.game.engine.config.PopularityProperties;
 import com.xmas.game.engine.domain.GameStatus;
 import com.xmas.game.engine.domain.PendingActionStatus;
 import com.xmas.game.engine.entity.GameEntity;
+import com.xmas.game.engine.entity.GameObserverEntity;
 import com.xmas.game.engine.entity.PendingActionEntity;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
@@ -64,6 +65,7 @@ public class GameService {
     private final GameClockProperties clockProperties;
     private final PopularityProperties popularityProperties;
     private final PendingActionRepository pendingActionRepository;
+    private final com.xmas.game.engine.repository.GameObserverRepository observerRepository;
 
     @Transactional
     public GameEntity createGame() {
@@ -79,27 +81,35 @@ public class GameService {
         return gameRepository.save(game);
     }
 
-    /** A game in the lobby list: the game, its players, and whether the caller is one of them. */
-    public record Listing(GameEntity game, List<PlayerEntity> players, boolean joined) {
+    /**
+     * A game in the lobby list: the game, its players, whether the caller is one of them, and whether the caller
+     * watches it on the observer screen.
+     */
+    public record Listing(GameEntity game, List<PlayerEntity> players, boolean joined, boolean watching) {
     }
 
-    /** Every game still in the lobby (open to anyone), plus started games the account is already in. */
+    /**
+     * Every game still in the lobby (open to anyone) and every game under way: players resume theirs, and anyone
+     * may watch the rest on the observer screen.
+     */
     @Transactional(readOnly = true)
     public List<Listing> listGames(UUID accountId) {
         Set<UUID> mine = playerRepository.findByAccountId(accountId).stream()
                 .map(PlayerEntity::getGameId)
                 .collect(Collectors.toSet());
+        Set<UUID> watched = observerRepository.findByAccountId(accountId).stream()
+                .map(GameObserverEntity::getGameId)
+                .collect(Collectors.toSet());
         List<GameEntity> games = new ArrayList<>(gameRepository.findByStatus(GameStatus.LOBBY));
-        gameRepository.findAllById(mine).stream()
-                .filter(game -> game.getStatus() == GameStatus.RUNNING || game.getStatus() == GameStatus.PAUSED)
-                .forEach(games::add);
+        games.addAll(gameRepository.findByStatus(GameStatus.RUNNING));
+        games.addAll(gameRepository.findByStatus(GameStatus.PAUSED));
         Map<UUID, List<PlayerEntity>> players = playerRepository
                 .findByGameIdIn(games.stream().map(GameEntity::getId).toList()).stream()
                 .collect(Collectors.groupingBy(PlayerEntity::getGameId));
         return games.stream()
                 .sorted(Comparator.comparing(GameEntity::getCreatedAt).reversed())
                 .map(game -> new Listing(game, players.getOrDefault(game.getId(), List.of()),
-                        mine.contains(game.getId())))
+                        mine.contains(game.getId()), watched.contains(game.getId())))
                 .toList();
     }
 
@@ -111,6 +121,9 @@ public class GameService {
         }
         if (playerRepository.existsByGameIdAndAccountId(gameId, accountId)) {
             throw new BadRequestException("Account already joined this game");
+        }
+        if (observerRepository.existsByGameIdAndAccountId(gameId, accountId)) {
+            throw new BadRequestException("You are watching this game: stop watching before you join it");
         }
         List<PlayerEntity> joined = playerRepository.findByGameId(gameId);
         boolean firstPlayer = joined.isEmpty();

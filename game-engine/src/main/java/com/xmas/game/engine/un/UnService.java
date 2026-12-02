@@ -201,7 +201,7 @@ public class UnService {
                 standing.stream().filter(this::holdsVeto).map(PlayerEntity::getId).toList(),
                 properties.getFilingFee(),
                 quorum(standing.size()),
-                nextProposalTick(viewerId, game.getCurrentTick()));
+                viewerId == null ? null : nextProposalTick(viewerId, game.getCurrentTick()));
     }
 
     /** The game a proposal belongs to. */

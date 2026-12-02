@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 045-game-observers
+      author: xmas
+      comment: Observers watch a game on a big screen; they are not players and take no part in it.
+      changes:
+        - createTable:
+            tableName: game_observer
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: game_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: account_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: joined_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: game_observer
+            columnNames: game_id, account_id
+            constraintName: uq_game_observer_game_account
+        - createIndex:
+            tableName: game_observer
+            indexName: idx_game_observer_account_id
+            columns:
+              - column: { name: account_id }

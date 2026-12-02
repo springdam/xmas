@@ -87,3 +87,5 @@ databaseChangeLog:
       file: db/changelog/changes/043-attack-army-share.yaml
   - include:
       file: db/changelog/changes/044-uncapped-nuke-defence.yaml
+  - include:
+      file: db/changelog/changes/045-game-observers.yaml

@@ -197,6 +197,59 @@
     <div id="adminGroups" class="stack6"></div>
   </main>
 
+  <!-- OBSERVER: the big-screen view of a game, public information only -->
+  <main id="observer" class="screen observer" hidden>
+    <div class="obs-top">
+      <span id="obsStatus" class="tag good">RUNNING</span>
+      <span id="obsTick" class="obs-tick">TICK 0</span>
+      <span id="obsNarrow" class="tag warn obs-narrow">BEST ON A WIDE SCREEN</span>
+      <span class="grow"></span>
+      <span class="dim obs-public">PUBLIC VIEW: WHAT EVERY NATION CAN SEE</span>
+      <button id="obsLeaveBtn" class="btn" type="button">STOP WATCHING</button>
+    </div>
+    <div class="obs-grid">
+      <aside class="obs-col obs-left" aria-label="What is going on">
+        <section class="win" aria-labelledby="obsWorldTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="obsWorldTitle" class="ttl hd">IN FORCE</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="obsBanners" class="win-body obs-list"><p class="dim">Nothing in force.</p></div>
+        </section>
+        <section class="win" aria-labelledby="obsMovesTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="obsMovesTitle" class="ttl hd">ON THE MOVE</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="obsMoves" class="win-body obs-list"><p class="dim">No army on the march.</p></div>
+        </section>
+        <section class="win obs-news-win" aria-labelledby="obsNewsTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="obsNewsTitle" class="ttl hd">WORLD NEWS</h2><span class="grow"></span><span class="gad"></span></div>
+          <ol id="obsNews" class="obs-news"></ol>
+        </section>
+      </aside>
+      <section class="win obs-map-win" aria-labelledby="obsMapTitle">
+        <div class="tbar"><span class="gad"></span><h2 id="obsMapTitle" class="ttl hd">THE WORLD</h2><span class="grow"></span><span class="gad"></span></div>
+        <div id="obsMap" class="obs-map">
+          <svg id="obsMapSvg" class="obs-map-svg" viewBox="0 0 1180 480" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <g id="obsMapBase"></g>
+            <g id="obsWars" class="map-wars"></g>
+            <g id="obsMoveLines" class="map-moves"></g>
+            <g id="obsFlashes" class="map-flashes"></g>
+          </svg>
+          <div id="obsMarkers" class="obs-markers"></div>
+          <div id="obsMapBanner" class="obs-map-banner hd" hidden></div>
+        </div>
+        <div class="obs-legend dim">
+          <span><i class="lg lg-war"></i>AT WAR</span>
+          <span><i class="lg lg-march"></i>ARMY ON THE MARCH</span>
+          <span><i class="lg lg-asat"></i>ANTI-SATELLITE MISSILE</span>
+          <span>NUKES SHOW WHEN THEY LAND</span>
+        </div>
+      </section>
+      <aside class="obs-col obs-right" aria-label="Scoreboard">
+        <section class="win" aria-labelledby="obsBoardTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="obsBoardTitle" class="ttl hd">SCOREBOARD · PALACE VALUE</h2><span class="grow"></span><span class="gad"></span></div>
+          <ol id="obsBoard" class="obs-board"></ol>
+        </section>
+      </aside>
+    </div>
+  </main>
+
   <!-- GAME ------------------------------------------------------------ -->
   <main id="game" class="screen game" hidden>
 
@@ -544,6 +597,8 @@
 <script src="palace-art.js"></script>
 <script src="space-art.js"></script>
 <script src="portrait-overlays.js"></script>
+<script src="world-map.js"></script>
+<script src="observer.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

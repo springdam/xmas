@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 // ---------------------------------------------------------------------
 
 const STORAGE_KEY = "xmas.state.v1";
-const PERSISTED = ["sessionToken", "accountId", "username", "gameId", "playerId", "isAdmin"];
+const PERSISTED = ["sessionToken", "accountId", "username", "gameId", "playerId", "isAdmin", "observeGameId"];
 
 const state = {
   baseUrl: "",          // same origin: the UI is served by game-app
@@ -22,6 +22,7 @@ const state = {
   gameId: null,
   playerId: null,
   isAdmin: false,
+  observeGameId: null, // the game we are watching, if any
   actions: [],          // action catalog, fetched once per game screen
   clockSkew: 0,         // server clock minus ours, in ms
 };
@@ -40,7 +41,7 @@ function restore() {
 
 function clearSession() {
   Object.assign(state, {
-    sessionToken: null, accountId: null, gameId: null, playerId: null, isAdmin: false, actions: [],
+    sessionToken: null, accountId: null, gameId: null, playerId: null, isAdmin: false, observeGameId: null, actions: [],
   });
   persist();
 }
@@ -166,6 +167,7 @@ const SCREEN_TITLES = {
   lobby: "XMAS-GAME · LOBBY",
   admin: "XMAS-GAME · SITE ADMIN",
   game: "XMAS-GAME",
+  observer: "XMAS-GAME · OBSERVER",
 };
 
 function show(screen) {
@@ -175,6 +177,7 @@ function show(screen) {
   $("playerBar").hidden = true;   // only a nation's game screen shows it
   if (screen !== "game") document.body.classList.remove("tabbed", "gm");
   document.body.classList.toggle("site-admin", screen === "admin");
+  document.body.classList.toggle("observer", screen === "observer");
   window.scrollTo(0, 0);
 }
 
@@ -320,7 +323,8 @@ pollers.push(lobbyPoller, gameListPoller);
 /** After login: back into the current game if we have one, else the menu. */
 function enterLobby() {
   $("whoami").textContent = state.username || "?";
-  if (state.gameId && state.playerId) openRoom();
+  if (state.observeGameId) openObserver();
+  else if (state.gameId && state.playerId) openRoom();
   else openMenu();
 }
 
@@ -596,7 +600,7 @@ function renderRoster(roster) {
   }
 }
 
-/** The open games list: every lobby, plus started games you're in (to get back in). */
+/** The open games list: every lobby and every game under way (to get back in, or to watch). */
 let gameListSig = null;
 
 async function pollGameList() {
@@ -615,18 +619,35 @@ function gameRow(g) {
   if (g.status !== "LOBBY") li.append(el("span", `tag ${g.status === "PAUSED" ? "warn" : "good"}`, g.status));
   li.append(el("span", "count", `${g.nations}/${g.maxNations}`));
   if (g.joined) li.append(el("span", "tag", "YOU"));
+  if (g.watching) li.append(el("span", "tag accent", "WATCHING"));
 
-  const full = !g.joined && g.nations >= g.maxNations && g.adminUsername;
-  const btn = el("button", g.joined ? "btn" : "btn pri", g.joined ? "REJOIN" : full ? "FULL" : "JOIN");
-  btn.type = "button";
-  btn.disabled = Boolean(full);
-  btn.addEventListener("click", () => busy([btn, $("createBtn")], async () => {
-    try {
-      await joinGame(g.id);
-      toast(g.joined ? "Back in the game." : "Joined the game.");
-    } catch (e) { toastError(e); }
-  }));
-  li.append(btn);
+  const buttons = [];
+  if (g.joined || (g.status === "LOBBY" && !g.watching)) {
+    const full = !g.joined && g.nations >= g.maxNations && g.adminUsername;
+    const btn = el("button", g.joined ? "btn" : "btn pri", g.joined ? "REJOIN" : full ? "FULL" : "JOIN");
+    btn.type = "button";
+    btn.disabled = Boolean(full);
+    btn.addEventListener("click", () => busy([...buttons, $("createBtn")], async () => {
+      try {
+        await joinGame(g.id);
+        toast(g.joined ? "Back in the game." : "Joined the game.");
+      } catch (e) { toastError(e); }
+    }));
+    buttons.push(btn);
+  }
+  if (!g.joined) {
+    // Watching is for a big screen: the observer view shows the whole world at once.
+    const watch = el("button", g.watching || g.status !== "LOBBY" ? "btn pri" : "btn", g.watching ? "OPEN" : "WATCH");
+    watch.type = "button";
+    watch.title = "Follow this game on a big screen, without playing in it";
+    watch.addEventListener("click", () => busy([...buttons, $("createBtn")], async () => {
+      try {
+        await watchGame(g.id);
+      } catch (e) { toastError(e); }
+    }));
+    buttons.push(watch);
+  }
+  li.append(...buttons);
   return li;
 }
 
@@ -4300,6 +4321,7 @@ function init() {
   initLobby();
   initGame();
   initAdmin();
+  initObserver();
   if (state.sessionToken) enterLobby();
   else showAuth();
 }

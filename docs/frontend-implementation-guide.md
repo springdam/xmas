@@ -37,7 +37,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 |---|---|---|---|
 | Register | `POST /account/register` | no | `{username, password}` → `{id, username}` (201) |
 | Login | `POST /account/login` | no | `{username, password}` → `{accountId, sessionToken}` |
-| List games | `GET /games` | yes | → `GameListing[]` `{id, status, createdAt, adminUsername?, nations, maxNations, joined}` — every lobby, plus started games you're in |
+| List games | `GET /games` | yes | → `GameListing[]` `{id, status, createdAt, adminUsername?, nations, maxNations, joined, watching}` — every lobby and every game under way (to rejoin, or to watch) |
 | Create game | `POST /games` | no | → `GameResponse` (then join it: the first joiner is the admin) |
 | Game status | `GET /games/{gameId}` | yes | → `GameResponse` — poll in the lobby for `RUNNING`; gives `currentTick` for the election freeze |
 | Roster | `GET /games/{gameId}/players` | yes | → `GamePlayerSummary[]` `{id, username, nation?, popularity, eliminated, admin}` — use for the target picker |
@@ -62,6 +62,9 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 | World events | `GET /games/{gameId}/world-events` | yes | → `WorldEventOverview`: events in force, then recent past ones; poll it with the rest |
 | Start world event | `POST /games/{gameId}/world-events` | yes | admin only: `{type, targetPlayerId?, durationMinutes?}` (duration only for timed events) → `WorldEvent` (201), applied and announced at once |
 | End world event | `POST /games/{gameId}/world-events/{eventId}/end` | yes | admin only → `WorldEvent` |
+| Watch a game | `POST /games/{gameId}/observers` | yes | no body → 204; anyone not playing in it, in the lobby or mid-game; doing it twice is fine. See §4 Observer |
+| Stop watching | `DELETE /games/{gameId}/observers` | yes | → 204 |
+| Observer view | `GET /games/{gameId}/observer-view` | yes | → `ObserverView` (public information only); **observers only** (403 otherwise) |
 
 ### Response shapes
 
@@ -194,6 +197,36 @@ async function login(username, password) {
 - Identity is **per game**: an account can be in several games, so every call resolves your player within a game (the path's game, the viewed player's game, or `gameId` in the action body).
 - Poll `GET /games/{gameId}` to watch for `status === "RUNNING"`, then `show("game")`.
 - Admin gets **Start** (`POST /games/{id}/start`). After that, Pause/Resume live on the game screen.
+
+### Observer
+
+An observer follows a game on a big screen (a TV or a laptop on the wall) without playing in it. They pick **WATCH**
+on a game in the Open games list (lobbies and games under way alike); a player cannot also watch their own game, and
+an observer must stop watching before joining as a player. The bundled client keeps `observeGameId` in its saved
+state, so a refresh comes straight back to the observer screen.
+
+The observer screen is built for a wide window (about 1280px and up; narrower ones stack the columns):
+
+- **Left**: world events and UN resolutions in force, UN votes under way, armies on the march and anti-satellite
+  missiles with their countdowns, and the public news, fresh headlines highlighted.
+- **Middle**: a stylised world map with every nation's marker (rank, popularity colour), dashed red lines between
+  nations at war, a dot travelling along the arc for every move in flight, and a flash where a strike lands (a
+  white one for a warhead). PAUSED / GAME OVER / waiting banners sit on top.
+- **Right**: the scoreboard, ranked by palace value, then popularity; fallen nations last, with a ▲/▼ for nations
+  that climbed or fell over the last five minutes.
+
+Poll `GET /games/{gameId}/observer-view` every few seconds. It carries **only what every nation can see**:
+
+| Field | What |
+|---|---|
+| `game` | `GameResponse` (status, ticks, pause and speed, for the countdowns) |
+| `nations` | `ObservedNation[]` `{playerId, nation, username, avatarUrl?, popularity, eliminated, palaceValue, rank}`, ranked. Never cash, forces or buildings |
+| `wars` | `ObservedWar[]` `{playerA, playerB}`, each pair once |
+| `inFlight` | `ObservedMove[]` `{id, actionType, actorPlayerId, targetPlayerId, landsInMillis}`: announced moves only (`ATTACK`, `LAUNCH_ASAT`), soonest first. Nukes are not announced, so they show only when they land, in the news; spy operations never show |
+| `news` | `ObservedNews[]` `{id, type, actorPlayerId?, targetPlayerId?, headline, gameTime}`: the last 40 PUBLIC headlines, newest first |
+| `un`, `worldEvents` | `UnOverview` and `WorldEventOverview` as everyone sees them (no per-viewer cooldown) |
+
+`landsInMillis` stands still while the game is paused, like `incoming` on a nation's own state.
 
 ---
 

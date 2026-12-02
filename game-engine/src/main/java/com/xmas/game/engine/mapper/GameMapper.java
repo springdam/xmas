@@ -57,7 +57,8 @@ public final class GameMapper {
                 .adminUsername(adminUsername)
                 .nations((int) listing.players().stream().filter(p -> !p.isAdmin()).count())
                 .maxNations(com.xmas.game.common.domain.Nation.values().length)
-                .joined(listing.joined());
+                .joined(listing.joined())
+                .watching(listing.watching());
     }
 
     public static GameActivity toGameActivity(GameEntity game, List<PendingActionEntity> actions) {

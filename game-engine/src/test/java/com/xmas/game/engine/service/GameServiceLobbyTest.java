@@ -41,12 +41,14 @@ class GameServiceLobbyTest {
     private final GameRepository gameRepository = mock(GameRepository.class);
     private final PlayerRepository playerRepository = mock(PlayerRepository.class);
     private final PendingActionRepository pendingActionRepository = mock(PendingActionRepository.class);
+    private final com.xmas.game.engine.repository.GameObserverRepository observerRepository =
+            mock(com.xmas.game.engine.repository.GameObserverRepository.class);
     private final GameService service = new GameService(gameRepository, playerRepository,
             mock(PlayerEconomyRepository.class), mock(PlayerMilitaryRepository.class),
             mock(PlayerEspionageRepository.class), mock(PlayerSpecialWeaponsRepository.class),
             mock(PlayerProtectionRepository.class), mock(PlayerResearchRepository.class),
             mock(PlayerRelationRepository.class), new NationProperties(), new GameClockProperties(),
-            new PopularityProperties(), pendingActionRepository);
+            new PopularityProperties(), pendingActionRepository, observerRepository);
 
     private final UUID me = UUID.randomUUID();
 
@@ -61,7 +63,7 @@ class GameServiceLobbyTest {
     }
 
     @Test
-    void listsAllLobbiesNewestFirstPlusStartedGamesImIn() {
+    void listsAllLobbiesAndGamesUnderWayNewestFirst() {
         GameEntity olderLobby = game(GameStatus.LOBBY, "2026-10-05T10:00:00Z");
         GameEntity newerLobby = game(GameStatus.LOBBY, "2026-10-05T11:00:00Z");
         GameEntity myRunning = game(GameStatus.RUNNING, "2026-10-05T09:00:00Z");
@@ -70,7 +72,7 @@ class GameServiceLobbyTest {
 
         when(playerRepository.findByAccountId(me)).thenReturn(List.of(myPlayer));
         when(gameRepository.findByStatus(GameStatus.LOBBY)).thenReturn(List.of(olderLobby, newerLobby));
-        when(gameRepository.findAllById(any())).thenReturn(List.of(myRunning));
+        when(gameRepository.findByStatus(GameStatus.RUNNING)).thenReturn(List.of(myRunning));
         when(playerRepository.findByGameIdIn(anyCollection())).thenReturn(List.of(myPlayer, host));
 
         List<GameService.Listing> listings = service.listGames(me);
@@ -83,13 +85,34 @@ class GameServiceLobbyTest {
     }
 
     @Test
-    void aStartedGameImNotInIsNotListed() {
+    void aGameUnderWayImNotInIsListedForWatching() {
+        GameEntity running = game(GameStatus.RUNNING, "2026-10-05T09:00:00Z");
+        GameEntity paused = game(GameStatus.PAUSED, "2026-10-05T08:00:00Z");
+        GameEntity ended = game(GameStatus.ENDED, "2026-10-05T07:00:00Z");
         when(playerRepository.findByAccountId(me)).thenReturn(List.of());
-        when(gameRepository.findByStatus(GameStatus.LOBBY)).thenReturn(List.of());
-        when(gameRepository.findAllById(any())).thenReturn(List.of());
+        when(observerRepository.findByAccountId(me)).thenReturn(List.of(com.xmas.game.engine.entity.GameObserverEntity
+                .builder().gameId(paused.getId()).accountId(me).build()));
+        when(gameRepository.findByStatus(GameStatus.RUNNING)).thenReturn(List.of(running));
+        when(gameRepository.findByStatus(GameStatus.PAUSED)).thenReturn(List.of(paused));
+        when(gameRepository.findByStatus(GameStatus.ENDED)).thenReturn(List.of(ended));
         when(playerRepository.findByGameIdIn(anyCollection())).thenReturn(List.of());
 
-        assertThat(service.listGames(me)).isEmpty();
+        List<GameService.Listing> listings = service.listGames(me);
+
+        assertThat(listings).extracting(GameService.Listing::game).containsExactly(running, paused);
+        assertThat(listings).extracting(GameService.Listing::joined).containsOnly(false);
+        assertThat(listings).extracting(GameService.Listing::watching).containsExactly(false, true);
+    }
+
+    @Test
+    void someoneWatchingALobbyCannotJoinItAsAPlayer() {
+        GameEntity lobby = game(GameStatus.LOBBY, "2026-10-05T10:00:00Z");
+        when(gameRepository.findById(lobby.getId())).thenReturn(Optional.of(lobby));
+        when(observerRepository.existsByGameIdAndAccountId(lobby.getId(), me)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.joinGame(lobby.getId(), me))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("stop watching");
     }
 
     @Test

@@ -23,6 +23,11 @@ public interface NewsEventRepository extends JpaRepository<NewsEventEntity, UUID
     List<NewsEventEntity> feedForPlayer(@Param("playerId") UUID playerId, @Param("gameId") UUID gameId,
                                         Pageable pageable);
 
+    /** News of one visibility, newest first (PUBLIC: what the whole world, and the observer screen, sees). */
+    List<NewsEventEntity> findByGameIdAndVisibilityOrderByGameTimeDesc(UUID gameId,
+                                                                      com.xmas.game.newsfeed.domain.NewsVisibility visibility,
+                                                                      Pageable pageable);
+
     /** Everything that happened in the game, whoever may see it (for the game master). */
     List<NewsEventEntity> findByGameIdOrderByGameTimeDesc(UUID gameId, Pageable pageable);
 }
