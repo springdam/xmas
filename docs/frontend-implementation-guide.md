@@ -209,7 +209,7 @@ The observer screen is built for a wide window (about 1280px and up; narrower on
 
 - **Left**: world events and UN resolutions in force, UN votes under way, armies on the march and anti-satellite
   missiles with their countdowns, and the public news, fresh headlines highlighted.
-- **Middle**: a stylised world map with every nation's marker (rank, popularity colour), dashed red lines between
+- **Middle**: a stylised world map with every nation's marker (a dot coloured by popularity, and a flag with the ISO code, placed so labels never overlap; hover for rank, name and popularity), dashed red lines between
   nations at war, a dot travelling along the arc for every move in flight, and a flash where a strike lands (a
   white one for a warhead). PAUSED / GAME OVER / waiting banners sit on top.
 - **Right**: the scoreboard, ranked by palace value, then popularity; fallen nations last, with a ▲/▼ for nations

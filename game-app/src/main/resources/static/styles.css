@@ -1273,18 +1273,34 @@ body.observer #app { max-width: none; }
 @keyframes flash-ring { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 @keyframes flash-core { 0% { opacity: 1; } 30% { opacity: .9; } 100% { opacity: 0; } }
 
-.obs-marker { position: absolute; transform: translate(-50%, -6px); display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.obs-marker .obs-dot { width: 12px; height: 12px; border: 2px solid var(--lo); background: var(--good); }
+/* A marker is a point on the map: the dot is centred on it and the label sits on whichever side
+   layoutObsMarkers() finds free (pos-s below, pos-ne up and to the right, ...; "far" a little further out). */
+.obs-marker { position: absolute; width: 0; height: 0; }
+.obs-marker .obs-dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border: 2px solid var(--lo); background: var(--good); }
+.obs-tag {
+  --gap: 9px;
+  position: absolute; display: flex; align-items: center; gap: 5px; padding: 2px 6px 2px 2px; white-space: nowrap;
+  background: var(--shade); color: #FFFFFF; line-height: 1;
+}
+.obs-markers.compact .obs-tag .flag { display: none; }
+.obs-markers.compact .obs-tag { padding-left: 5px; }
+.obs-tag.far { --gap: 28px; }
+.obs-tag.farther { --gap: 50px; }
+.obs-leader { position: absolute; left: 0; top: 0; height: 0; border-top: 2px solid var(--shade); transform-origin: 0 0; }
+.obs-leader::after { content: ""; position: absolute; inset: -1px 0 auto; border-top: 1px dotted #FFFFFF; }
+.obs-tag.pos-s { top: var(--gap); left: 0; transform: translateX(-50%); }
+.obs-tag.pos-n { bottom: var(--gap); left: 0; transform: translateX(-50%); }
+.obs-tag.pos-e { left: var(--gap); top: 0; transform: translateY(-50%); }
+.obs-tag.pos-w { right: var(--gap); top: 0; transform: translateY(-50%); }
+.obs-tag.pos-se { left: calc(var(--gap) - 3px); top: calc(var(--gap) - 3px); }
+.obs-tag.pos-ne { left: calc(var(--gap) - 3px); bottom: calc(var(--gap) - 3px); }
+.obs-tag.pos-sw { right: calc(var(--gap) - 3px); top: calc(var(--gap) - 3px); }
+.obs-tag.pos-nw { right: calc(var(--gap) - 3px); bottom: calc(var(--gap) - 3px); }
 .obs-marker.warn .obs-dot { background: var(--warn); }
 .obs-marker.bad .obs-dot { background: var(--bad); animation: blink 1s steps(1) infinite; }
 .obs-marker.out { opacity: .55; filter: grayscale(1); }
-.obs-marker .flag { width: 30px; height: 20px; }
-.obs-marker-label {
-  display: flex; align-items: baseline; gap: 5px; padding: 1px 5px; white-space: nowrap;
-  background: var(--shade); color: #FFFFFF; font-size: 17px; line-height: 1;
-}
-.obs-marker-rank, .obs-marker-pop { font-family: 'Silkscreen', ui-monospace, monospace; font-size: 10px; }
-.obs-marker-rank { color: var(--warn); }
+.obs-marker .flag { width: 24px; height: 16px; }
+.obs-marker-name { font-family: 'Silkscreen', ui-monospace, monospace; font-size: 11px; font-weight: 700; }
 
 .obs-map-banner {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2;

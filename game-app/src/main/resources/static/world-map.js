@@ -34,6 +34,12 @@ const NATION_SPOTS = {
   SOUTH_AFRICA: [25, -29],
 };
 
+/** Each nation's ISO 3166 alpha-3 code: the map's labels, kept short so close neighbours fit. */
+const NATION_CODES = {
+  USA: "USA", UK: "GBR", FRANCE: "FRA", DENMARK: "DNK", RUSSIA: "RUS", ISRAEL: "ISR", SAUDI_ARABIA: "SAU",
+  IRAN: "IRN", PAKISTAN: "PAK", INDIA: "IND", CHINA: "CHN", NORTH_KOREA: "PRK", SOUTH_AFRICA: "ZAF",
+};
+
 const COASTLINES = [
   // North America
   [[-168, 66], [-156, 71], [-140, 70], [-128, 70], [-115, 68], [-95, 72], [-82, 73], [-80, 63], [-90, 57],

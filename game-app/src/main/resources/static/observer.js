@@ -312,14 +312,90 @@ function renderObsMarkers() {
     m.dataset.player = n.playerId;
     const flag = el("span", "flag");
     flag.dataset.nation = n.nation;
-    const label = el("span", "obs-marker-label");
-    label.append(el("span", "obs-marker-rank", n.eliminated ? "✝" : `#${n.rank}`),
-      el("span", "obs-marker-name", formatNation(n.nation)),
-      el("span", "obs-marker-pop", n.eliminated ? "FALLEN" : `${n.popularity}%`));
-    m.append(el("span", "obs-dot"), flag, label);
-    m.title = `${formatNation(n.nation)}${n.username ? ` · ${n.username}` : ""}`;
+    const tag = el("span", "obs-tag pos-s");
+    tag.append(flag, el("span", "obs-marker-name", NATION_CODES[n.nation] || formatNation(n.nation)));
+    m.append(el("span", "obs-dot"), tag);
+    m.title = `#${n.rank} ${formatNation(n.nation)}${n.username ? ` · ${n.username}` : ""}`
+      + (n.eliminated ? " · fallen" : ` · ${n.popularity}%`);
     return m;
   }));
+  layoutObsMarkers();
+}
+
+/** Where a label may sit around its nation's dot, in order of preference; then the same again, further out (twice). */
+const TAG_PLACES = ["s", "n", "e", "w", "se", "ne", "sw", "nw"];
+
+const overlapArea = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+  * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+/**
+ * Places each nation's label around its dot so labels don't cover each other, other dots or run off the map.
+ * Neighbours such as Israel, Iran, Pakistan and India sit close together, and how close depends on the screen,
+ * so this measures and tries each place in turn (the most crowded nations first), keeping the first that is free, or else the least
+ * crowded one. Runs whenever the markers change and when the map changes size.
+ */
+function layoutObsMarkers() {
+  if (!$("obsMap").getBoundingClientRect().width) return;
+  // Flag and code if they all fit; else the code alone.
+  $("obsMarkers").classList.remove("compact");
+  if (placeObsTags() > 0) {
+    $("obsMarkers").classList.add("compact");
+    placeObsTags();
+  }
+}
+
+/** Places every label, returning how much they still collide (0: not at all). */
+function placeObsTags() {
+  const bounds = $("obsMap").getBoundingClientRect();
+  let collisions = 0;
+  const dots = [...document.querySelectorAll("#obsMarkers .obs-dot")].map((d) => d.getBoundingClientRect());
+  const taken = [...dots];
+  // The most crowded first, while they still have the most room to choose from.
+  const crowd = (i) => dots.filter((d) => Math.hypot(d.x - dots[i].x, d.y - dots[i].y) < 160).length;
+  const tags = [...document.querySelectorAll("#obsMarkers .obs-tag")]
+    .map((tag, i) => ({ tag, crowd: crowd(i), i }))
+    .sort((a, b) => b.crowd - a.crowd || a.i - b.i)
+    .map((t) => t.tag);
+  for (const tag of tags) {
+    let best = null;
+    search:
+    for (const ring of ["", " far", " farther"]) {
+      for (const place of TAG_PLACES) {
+        tag.className = `obs-tag pos-${place}${ring}`;
+        const r = tag.getBoundingClientRect();
+        const offMap = Math.max(0, bounds.left - r.left) + Math.max(0, r.right - bounds.right)
+          + Math.max(0, bounds.top - r.top) + Math.max(0, r.bottom - bounds.bottom);
+        const cost = taken.reduce((sum, t) => sum + overlapArea(r, t), 0) + offMap * 1000;
+        if (!best || cost < best.cost) best = { cost, className: tag.className, rect: r };
+        if (cost === 0) break search;
+      }
+    }
+    tag.className = best.className;
+    taken.push(best.rect);
+    collisions += best.cost;
+    drawLeader(tag.parentElement, tag);
+  }
+  return collisions;
+}
+
+/** A thin line from the dot to its label, when the label had to move away from it. */
+function drawLeader(marker, tag) {
+  let line = marker.querySelector(".obs-leader");
+  const at = marker.getBoundingClientRect();   // the marker is a zero-size point on the map
+  const r = tag.getBoundingClientRect();
+  const x = Math.max(r.left, Math.min(at.left, r.right)) - at.left;
+  const y = Math.max(r.top, Math.min(at.top, r.bottom)) - at.top;
+  const length = Math.hypot(x, y);
+  if (length < 20) {
+    line?.remove();
+    return;
+  }
+  if (!line) {
+    line = el("span", "obs-leader");
+    marker.prepend(line);   // under the dot
+  }
+  line.style.width = `${length.toFixed(1)}px`;
+  line.style.transform = `rotate(${Math.atan2(y, x).toFixed(3)}rad)`;
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -407,6 +483,9 @@ function flashForNews(n) {
 }
 
 function initObserver() {
+  new ResizeObserver(() => layoutObsMarkers()).observe($("obsMap"));
+  // Labels are measured: measure again once the pixel fonts have arrived and changed their widths.
+  document.fonts?.addEventListener("loadingdone", () => layoutObsMarkers());
   $("obsLeaveBtn").addEventListener("click", () => {
     if (confirm("Stop watching this game? You can watch it again from Open games.")) stopWatching();
   });
