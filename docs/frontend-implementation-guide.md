@@ -40,7 +40,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 | List games | `GET /games` | yes | → `GameListing[]` `{id, status, createdAt, adminUsername?, nations, maxNations, joined, watching}` — every lobby and every game under way (to rejoin, or to watch) |
 | Create game | `POST /games` | no | → `GameResponse` (then join it: the first joiner is the admin) |
 | Game status | `GET /games/{gameId}` | yes | → `GameResponse` — poll in the lobby for `RUNNING`; gives `currentTick` for the election freeze |
-| Roster | `GET /games/{gameId}/players` | yes | → `GamePlayerSummary[]` `{id, username, nation?, popularity, eliminated, admin}` — use for the target picker |
+| Roster | `GET /games/{gameId}/players` | yes | → `GamePlayerSummary[]` `{id, username, nation?, popularity, eliminated, admin, palaceValue, score}` — use for the target picker and the leaderboard |
 | Join game | `POST /games/{gameId}/players` | yes | no body → `PlayerResponse` (**save `id` as your playerId**; first joiner is admin) |
 | Start game | `POST /games/{gameId}/start` | yes | admin only → `GameResponse` |
 | Pause / Resume | `POST /games/{gameId}/pause` `…/resume` | yes | admin only |
@@ -212,7 +212,7 @@ The observer screen is built for a wide window (about 1280px and up; narrower on
 - **Middle**: a stylised world map with every nation's marker (a dot coloured by popularity, and a flag with the ISO code, placed so labels never overlap; hover for rank, name and popularity), dashed red lines between
   nations at war, a dot travelling along the arc for every move in flight, and a flash where a strike lands (a
   white one for a warhead). PAUSED / GAME OVER / waiting banners sit on top.
-- **Right**: the scoreboard, ranked by palace value, then popularity; fallen nations last, with a ▲/▼ for nations
+- **Right**: the scoreboard, ranked by score (see [the score](#the-score)), then popularity; fallen nations last, with a ▲/▼ for nations
   that climbed or fell over the last five minutes.
 
 Poll `GET /games/{gameId}/observer-view` every few seconds. It carries **only what every nation can see**:
@@ -220,13 +220,24 @@ Poll `GET /games/{gameId}/observer-view` every few seconds. It carries **only wh
 | Field | What |
 |---|---|
 | `game` | `GameResponse` (status, ticks, pause and speed, for the countdowns) |
-| `nations` | `ObservedNation[]` `{playerId, nation, username, avatarUrl?, popularity, eliminated, palaceValue, rank}`, ranked. Never cash, forces or buildings |
+| `nations` | `ObservedNation[]` `{playerId, nation, username, avatarUrl?, popularity, eliminated, palaceValue, score, rank}`, ranked. Never cash, forces or buildings themselves; the score sums them up |
 | `wars` | `ObservedWar[]` `{playerA, playerB}`, each pair once |
 | `inFlight` | `ObservedMove[]` `{id, actionType, actorPlayerId, targetPlayerId, landsInMillis}`: announced moves only (`ATTACK`, `LAUNCH_ASAT`), soonest first. Nukes are not announced, so they show only when they land, in the news; spy operations never show |
 | `news` | `ObservedNews[]` `{id, type, actorPlayerId?, targetPlayerId?, headline, gameTime}`: the last 40 PUBLIC headlines, newest first |
 | `un`, `worldEvents` | `UnOverview` and `WorldEventOverview` as everyone sees them (no per-viewer cooldown) |
 
 `landsInMillis` stands still while the game is paused, like `incoming` on a nation's own state.
+
+### The score
+
+Every leaderboard (the players' LEADERBOARD panel, the crown on each nation's row, the game master's NATIONS table
+and the observer's scoreboard) ranks by `score` from the roster (`GamePlayerSummary.score`, `ObservedNation.score`),
+fallen nations last. The server sums, at today's catalog prices: the palace value x `game.palace.score-weight` (2.5),
+every completed research level, every unit (infantry, tanks, drones, air defense, bombers, special ops, nuclear subs,
+fission and fusion warheads, satellites), buildings (farms, factories, robot factories, banks, monuments, radars, and
+research labs beyond the first at their rising prices), land gained beyond the start (reclaimed or won) at the
+reclaiming price, the Mars rocket parts built, and spies plus counter-intelligence. Cash never counts. Hovering a
+score shows the palace's own worth (`palaceValue`).
 
 ---
 

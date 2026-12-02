@@ -282,7 +282,9 @@ function renderObsBoard() {
       li.append(el("span", `obs-trend ${before > n.rank ? "up" : "down"}`, before > n.rank ? "▲" : "▼"));
     }
     const score = el("span", "obs-score");
-    score.append(el("span", "obs-value", fmtCash(n.palaceValue ?? 0)));
+    const value = el("span", "obs-value", fmtCash(n.score ?? 0));
+    value.title = `Score · palace worth ${fmtCash(n.palaceValue ?? 0)}`;
+    score.append(value);
     if (n.eliminated) {
       score.append(el("span", "tag bad", "FALLEN"));
     } else {

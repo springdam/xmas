@@ -182,7 +182,7 @@ public class PalaceService {
         damage(targetId, properties.getVandalismDamage(), "Vandals defaced");
     }
 
-    /** What the palace is worth: the price of every tier built, part by part. The leaderboard score. */
+    /** What the palace is worth: the price of every tier built, part by part. Part of the leaderboard score. */
     public long value(PlayerPalaceEntity palace) {
         long total = 0;
         for (PalacePart part : PalacePart.values()) {

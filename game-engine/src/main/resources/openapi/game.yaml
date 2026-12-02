@@ -1045,7 +1045,15 @@ components:
         palaceValue:
           type: integer
           format: int64
-          description: What the nation's palace is worth (price of every tier built); the leaderboard score.
+          description: What the nation's palace is worth (price of every tier built).
+        score:
+          type: integer
+          format: int64
+          description: >
+            The leaderboard score: the palace value x game.palace.score-weight (2.5), plus completed research
+            (every level), the army (every unit type, warheads and satellites), buildings, land gained beyond the
+            start, the Mars rocket parts built, and spies plus counter-intelligence, all at today's prices. Never
+            cash.
     EconomyResponse:
       type: object
       required:
@@ -1927,6 +1935,7 @@ components:
         - popularity
         - eliminated
         - palaceValue
+        - score
         - rank
       properties:
         playerId:
@@ -1946,12 +1955,16 @@ components:
         palaceValue:
           type: integer
           format: int64
+        score:
+          type: integer
+          format: int64
+          description: The leaderboard score (see GamePlayerSummary.score).
         rank:
           type: integer
           format: int32
           description: >
-            1 for the leader. Standing nations by palace value, then popularity; fallen nations after them, by
-            palace value. Cash never counts: it is secret.
+            1 for the leader. Standing nations by score, then popularity; fallen nations after them, by score.
+            Cash never counts: it is secret.
     ObservedWar:
       type: object
       required:

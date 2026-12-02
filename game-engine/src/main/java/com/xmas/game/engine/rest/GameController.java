@@ -24,6 +24,7 @@ import com.xmas.game.engine.domain.PalacePart;
 import com.xmas.game.engine.domain.PalaceStyle;
 import com.xmas.game.engine.mapper.GameMapper;
 import com.xmas.game.engine.palace.PalaceService;
+import com.xmas.game.engine.score.ScoreService;
 import com.xmas.game.engine.space.JpaSpaceGateway;
 import com.xmas.game.engine.space.SpaceIntelService;
 import com.xmas.game.engine.service.GameService;
@@ -47,6 +48,7 @@ public class GameController implements GameApi {
     private final UpkeepService upkeepService;
     private final PopularityBoostService popularityBoostService;
     private final PalaceService palaceService;
+    private final ScoreService scoreService;
     private final com.xmas.game.engine.config.PopularityProperties popularityProperties;
     private final JpaSpaceGateway spaceGateway;
     private final SpaceIntelService spaceIntelService;
@@ -104,6 +106,7 @@ public class GameController implements GameApi {
         return ResponseEntity.ok(players.stream()
                 .map(player -> GameMapper.toGamePlayerSummary(player, usernames.get(player.getAccountId()))
                         .palaceValue(palaceService.value(player.getId()))
+                        .score(scoreService.score(player.getId()))
                         .avatarUrl(avatars.containsKey(player.getAccountId())
                                 ? "/account/%s/avatar?v=%d".formatted(player.getAccountId(),
                                         avatars.get(player.getAccountId()).toEpochMilli())

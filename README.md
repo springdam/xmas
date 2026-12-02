@@ -39,8 +39,17 @@ Data lives in memory either way and is lost when the server stops.
 Anyone logged in can **WATCH** a game from the Open games list, in the lobby or while it runs, instead of playing
 in it. The observer gets a wide, big-screen view: what is going on (world events, UN votes, armies on the march,
 the news) on the left, a world map with every nation, its wars and the moves in flight in the middle, and the
-scoreboard (palace value) on the right. Observers see only public information: no cash, no secret news, no nukes
+scoreboard (the score, below) on the right. Observers see only public information: no cash, no secret news, no nukes
 until they land. API and details: [frontend guide §4 Observer](docs/frontend-implementation-guide.md#observer).
+
+## The score
+
+The leaderboard (players, game master and observers alike) ranks nations by their **score**: what they have built
+up, at today's catalog prices. The palace counts 2.5x its value (`game.palace.score-weight`); everything else
+counts once: completed research (every level reached), the army (every unit type, nuclear subs, warheads and
+satellites included), buildings (research labs beyond the first at their rising prices), land gained beyond the start
+(reclaimed or won, at the reclaiming price), the Mars rocket parts built and spies plus counter-intelligence. Cash
+never counts. `GET /games/{gameId}/players` returns it as `score` next to `palaceValue`.
 
 ## The UN
 

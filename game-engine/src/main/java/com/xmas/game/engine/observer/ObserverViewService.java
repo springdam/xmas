@@ -8,6 +8,7 @@ import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.entity.PlayerRelationEntity;
 import com.xmas.game.engine.palace.PalaceService;
 import com.xmas.game.engine.repository.PendingActionRepository;
+import com.xmas.game.engine.score.ScoreService;
 import com.xmas.game.engine.service.GameService;
 import com.xmas.game.engine.un.UnService;
 import com.xmas.game.engine.worldevent.WorldEventService;
@@ -41,12 +42,13 @@ public class ObserverViewService {
 
     private final GameService gameService;
     private final PalaceService palaceService;
+    private final ScoreService scoreService;
     private final PendingActionRepository pendingActionRepository;
     private final NewsService newsService;
     private final UnService unService;
     private final WorldEventService worldEventService;
 
-    public record Nation(PlayerEntity player, long palaceValue, int rank) {
+    public record Nation(PlayerEntity player, long palaceValue, long score, int rank) {
     }
 
     public record War(UUID playerA, UUID playerB) {
@@ -70,28 +72,33 @@ public class ObserverViewService {
     }
 
     /**
-     * Standing nations first, by palace value (what the players' own leaderboard ranks by), then popularity; the
-     * fallen after them, by palace value. Cash is secret, so it never decides anything here.
+     * Standing nations first, by score (what the players' own leaderboard ranks by), then popularity; the fallen
+     * after them, by score. Cash is secret, so it never decides anything here.
      */
-    static List<Nation> rank(List<PlayerEntity> players, Map<UUID, Long> palaceValues) {
+    static List<Nation> rank(List<PlayerEntity> players, Map<UUID, Long> scores, Map<UUID, Long> palaceValues) {
         Comparator<PlayerEntity> order = Comparator
                 .comparing(PlayerEntity::isEliminated)
-                .thenComparing((PlayerEntity p) -> palaceValues.getOrDefault(p.getId(), 0L), Comparator.reverseOrder())
+                .thenComparing((PlayerEntity p) -> scores.getOrDefault(p.getId(), 0L), Comparator.reverseOrder())
                 .thenComparing(PlayerEntity::getPopularity, Comparator.reverseOrder())
                 .thenComparing(p -> p.getNation() == null ? "" : p.getNation().name());
         List<PlayerEntity> sorted = players.stream().sorted(order).toList();
         List<Nation> ranked = new ArrayList<>();
         for (int i = 0; i < sorted.size(); i++) {
             PlayerEntity p = sorted.get(i);
-            ranked.add(new Nation(p, palaceValues.getOrDefault(p.getId(), 0L), i + 1));
+            ranked.add(new Nation(p, palaceValues.getOrDefault(p.getId(), 0L), scores.getOrDefault(p.getId(), 0L),
+                    i + 1));
         }
         return ranked;
     }
 
     private List<Nation> scoreboard(List<PlayerEntity> players) {
+        Map<UUID, Long> scores = new LinkedHashMap<>();
         Map<UUID, Long> values = new LinkedHashMap<>();
-        players.forEach(p -> values.put(p.getId(), palaceService.value(p.getId())));
-        return rank(players, values);
+        players.forEach(p -> {
+            scores.put(p.getId(), scoreService.score(p.getId()));
+            values.put(p.getId(), palaceService.value(p.getId()));
+        });
+        return rank(players, scores, values);
     }
 
     /** Every pair of nations at war, once each. */
