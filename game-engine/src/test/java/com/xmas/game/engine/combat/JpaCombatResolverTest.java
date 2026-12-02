@@ -104,6 +104,32 @@ class JpaCombatResolverTest {
     }
 
     @Test
+    void anArmyStillFightsWhenItsLeaderHasFallen() {
+        JpaCombatResolver resolver = resolver(0.5, 50);
+        attacker.setEliminated(true);
+
+        resolver.resolveAttack(attackerId, defenderId, 100);
+
+        assertThat(defender.getPopularity()).isEqualTo(45);   // the battle was won all the same
+        verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
+                org.mockito.ArgumentMatchers.startsWith("USA attacked DENMARK"), any());
+    }
+
+    @Test
+    void anArmyStillStrikesANationThatHasAlreadyFallen() {
+        defender.setEliminated(true);
+        int buildingsBefore = defenderEco.getFarms() + defenderEco.getFactories()
+                + defenderEco.getRobotFactories() + defenderEco.getBanks();
+
+        resolver(0.5, 50, 0, 0.0).resolveAttack(attackerId, defenderId, 100);
+
+        assertThat(defenderEco.getFarms() + defenderEco.getFactories() + defenderEco.getRobotFactories()
+                + defenderEco.getBanks()).isLessThan(buildingsBefore);
+        verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
+                org.mockito.ArgumentMatchers.startsWith("USA attacked DENMARK"), any());
+    }
+
+    @Test
     void onlyTheShareOfTheArmySentFightsAndCanBeLost() {
         // 100 infantry, half sent against 100 defenders: whatever happens, the 50 at home survive.
         JpaCombatResolver resolver = resolver(0.99, 100, 100, 0.99);

@@ -442,6 +442,56 @@ class GameTickServiceTest {
         assertThat(pending.getStatus()).isEqualTo(PendingActionStatus.PENDING);
     }
 
+    /**
+     * Armies and warheads already on their way still arrive when their sender is toppled, even in the very tick
+     * it happens, and when their target has already fallen: the tick completes them rather than cancelling them.
+     */
+    @Test
+    void tick_attacksAndStrikesInFlightStillLandAfterADefeat() {
+        for (ActionType type : List.of(ActionType.ATTACK, ActionType.SPECIAL_WEAPON_ATTACK,
+                ActionType.THERMONUCLEAR_STRIKE)) {
+            UUID gameId = UUID.randomUUID();
+            GameEntity game = GameEntity.builder()
+                    .id(gameId).status(GameStatus.RUNNING).currentTick(0)
+                    .gameTime(Instant.now()).tickDurationMillis(5000).createdAt(Instant.now())
+                    .build();
+            // The sender's people topple them this tick; the target fell earlier.
+            PlayerEntity sender = PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId)
+                    .nation(Nation.USA).popularity(0).build();
+            PlayerEntity target = PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId)
+                    .nation(Nation.DENMARK).popularity(0).eliminated(true).build();
+            PendingActionEntity inFlight = PendingActionEntity.builder()
+                    .id(UUID.randomUUID()).actorPlayerId(sender.getId()).targetPlayerId(target.getId())
+                    .actionType(type).quantity(2)
+                    .startedAt(Instant.now().minusSeconds(120)).completesAt(Instant.now().minusSeconds(1))
+                    .status(PendingActionStatus.PENDING)
+                    .build();
+            ActionHandler handler = mock(ActionHandler.class);
+
+            when(gameRepository.findByStatus(GameStatus.RUNNING)).thenReturn(List.of(game));
+            when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
+            when(playerRepository.findByGameId(gameId)).thenReturn(List.of(sender, target));
+            when(playerRepository.findById(sender.getId())).thenReturn(Optional.of(sender));
+            when(playerRepository.findById(target.getId())).thenReturn(Optional.of(target));
+            when(pendingActionRepository
+                    .findByStatusAndCompletesAtLessThanEqualOrderByCompletesAt(eq(PendingActionStatus.PENDING), any()))
+                    .thenReturn(List.of(inFlight));
+            when(handlerRegistry.get(type)).thenReturn(handler);
+            when(definitionCatalog.getDefinition(type))
+                    .thenReturn(ActionDefinition.builder().actionType(type).build());
+
+            tickService.tick();
+
+            assertThat(sender.isEliminated()).as("%s: the sender fell this tick", type).isTrue();
+            org.mockito.ArgumentCaptor<ActionContext> landed = org.mockito.ArgumentCaptor.forClass(ActionContext.class);
+            verify(handler).onComplete(landed.capture());
+            assertThat(landed.getValue().getActorPlayerId()).as(type.name()).isEqualTo(sender.getId());
+            assertThat(landed.getValue().getTargetPlayerId()).as(type.name()).isEqualTo(target.getId());
+            assertThat(landed.getValue().getQuantity()).as(type.name()).isEqualTo(2);
+            assertThat(inFlight.getStatus()).as(type.name()).isEqualTo(PendingActionStatus.COMPLETED);
+        }
+    }
+
     // ---- Unrest and monuments ----
 
     private GameEntity atTick(long tick) {

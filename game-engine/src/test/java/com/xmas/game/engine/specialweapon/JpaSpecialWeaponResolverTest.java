@@ -261,6 +261,72 @@ class JpaSpecialWeaponResolverTest {
         assertThat(attacker.getPopularity()).isEqualTo(40);   // its own -10 for launching, not the -3 everyone takes
     }
 
+    // ----- Strikes in the air when a leader falls -----
+
+    @Test
+    void warheadsStillLandWhenTheirLauncherHasFallen() {
+        for (boolean fusion : new boolean[] {false, true}) {
+            Strike strike = strike(fusion, true, false);
+            assertThat(strike.defenderMilitary().getInfantry()).as(fusion ? "fusion" : "fission").isLessThan(100);
+            assertThat(strike.defender().getPopularity()).as(fusion ? "fusion" : "fission").isLessThan(80);
+            // A fallen leader has no people left to answer to: only the living lose popularity.
+            assertThat(strike.attacker().getPopularity()).as(fusion ? "fusion" : "fission").isEqualTo(80);
+            verify(strike.news()).record(any(), any(), eq(NewsVisibility.PUBLIC), eq(strike.attacker().getId()),
+                    eq(strike.defender().getId()), any(), any());
+        }
+    }
+
+    @Test
+    void warheadsStillLandOnANationThatHasAlreadyFallen() {
+        for (boolean fusion : new boolean[] {false, true}) {
+            Strike strike = strike(fusion, false, true);
+            assertThat(strike.defenderMilitary().getInfantry()).as(fusion ? "fusion" : "fission").isLessThan(100);
+            assertThat(strike.attacker().getPopularity()).as(fusion ? "fusion" : "fission").isLessThan(80);
+            verify(strike.news()).record(any(), any(), eq(NewsVisibility.PUBLIC), eq(strike.attacker().getId()),
+                    eq(strike.defender().getId()), any(), any());
+        }
+    }
+
+    private record Strike(PlayerEntity attacker, PlayerEntity defender, PlayerMilitaryEntity defenderMilitary,
+                          NewsService news) {
+    }
+
+    /** One undefended warhead landing, from and on leaders at 80% who may already have fallen. */
+    private Strike strike(boolean fusion, boolean attackerFallen, boolean defenderFallen) {
+        UUID attackerId = UUID.randomUUID();
+        UUID defenderId = UUID.randomUUID();
+        UUID gameId = UUID.randomUUID();
+        PlayerRepository playerRepository = mock(PlayerRepository.class);
+        PlayerMilitaryRepository militaryRepo = mock(PlayerMilitaryRepository.class);
+        PlayerEconomyRepository economyRepo = mock(PlayerEconomyRepository.class);
+        NewsService news = mock(NewsService.class);
+        com.xmas.game.engine.research.ResearchModifierService modifiers =
+                mock(com.xmas.game.engine.research.ResearchModifierService.class);
+        when(modifiers.warheadMultiplier(any())).thenReturn(1);
+        when(modifiers.popularityDamageMultiplier(any())).thenReturn(1.0);
+        PlayerEntity attacker = PlayerEntity.builder().id(attackerId).gameId(gameId).nation(Nation.USA)
+                .popularity(80).eliminated(attackerFallen).build();
+        PlayerEntity defender = PlayerEntity.builder().id(defenderId).gameId(gameId).nation(Nation.RUSSIA)
+                .popularity(80).eliminated(defenderFallen).build();
+        PlayerMilitaryEntity defenderMilitary = PlayerMilitaryEntity.builder()
+                .playerId(defenderId).infantry(100).tanks(40).build();
+        when(playerRepository.findById(attackerId)).thenReturn(Optional.of(attacker));
+        when(playerRepository.findById(defenderId)).thenReturn(Optional.of(defender));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(attacker, defender));
+        when(militaryRepo.findById(defenderId)).thenReturn(Optional.of(defenderMilitary));
+        when(economyRepo.findById(defenderId)).thenReturn(Optional.of(PlayerEconomyEntity.builder()
+                .playerId(defenderId).farms(10).factories(10).build()));
+        GameRepository gameRepo = mock(GameRepository.class);
+        when(gameRepo.findById(gameId)).thenReturn(Optional.empty());
+
+        new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
+                () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, news,
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
+                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class))
+                .launch(attackerId, defenderId, 1, fusion);
+        return new Strike(attacker, defender, defenderMilitary, news);
+    }
+
     // ----- The launcher's worst case (the client refuses a launch that would topple the launcher with it) -----
 
     /** Propaganda Ministry levels 0..3, as configured. */
