@@ -533,6 +533,12 @@ game:
         targeted: false
         public-visibility: false
         description: "You lose much less popularity from enemy attacks, nukes and sabotage."
+      research-imperial-cult:
+        cost-cash: 150000
+        duration-millis: 360000
+        targeted: false
+        public-visibility: false
+        description: "Your people worship their leader: popularity can rise 20 points above 100%. It raises the ceiling, not popularity itself."
       declare-war:
         cost-cash: 0
         duration-millis: 0

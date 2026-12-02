@@ -42,6 +42,7 @@ public class PalaceService {
     private final NewsService newsService;
     private final RandomSource random;
     private final GameClockProperties clock;
+    private final com.xmas.game.engine.research.ResearchModifierService researchModifiers;
 
     /** The player's palace, created bare on first use. */
     @Transactional
@@ -116,7 +117,7 @@ public class PalaceService {
         // The people admire a grander palace: an upgrade lifts popularity, more for the finer tiers.
         int gain = popularityFor(next);
         int before = player.getPopularity();
-        player.setPopularity(Popularity.clamp(before + gain));
+        player.setPopularity(Popularity.change(before, gain, researchModifiers.popularityCapBonus(playerId)));
         playerRepository.save(player);
         int lifted = player.getPopularity() - before;
         newsService.record(player.getGameId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, playerId, null,

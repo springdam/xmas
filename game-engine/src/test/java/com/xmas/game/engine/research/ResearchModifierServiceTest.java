@@ -52,4 +52,13 @@ class ResearchModifierServiceTest {
         assertThat(service.popularityDamageMultiplier(player)).isEqualTo(0.40);
         assertThat(service.warheadMultiplier(player)).isEqualTo(3);
     }
+
+    @Test
+    void imperialCultRaisesThePopularityCeilingByTwentyPoints() {
+        when(repository.findByPlayerIdAndResearchType(eq(player), any())).thenReturn(Optional.empty());
+        assertThat(service.popularityCapBonus(player)).isZero();
+
+        researched(ActionType.RESEARCH_IMPERIAL_CULT, 1);
+        assertThat(service.popularityCapBonus(player)).isEqualTo(20);
+    }
 }

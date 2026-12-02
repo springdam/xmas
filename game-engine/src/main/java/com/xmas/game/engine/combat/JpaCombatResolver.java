@@ -97,7 +97,7 @@ public class JpaCombatResolver implements CombatResolver {
                     popularityProperties.getAttackVictimPenalty()
                             * Math.pow(popularityProperties.getAttackPenaltyDecay(), defender.getWarStrain()));
             int before = defender.getPopularity();
-            defender.setPopularity(Popularity.clamp(before - (int) Math.round(
+            defender.setPopularity(Popularity.lose(before, (int) Math.round(
                     decayed * researchModifierService.popularityDamageMultiplier(defenderPlayerId))));
             popularityLost = before - defender.getPopularity();
             defender.setWarStrain(defender.getWarStrain() + 1);

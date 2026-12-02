@@ -287,7 +287,7 @@ public class UnService {
         proposal.setClosedTick(game.getCurrentTick());
         proposal.setVetoedByPlayerId(voter.getId());
         proposalRepository.save(proposal);
-        voter.setPopularity(Popularity.clamp(voter.getPopularity() - properties.getVetoPopularityCost()));
+        voter.setPopularity(Popularity.lose(voter.getPopularity(), properties.getVetoPopularityCost()));
         playerRepository.save(voter);
         newsService.record(game.getId(), NewsType.UN, NewsVisibility.PUBLIC, voter.getId(), proposal.getTargetPlayerId(),
                 "%s vetoes %s at the UN. World opinion sours on %s.".formatted(voter.getNation(),
@@ -356,8 +356,8 @@ public class UnService {
         String nation = target == null ? null : String.valueOf(target.getNation());
         return switch (proposal.getType()) {
             case CONDEMNATION -> {
-                target.setPopularity(Popularity.clamp(
-                        target.getPopularity() - properties.getCondemnationPopularityPenalty()));
+                target.setPopularity(Popularity.lose(
+                        target.getPopularity(), properties.getCondemnationPopularityPenalty()));
                 playerRepository.save(target);
                 yield "%s's people turn against their leader.".formatted(nation);
             }

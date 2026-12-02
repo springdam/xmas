@@ -54,7 +54,8 @@ class PalaceServiceTest {
         GameRepository gameRepository = mock(GameRepository.class);
         when(gameRepository.findById(gameId)).thenReturn(Optional.empty());
         service = new PalaceService(palaceRepository, playerRepository, gameRepository,
-                new PalaceProperties(), newsService, () -> roll, new GameClockProperties());
+                new PalaceProperties(), newsService, () -> roll, new GameClockProperties(),
+                mock(com.xmas.game.engine.research.ResearchModifierService.class));
     }
 
     @Test

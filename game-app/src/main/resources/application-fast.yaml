@@ -112,6 +112,8 @@ game:
         duration-millis: 0
       research-propaganda-ministry:
         duration-millis: 0
+      research-imperial-cult:
+        duration-millis: 0
       space-launch-tower:
         duration-millis: 0
       space-engines:

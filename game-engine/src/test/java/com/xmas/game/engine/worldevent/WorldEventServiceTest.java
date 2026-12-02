@@ -96,7 +96,8 @@ class WorldEventServiceTest {
         when(espionageRepository.findById(any())).thenAnswer(i -> Optional.ofNullable(spies.get(i.<UUID>getArgument(0))));
 
         service = new WorldEventService(eventRepository, playerRepository, gameRepository, economyRepository,
-                militaryRepository, espionageRepository, () -> roll, properties, newsService, headlines);
+                militaryRepository, espionageRepository, () -> roll, properties, newsService, headlines,
+                mock(com.xmas.game.engine.research.ResearchModifierService.class));
     }
 
     /** Two real-world headlines for the tests: one mixed and timed, one a one-off fine. */

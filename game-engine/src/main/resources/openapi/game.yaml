@@ -896,6 +896,12 @@ components:
           type: integer
           format: int32
           description: Parades left before an election is required (only on your own state).
+        popularityCap:
+          type: integer
+          format: int32
+          description: >-
+            The highest popularity gains can bring you to (only on your own state): 100, raised by Imperial Cult
+            research. Losses can still take you down to 0.
     GamePlayerSummary:
       type: object
       required:

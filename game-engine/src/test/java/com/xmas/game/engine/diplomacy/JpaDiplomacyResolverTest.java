@@ -44,6 +44,7 @@ class JpaDiplomacyResolverTest {
 
     private final PlayerRepository playerRepository = mock(PlayerRepository.class);
     private final PlayerRelationRepository relationRepository = mock(PlayerRelationRepository.class);
+    private final ResearchModifierService modifiers = mock(ResearchModifierService.class);
 
     private PlayerEntity actor;
     private PlayerEntity target;
@@ -77,7 +78,6 @@ class JpaDiplomacyResolverTest {
                 .gameTime(Instant.parse("2026-01-01T00:00:00Z")).build();
         GameRepository gameRepository = mock(GameRepository.class);
         when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
-        ResearchModifierService modifiers = mock(ResearchModifierService.class);
         when(modifiers.paradePraiseDecay(any(), anyDouble())).thenAnswer(inv -> inv.getArgument(1));
 
         PopularityProperties properties = new PopularityProperties();
@@ -94,7 +94,40 @@ class JpaDiplomacyResolverTest {
         catalog.reload();
         resolver = new JpaDiplomacyResolver(playerRepository, relationRepository, gameRepository,
                 properties, mock(NewsService.class), new PopularityBoostService(properties, modifiers, unService, worldEventService), mock(PalaceService.class),
-                research, catalog);
+                research, catalog, modifiers);
+    }
+
+    @Test
+    void gainsStopAtOneHundredWithoutImperialCult() {
+        actor.setPopularity(97);
+
+        resolver.holdFeast(actorId);   // +6
+
+        assertThat(actor.getPopularity()).isEqualTo(100);
+    }
+
+    @Test
+    void imperialCultLetsGainsRiseToTheHigherCeiling() {
+        when(modifiers.popularityCapBonus(actorId)).thenReturn(20);
+        actor.setPopularity(97);
+
+        resolver.holdFeast(actorId);   // +6: past 100
+        assertThat(actor.getPopularity()).isEqualTo(103);
+
+        actor.setPopularity(117);
+        actor.setLastFeastTick(null);
+        resolver.holdFeast(actorId);   // +6: stops at 120
+        assertThat(actor.getPopularity()).isEqualTo(120);
+    }
+
+    @Test
+    void praiseRespectsTheCeilingOfTheLeaderPraisedNotThePraiser() {
+        when(modifiers.popularityCapBonus(actorId)).thenReturn(20);
+        target.setPopularity(99);
+
+        resolver.praiseLeader(actorId, targetId);   // the target has no Imperial Cult
+
+        assertThat(target.getPopularity()).isEqualTo(100);
     }
 
     @Test

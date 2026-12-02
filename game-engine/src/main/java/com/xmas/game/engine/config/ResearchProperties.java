@@ -50,4 +50,6 @@ public class ResearchProperties {
     private List<Double> massMediaDecay = List.of(0.75, 0.85, 0.92);
     /** RESEARCH_PROPAGANDA_MINISTRY: fraction of popularity damage you take from enemy actions. */
     private List<Double> propagandaDamageMultiplier = List.of(0.80, 0.60, 0.40);   // 20%, 40%, 60% less
+    /** RESEARCH_IMPERIAL_CULT: points popularity may rise above 100 (it raises the ceiling, not popularity). */
+    private List<Integer> imperialCultPopularityCap = List.of(20);
 }

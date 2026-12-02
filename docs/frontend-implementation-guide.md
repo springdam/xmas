@@ -74,7 +74,8 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 // PlayerResponse (also nested as PlayerStateResponse.player)
 { "id": "uuid", "gameId": "uuid", "accountId": "uuid", "nation": "USA",
   "cash": 1500000, "popularity": 50, "admin": false, "eliminated": false,
-  "popularityBoostCount": 0, "frozenUntilTick": 0 }
+  "popularityBoostCount": 0, "frozenUntilTick": 0,
+  "popularityCap": 100 }   // own state only: 120 with Imperial Cult
 
 // PlayerStateResponse — the sub-objects are ABSENT (undefined) in the limited view
 { "player": { ... },
@@ -245,6 +246,8 @@ function renderDashboard(me) {
 ```
 
 Popularity is the key stat to surface prominently (it drives income and vulnerability). A colored bar (green ≥ 50, amber 25–49, red < 25) reads well on a phone. Below 25% a leader can be assassinated; at 0% the government falls.
+
+**Ceiling.** Gains stop at `player.popularityCap`: 100%, or more for a leader with `RESEARCH_IMPERIAL_CULT` (+20 by default). Finishing the research adds no popularity: it only raises how high parades, feasts and the rest can take you. Run your own bar from 0 to the cap. Other nations' popularity can also read above 100%, so cap their bars at full width.
 
 **Rest point and monuments.** The people settle at `economy.popularityRestPoint`: 50, plus 5 per monument, at most 75.
 

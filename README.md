@@ -102,6 +102,9 @@ The GM draws a random one, searches them or browses them by theme (CONTROL → W
 - **Public feast** (`HOLD_FEAST`): costs the action's price ($20k) plus 5% of the treasury, +6 popularity,
   once every 10 minutes.
 - **Palace**: an upgrade lifts popularity at once by `game.palace.popularity-per-tier` (+1 wood … +4 gold).
+- **Imperial Cult** (`RESEARCH_IMPERIAL_CULT`, `game.research.imperial-cult-popularity-cap`): raises the leader's
+  popularity ceiling from 100 to 120. It adds no popularity itself; gains simply stop higher. Losses still only stop
+  at 0, and unrest keeps pulling a leader above 75% down.
 
 - **Research labs** (`BUILD_RESEARCH_LAB`, `game.research.research-lab-*`): a nation starts with one lab and may
   build up to five. Each lab runs one more research project at a time and makes research 7.5% faster (five labs:

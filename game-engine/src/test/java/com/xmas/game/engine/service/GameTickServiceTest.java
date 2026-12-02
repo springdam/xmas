@@ -482,6 +482,13 @@ class GameTickServiceTest {
     }
 
     @Test
+    void aboveOneHundredUnrestTakesOnePointNotTheExcess() {
+        PlayerEntity worshipped = withPopularity(115);              // only possible with Imperial Cult
+        tickService.unrest(atTick(30), worshipped, 0);
+        assertThat(worshipped.getPopularity()).isEqualTo(114);
+    }
+
+    @Test
     void belowTheRestPointMonumentsPullPopularityBackUp() {
         PlayerEntity one = withPopularity(40);
         tickService.unrest(atTick(120), one, 1);                    // one monument: every 240 ticks

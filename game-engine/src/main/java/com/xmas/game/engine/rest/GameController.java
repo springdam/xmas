@@ -55,6 +55,7 @@ public class GameController implements GameApi {
     private final com.xmas.game.engine.research.JpaResearchGateway researchGateway;
     private final com.xmas.game.actions.state.PlayerStateGateway playerStateGateway;
     private final com.xmas.game.engine.specialweapon.JpaSpecialWeaponResolver specialWeaponResolver;
+    private final com.xmas.game.engine.research.ResearchModifierService researchModifierService;
 
     @Override
     public ResponseEntity<GameResponse> createGame() {
@@ -192,7 +193,9 @@ public class GameController implements GameApi {
             state.getPlayer()
                     .nextParadeGain(popularityBoostService.nextParadeGain(player))
                     .paradeReadyAtTick(popularityBoostService.paradeReadyAtTick(player))
-                    .paradesLeft(popularityBoostService.paradesLeft(player));
+                    .paradesLeft(popularityBoostService.paradesLeft(player))
+                    .popularityCap(com.xmas.game.engine.domain.Popularity.cap(
+                            researchModifierService.popularityCapBonus(playerId)));
             // Your satellites: which rivals they watch, out of how many slots.
             state.satelliteWatch(spaceIntelService.watched(playerId))
                     .satelliteSlots(gameService.getSpecialWeapons(playerId).getEspionageSatellites()

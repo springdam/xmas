@@ -64,6 +64,7 @@ public class WorldEventService {
     private final WorldEventProperties properties;
     private final NewsService newsService;
     private final HeadlineCatalog headlines;
+    private final com.xmas.game.engine.research.ResearchModifierService researchModifiers;
 
     /**
      * An event the game master can start: {@code forbids} lists what it stops while in force, and
@@ -489,7 +490,7 @@ public class WorldEventService {
     }
 
     private void addPopularity(PlayerEntity player, int change) {
-        player.setPopularity(Popularity.clamp(player.getPopularity() + change));
+        player.setPopularity(Popularity.change(player.getPopularity(), change, researchModifiers.popularityCapBonus(player.getId())));
         playerRepository.save(player);
     }
 

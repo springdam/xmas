@@ -1059,15 +1059,19 @@ function renderNation(me) {
 
   // Popularity
   const pop = p.popularity;
+  // Gains stop at the cap: 100%, more with Imperial Cult. The bar runs from 0 to the cap.
+  const cap = Math.max(100, p.popularityCap ?? 100);
+  const onBar = (v) => `${Math.max(0, Math.min(100, (v / cap) * 100))}%`;
   $("popValue").textContent = `${pop}%`;
-  $("popFill").style.width = `${Math.max(0, Math.min(100, pop))}%`;
+  $("popFill").style.width = onBar(pop);
   $("popFill").className = `popfill ${popLevel(pop)}`;
   $("popBar").setAttribute("aria-valuenow", pop);
+  $("popBar").setAttribute("aria-valuemax", cap);
   // Where the people settle: 50, raised by monuments. Unrest above it, monuments pull you up below it.
   const rest = me.economy?.popularityRestPoint;
-  $("popRest").textContent = rest != null ? `· RESTS AT ${rest}%` : "";
+  $("popRest").textContent = (rest != null ? `· RESTS AT ${rest}%` : "") + (cap > 100 ? ` · MAX ${cap}%` : "");
   $("popRestMark").hidden = rest == null;
-  if (rest != null) $("popRestMark").style.left = `${rest}%`;
+  if (rest != null) $("popRestMark").style.left = onBar(rest);
   // The same two numbers in the top bar, which stays put while the page scrolls.
   $("barCash").textContent = fmtShortCash(p.cash);
   $("barCash").title = fmtCash(p.cash);
@@ -1718,7 +1722,7 @@ function renderGmRoster(nations, info) {
       if (st && st.player.frozenUntilTick > info.currentTick) top.append(el("span", "tag warn", "ELECTION"));
       const bar = el("span", "minibar");
       const fill = el("span", popLevel(p.popularity));
-      fill.style.width = `${p.popularity}%`;
+      fill.style.width = `${Math.min(100, p.popularity)}%`;
       bar.append(fill);
       top.append(bar, el("span", "pct", `${p.popularity}%`), el("span", "cash", st ? fmtShortCash(st.player.cash) : ""));
     }
@@ -1813,7 +1817,7 @@ function renderGmTable(nations, info) {
     if (!out) {
       const bar = el("span", "minibar");
       const fill = el("span", popLevel(st.player.popularity));
-      fill.style.width = `${st.player.popularity}%`;
+      fill.style.width = `${Math.min(100, st.player.popularity)}%`;
       bar.append(fill);
       pop.append(bar, el("span", "pct", `${st.player.popularity}%`));
       const before = then?.rows[id]?.pop;
@@ -2500,6 +2504,8 @@ const WARNINGS = {
   HOLD_ELECTION: "Resets your parade bonus, but freezes all non-military actions for a while.",
   HOLD_PARADE: "Each parade adds less than the last; crowds slowly recover over time. One parade every 3 minutes.",
   HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
+  RESEARCH_IMPERIAL_CULT: "You gain no popularity when it completes: parades, feasts and the rest simply stop at the higher ceiling. "
+    + "Unrest still pulls you down above your rest point, fastest above 75%.",
   RECLAIM_LAND: "Each reclaimed plot is one more building slot for good; it doesn't use up a plot itself. Ten at most.",
   BUILD_RESEARCH_LAB: "Each lab runs one more research project at a time and makes research 7.5% faster. The 2nd costs $75k, then $150k, $300k and $600k for the 5th.",
   DEMOLISH_FARM: "Torn down at once, with no refund. The land is free to build on. " + FOOD_RULE,
@@ -3106,7 +3112,7 @@ function renderTargets() {
     if (p.popularity < VULNERABLE_BELOW) row.append(el("span", "tag bad", "WEAK"));
     const bar = el("span", "minibar");
     const fill = el("span", popLevel(p.popularity));
-    fill.style.width = `${p.popularity}%`;
+    fill.style.width = `${Math.min(100, p.popularity)}%`;
     bar.append(fill);
     row.append(bar, el("span", "pct", `${p.popularity}%`));
     return row;
@@ -3856,7 +3862,7 @@ function nationHead(p) {
   for (const r of unOn(p.id)) if (UN_TAGS[r.type]) head.append(el("span", "tag warn", UN_TAGS[r.type]));
   const bar = el("span", "minibar");
   const fill = el("span", popLevel(p.popularity));
-  fill.style.width = `${p.popularity}%`;
+  fill.style.width = `${Math.min(100, p.popularity)}%`;
   bar.append(fill);
   head.append(bar, el("span", "pct", `${p.popularity}%`));
   return head;

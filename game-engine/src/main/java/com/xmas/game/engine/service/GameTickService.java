@@ -97,12 +97,12 @@ public class GameTickService {
             long every = pop > popularityProperties.getHighUnrestAbove()
                     ? popularityProperties.getHighUnrestTicks() : popularityProperties.getUnrestTicks();
             if (tick % every == 0) {
-                player.setPopularity(Popularity.clamp(pop - 1));
+                player.setPopularity(Popularity.lose(pop, 1));
             }
         } else if (pop < rest && monuments > 0) {
             long every = Math.max(1, popularityProperties.getMonumentRecoveryTicks() / monuments);
             if (tick % every == 0) {
-                player.setPopularity(Popularity.clamp(pop + 1));
+                player.setPopularity(Popularity.change(pop, 1, researchModifierService.popularityCapBonus(player.getId())));
             }
         }
     }

@@ -91,7 +91,7 @@ public class JpaSatelliteGateway implements SatelliteGateway {
     public void announceAsat(UUID actorId, UUID targetId) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        actor.setPopularity(Popularity.clamp(actor.getPopularity() - properties.getAsatPopularityCost()));
+        actor.setPopularity(Popularity.lose(actor.getPopularity(), properties.getAsatPopularityCost()));
         playerRepository.save(actor);
         newsService.record(actor.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC, actorId, targetId,
                 "%s launched an anti-satellite missile at %s's satellites (-%d popularity for %s)."

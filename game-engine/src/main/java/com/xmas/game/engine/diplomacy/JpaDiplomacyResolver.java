@@ -40,6 +40,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
     private final PalaceService palaceService;
     private final ResearchGateway researchGateway;
     private final ActionDefinitionCatalog catalog;
+    private final com.xmas.game.engine.research.ResearchModifierService researchModifiers;
 
     @Override
     @Transactional(readOnly = true)
@@ -55,7 +56,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         setRelation(actorId, targetId, RelationStatus.WAR);
-        actor.setPopularity(Popularity.clamp(actor.getPopularity() - properties.getDeclareWarPenalty()));
+        actor.setPopularity(Popularity.lose(actor.getPopularity(), properties.getDeclareWarPenalty()));
         playerRepository.save(actor);
         record(actor, target, NewsVisibility.PUBLIC,
                 "%s declared war on %s.".formatted(actor.getNation(), target.getNation()));
@@ -73,7 +74,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         if (endedLongWar) {
             palaceService.award(actorId, "ending the war with %s".formatted(target.getNation()));
         }
-        actor.setPopularity(Popularity.clamp(actor.getPopularity() + properties.getDeclarePeaceBonus()));
+        actor.setPopularity(Popularity.change(actor.getPopularity(), properties.getDeclarePeaceBonus(), researchModifiers.popularityCapBonus(actorId)));
         playerRepository.save(actor);
         record(actor, target, NewsVisibility.PUBLIC,
                 "%s made peace with %s.".formatted(actor.getNation(), target.getNation()));
@@ -88,7 +89,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         // Only a real gift wins favour at home, and it wears off like parades do.
         if (amount >= properties.getSendMoneyBonusMinAmount()) {
             int gain = boosts.gain(properties.getSendMoneyBonus(), actor.getPopularityBoostCount(), actorId);
-            actor.setPopularity(Popularity.clamp(actor.getPopularity() + gain));
+            actor.setPopularity(Popularity.change(actor.getPopularity(), gain, researchModifiers.popularityCapBonus(actorId)));
             actor.setPopularityBoostCount(actor.getPopularityBoostCount() + 1);
         }
         playerRepository.save(target);
@@ -122,7 +123,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
     public void holdParade(UUID actorId) {
         PlayerEntity actor = player(actorId);
         int gain = boosts.nextParadeGain(actor);
-        actor.setPopularity(Popularity.clamp(actor.getPopularity() + gain));
+        actor.setPopularity(Popularity.change(actor.getPopularity(), gain, researchModifiers.popularityCapBonus(actorId)));
         actor.setPopularityBoostCount(actor.getPopularityBoostCount() + 1);
         actor.setLastParadeTick(currentTick(actor));
         actor.setParadesSinceElection(actor.getParadesSinceElection() + 1);
@@ -138,7 +139,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         int gain = boosts.gainFor(target, properties.getPraiseBonus(), actorId);
-        target.setPopularity(Popularity.clamp(target.getPopularity() + gain));
+        target.setPopularity(Popularity.change(target.getPopularity(), gain, researchModifiers.popularityCapBonus(targetId)));
         target.setPopularityBoostCount(target.getPopularityBoostCount() + 1);
         playerRepository.save(target);
         record(actor, target, NewsVisibility.PUBLIC,
@@ -185,7 +186,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
     public void holdFeast(UUID actorId) {
         PlayerEntity actor = player(actorId);
         int before = actor.getPopularity();
-        actor.setPopularity(Popularity.clamp(before + properties.getFeastBonus()));
+        actor.setPopularity(Popularity.change(before, properties.getFeastBonus(), researchModifiers.popularityCapBonus(actorId)));
         actor.setLastFeastTick(currentTick(actor));
         playerRepository.save(actor);
         newsService.record(actor.getGameId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, actorId, null,

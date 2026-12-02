@@ -65,6 +65,7 @@ public enum ActionType {
     RESEARCH_PRAETORIAN_GUARD(ActionCategory.RESEARCH),
     RESEARCH_MASS_MEDIA(ActionCategory.RESEARCH),
     RESEARCH_PROPAGANDA_MINISTRY(ActionCategory.RESEARCH),
+    RESEARCH_IMPERIAL_CULT(ActionCategory.RESEARCH),
 
     DECLARE_WAR(ActionCategory.DIPLOMACY),
     DECLARE_PEACE(ActionCategory.DIPLOMACY),

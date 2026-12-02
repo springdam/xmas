@@ -80,6 +80,12 @@ public class ResearchModifierService {
         return value(properties.getMassMediaDecay(), level(playerId, ActionType.RESEARCH_MASS_MEDIA), baseDecay);
     }
 
+    /** How far above 100% Imperial Cult lets this leader's popularity rise (0 without it). */
+    @Transactional(readOnly = true)
+    public int popularityCapBonus(UUID playerId) {
+        return value(properties.getImperialCultPopularityCap(), level(playerId, ActionType.RESEARCH_IMPERIAL_CULT), 0);
+    }
+
     @Transactional(readOnly = true)
     public double popularityDamageMultiplier(UUID playerId) {
         return value(properties.getPropagandaDamageMultiplier(),
