@@ -36,6 +36,8 @@ game:
     hardened-unit-loss-share: 0.5         # stealth bombers and special ops lose half what troops lose to a strike
     early-warning-nuke-delay-millis: 60000    # each early warning radar: strikes on its nation land 1 minute later
     early-warning-attack-delay-millis: 30000  # ... and attacks 30 seconds later
+    last-stand-millis: 600000             # a fallen nation's nuclear sub can fire for 10 minutes (game speed)...
+    last-stand-warheads: 2                # ...at most this many warheads in all
   combat:
     missile-battery-defense: 10     # defensive power per defensive drone unit (a tank defends with 3)
   account:
@@ -59,6 +61,7 @@ game:
     tank: 20
     stealth-bomber: 60
     special-ops: 35
+    nuclear-sub: 400      # a submarine at sea: $4,800 a minute
     desertion-fraction: 0.1
   research:
     max-research-labs: 5                                   # a nation starts with one research lab and may run five
@@ -271,6 +274,14 @@ game:
         targeted: false
         public-visibility: false
         description: "Recruit a special ops unit: elite troops that hit harder per dollar than anything else. Attack 9, defence 5; they beat stealth bombers and lose to infantry."
+      build-nuclear-sub:
+        cost-cash: 500000
+        duration-millis: 600000
+        targeted: false
+        public-visibility: false
+        max-total: 1
+        required-research: RESEARCH_NUCLEAR_SUBMARINES
+        description: "Build a nuclear submarine: it never fights and battles and strikes can't find it. If your nation falls, it can still fire up to 2 of your warheads at anyone for 10 minutes, until its food runs out. Costly to keep at sea."
       attack:
         cost-cash: 15000
         duration-millis: 60000
@@ -539,6 +550,13 @@ game:
         targeted: false
         public-visibility: false
         description: "Your people worship their leader: popularity can rise 20 points above 100%. It raises the ceiling, not popularity itself."
+      research-nuclear-submarines:
+        cost-cash: 350000
+        duration-millis: 900000
+        targeted: false
+        public-visibility: false
+        required-research: RESEARCH_NUCLEAR_PROGRAM
+        description: "Unlock the nuclear submarine: a hidden boat that can still launch your warheads after your nation falls. Needs the fission program."
       declare-war:
         cost-cash: 0
         duration-millis: 0

@@ -60,6 +60,8 @@ class GameTickServiceTest {
     private ResearchModifierService researchModifierService;
     private NewsService newsService;
     private PlayerMilitaryRepository militaryRepository;
+    private final com.xmas.game.engine.specialweapon.LastStandService lastStandService =
+            mock(com.xmas.game.engine.specialweapon.LastStandService.class);
     private UnService unService;
     private WorldEventService worldEventService;
     private GameTickService tickService;
@@ -92,7 +94,7 @@ class GameTickServiceTest {
                 pendingActionRepository, incomeService, handlerRegistry,
                 definitionCatalog, researchModifierService, new PopularityProperties(), newsService,
                 militaryRepository, new UpkeepService(new UpkeepProperties()), mock(PalaceService.class), unService,
-                worldEventService, new GameClockProperties());
+                worldEventService, new GameClockProperties(), lastStandService);
     }
 
     @Test
@@ -245,6 +247,8 @@ class GameTickServiceTest {
         assertThat(player.isEliminated()).isTrue();
         verify(newsService).record(eq(gameId), any(), any(), eq(playerId), isNull(),
                 eq("IRAN's people rose up and toppled their leader: popularity hit zero."), any());
+        // A nuclear submarine at sea gets its chance as the government falls.
+        verify(lastStandService).onDefeat(game, player);
     }
 
     @Test
@@ -309,6 +313,28 @@ class GameTickServiceTest {
 
         // income 125 + 2*60 = 245; upkeep 10*5 + 5*20 + 2*60 + 1*35 = 305
         assertThat(player.getCash()).isEqualTo(9_940);
+    }
+
+    @Test
+    void tick_aNuclearSubIsCostlyToKeep() {
+        PlayerEntity player = armedPlayer(10_000, PlayerMilitaryEntity.builder().nuclearSubs(1));
+
+        tickService.tick();
+
+        // income 245; upkeep 400 for the sub
+        assertThat(player.getCash()).isEqualTo(9_845);
+    }
+
+    @Test
+    void tick_aSubmarineAtSeaNeverDeserts() {
+        PlayerEntity player = armedPlayer(0, PlayerMilitaryEntity.builder().infantry(500).nuclearSubs(1));
+        PlayerMilitaryEntity military = militaryRepository.findById(player.getId()).orElseThrow();
+
+        tickService.tick();
+
+        assertThat(player.getCash()).isZero();
+        assertThat(military.getInfantry()).isEqualTo(450);
+        assertThat(military.getNuclearSubs()).isEqualTo(1);
     }
 
     @Test

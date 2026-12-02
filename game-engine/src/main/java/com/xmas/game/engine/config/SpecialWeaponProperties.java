@@ -52,4 +52,10 @@ public class SpecialWeaponProperties {
     /** Each early warning radar a nation has delays strikes on it by this much, and attacks by the second. */
     private long earlyWarningNukeDelayMillis = 60000;
     private long earlyWarningAttackDelayMillis = 30000;
+    /**
+     * A fallen nation's nuclear submarine may still launch its warheads for this long after the fall (at normal
+     * game speed: until its food runs out), at most lastStandWarheads of them in all.
+     */
+    private long lastStandMillis = 600000;
+    private int lastStandWarheads = 2;
 }

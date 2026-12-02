@@ -7,9 +7,9 @@ import lombok.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * Army upkeep: every tick a nation pays for its infantry, tanks, stealth bombers and special
- * ops. Defenses (batteries), spies and ninja bodyguards are free. A nation that can't pay loses a
- * share of each unit type to desertion.
+ * Army upkeep: every tick a nation pays for its infantry, tanks, stealth bombers, special ops and
+ * nuclear subs. Defenses (batteries), spies and ninja bodyguards are free. A nation that can't pay loses a
+ * share of each fighting unit type to desertion (a submarine at sea has nowhere to desert to).
  */
 @Service
 @RequiredArgsConstructor
@@ -35,7 +35,8 @@ public class UpkeepService {
         return military.getInfantry() * properties.getInfantry()
                 + military.getTanks() * properties.getTank()
                 + military.getStealthBombers() * properties.getStealthBomber()
-                + military.getSpecialOps() * properties.getSpecialOps();
+                + military.getSpecialOps() * properties.getSpecialOps()
+                + military.getNuclearSubs() * properties.getNuclearSub();
     }
 
     /** Removes the deserting share of each unit type (at least one of any type still standing). */

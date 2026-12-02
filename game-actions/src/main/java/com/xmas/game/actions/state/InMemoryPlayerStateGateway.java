@@ -2,10 +2,12 @@ package com.xmas.game.actions.state;
 
 import com.xmas.game.actions.domain.ActionCategory;
 import com.xmas.game.actions.domain.ActionType;
+import com.xmas.game.common.error.BadRequestException;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -19,10 +21,30 @@ public class InMemoryPlayerStateGateway implements PlayerStateGateway {
 
     private final Map<UUID, Long> cash = new ConcurrentHashMap<>();
     private final Map<UUID, Map<ActionType, Integer>> assets = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> lastStand = new ConcurrentHashMap<>();
+    private final Set<UUID> fallen = ConcurrentHashMap.newKeySet();
+
+    /** Test helper: the nation falls; with {@code lastStandWarheads} > 0 its submarine may still fire that many. */
+    public void fall(UUID playerId, int lastStandWarheads) {
+        fallen.add(playerId);
+        lastStand.put(playerId, lastStandWarheads);
+    }
 
     @Override
     public void assertCanAct(UUID playerId) {
-        // In-memory test gateway: all players may act.
+        if (fallen.contains(playerId)) {
+            throw new BadRequestException("This nation's government has collapsed and can no longer act");
+        }
+    }
+
+    @Override
+    public int lastStandWarheadsLeft(UUID playerId) {
+        return lastStand.getOrDefault(playerId, 0);
+    }
+
+    @Override
+    public void useLastStandWarheads(UUID playerId, int warheads) {
+        lastStand.merge(playerId, -warheads, Integer::sum);
     }
 
     @Override

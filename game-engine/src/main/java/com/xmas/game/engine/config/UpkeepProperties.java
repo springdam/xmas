@@ -14,6 +14,8 @@ public class UpkeepProperties {
     private long tank = 20;
     private long stealthBomber = 60;
     private long specialOps = 35;
+    /** A nuclear submarine at sea is costly to keep: crew, reactor and food. */
+    private long nuclearSub = 400;
 
     /** Share of each unit type that deserts in a tick the nation can't pay its army. */
     private double desertionFraction = 0.1;

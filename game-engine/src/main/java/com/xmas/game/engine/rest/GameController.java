@@ -56,6 +56,7 @@ public class GameController implements GameApi {
     private final com.xmas.game.actions.state.PlayerStateGateway playerStateGateway;
     private final com.xmas.game.engine.specialweapon.JpaSpecialWeaponResolver specialWeaponResolver;
     private final com.xmas.game.engine.research.ResearchModifierService researchModifierService;
+    private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
 
     @Override
     public ResponseEntity<GameResponse> createGame() {
@@ -212,6 +213,12 @@ public class GameController implements GameApi {
                     .map(i -> new IncomingAttack(i.id(), i.actorPlayerId(), i.actionType().name(), i.landsInMillis())
                             .quantity(i.quantity()))
                     .toList());
+            // A fallen nation's submarine, while it is still at sea.
+            com.xmas.game.engine.entity.GameEntity game = gameService.getGame(player.getGameId());
+            if (lastStandService.atSea(game, player)) {
+                state.lastStand(new com.xmas.game.engine.api.model.LastStand(
+                        lastStandService.remaining(player), lastStandService.millisLeft(game, player)));
+            }
         }
         return ResponseEntity.ok(state);
     }

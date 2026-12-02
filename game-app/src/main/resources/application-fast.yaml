@@ -74,6 +74,8 @@ game:
         duration-millis: 0
       build-fusion-nuke:
         duration-millis: 0
+      build-nuclear-sub:
+        duration-millis: 0
       steal-technology:
         duration-millis: 5000
       assassinate-leader:
@@ -113,6 +115,8 @@ game:
       research-propaganda-ministry:
         duration-millis: 0
       research-imperial-cult:
+        duration-millis: 0
+      research-nuclear-submarines:
         duration-millis: 0
       space-launch-tower:
         duration-millis: 0

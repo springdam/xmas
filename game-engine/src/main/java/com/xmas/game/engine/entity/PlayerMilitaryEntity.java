@@ -39,4 +39,8 @@ public class PlayerMilitaryEntity {
 
     @Column(name = "special_ops", nullable = false)
     private int specialOps;
+
+    /** Nuclear submarines: they never fight, and battles and strikes can't find them (see the last stand). */
+    @Column(name = "nuclear_subs", nullable = false)
+    private int nuclearSubs;
 }

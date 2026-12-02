@@ -1070,6 +1070,12 @@ components:
         specialOps:
           type: integer
           format: int32
+        nuclearSubs:
+          type: integer
+          format: int32
+          description: >-
+            Nuclear submarines. They never fight, and battles and nuke strikes can't find them. If the nation
+            falls, one at sea can still launch a few warheads for a while (see lastStand).
         upkeepPerTick:
           type: integer
           format: int64
@@ -1308,6 +1314,26 @@ components:
           description: Announced attacks on their way to you, soonest first. Only on your own state.
           items:
             $ref: '#/components/schemas/IncomingAttack'
+        lastStand:
+          $ref: '#/components/schemas/LastStand'
+    LastStand:
+      type: object
+      description: >-
+        Only on your own state, and only after your nation fell with a nuclear submarine at sea, until its food
+        runs out: the sub may launch up to warheadsLeft of your fission or fusion warheads at any standing nation,
+        as a regular SPECIAL_WEAPON_ATTACK / THERMONUCLEAR_STRIKE (POST /actions) at the usual price.
+      required:
+        - warheadsLeft
+        - endsInMillis
+      properties:
+        warheadsLeft:
+          type: integer
+          format: int32
+          description: How many more warheads the sub may launch (it has already fired the rest).
+        endsInMillis:
+          type: integer
+          format: int64
+          description: Real time until the food runs out; it stands still while the game is paused.
     IncomingAttack:
       type: object
       required:

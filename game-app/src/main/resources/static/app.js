@@ -787,10 +787,112 @@ function showDefeat() {
 function hideDefeat() {
   $("defeat").hidden = true;
   $("defeat").classList.remove("shown");
+  $("lastStand").hidden = true;
+  lastStand.view = null;
   defeatFor = null;
 }
 
+// ---------- The last stand: a fallen nation's nuclear submarine ----------
+
+/** The submarine's latest state from the server, and when it arrived (its countdown runs on from there). */
+const lastStand = { view: null, at: 0, paused: false, sig: null };
+
+/** Up to two last warheads, at any standing nation, until the sub's food runs out. */
+function renderLastStand(me, roster, info) {
+  const view = me.lastStand;
+  $("lastStand").hidden = !view;
+  lastStand.view = view || null;
+  if (!view) return;
+  lastStand.at = Date.now();
+  lastStand.paused = info.status !== "RUNNING";
+  const w = me.specialWeapons || {};
+  const kinds = [["SPECIAL_WEAPON_ATTACK", "FISSION", w.nukes ?? 0], ["THERMONUCLEAR_STRIKE", "FUSION", w.fusionNukes ?? 0]]
+    .filter(([, , n]) => n > 0);
+  const targets = roster.filter((p) => !p.admin && !p.eliminated && p.id !== state.playerId);
+  // Rebuild the pickers only when the choices change, so a pick in progress isn't reset by the poll.
+  const sig = JSON.stringify([view.warheadsLeft, kinds, targets.map((p) => p.id)]);
+  if (sig !== lastStand.sig) {
+    lastStand.sig = sig;
+    const keep = (sel) => sel.value;
+    const [target, kind, count] = [keep($("lsTarget")), keep($("lsKind")), keep($("lsCount"))];
+    $("lsTarget").replaceChildren(...targets.map((p) => {
+      const o = el("option", "", `${formatNation(p.nation)} · ${p.username}`);
+      o.value = p.id;
+      return o;
+    }));
+    $("lsKind").replaceChildren(...kinds.map(([type, label, n]) => {
+      const o = el("option", "", `${label} (${n})`);
+      o.value = type;
+      return o;
+    }));
+    for (const [sel, value] of [[$("lsTarget"), target], [$("lsKind"), kind]]) {
+      if ([...sel.options].some((o) => o.value === value)) sel.value = value;
+    }
+    fillLastStandCount(count);
+  }
+  tickLastStand();
+}
+
+/** How many of the chosen warheads the sub may fire: what is left of its two, and of that kind in stock. */
+function fillLastStandCount(keep) {
+  const view = lastStand.view;
+  const w = game.me?.specialWeapons || {};
+  const stock = $("lsKind").value === "THERMONUCLEAR_STRIKE" ? (w.fusionNukes ?? 0) : (w.nukes ?? 0);
+  const most = Math.min(view?.warheadsLeft ?? 0, stock);
+  $("lsCount").replaceChildren(...Array.from({ length: most }, (_, i) => {
+    const o = el("option", "", String(i + 1));
+    o.value = String(i + 1);
+    return o;
+  }));
+  if (keep && Number(keep) <= most) $("lsCount").value = keep;
+}
+
+/** The countdown and what the sub can still do, once a second. */
+function tickLastStand() {
+  const view = lastStand.view;
+  if (!view || $("lastStand").hidden) return;
+  const left = Math.max(0, view.endsInMillis - (lastStand.paused ? 0 : Date.now() - lastStand.at));
+  const canFire = view.warheadsLeft > 0 && $("lsKind").options.length > 0 && $("lsTarget").options.length > 0;
+  let info;
+  if (left <= 0) info = "Its food has run out.";
+  else if (view.warheadsLeft <= 0) info = `It has fired its last warheads. Food for ${fmtClock(left)}.`;
+  else if (!$("lsKind").options.length) info = `It can launch ${view.warheadsLeft} more, but you have no warheads left. Food for ${fmtClock(left)}.`;
+  else {
+    const price = state.actions.find((d) => d.actionType === "SPECIAL_WEAPON_ATTACK")?.costCash;
+    info = `It can launch ${view.warheadsLeft} more warhead${view.warheadsLeft === 1 ? "" : "s"} at anyone. `
+      + `Food for ${fmtClock(left)}${lastStand.paused ? " (paused)" : ""}.`
+      + (price ? ` Launch costs ${fmtCash(price)} a warhead; you have ${fmtCash(game.me?.player?.cash ?? 0)}.` : "");
+  }
+  $("lastStandInfo").textContent = info;
+  $("lastStandForm").hidden = !canFire || left <= 0;
+  $("lsLaunch").disabled = lastStand.paused;
+}
+
+async function launchLastStand() {
+  const type = $("lsKind").value;
+  const target = $("lsTarget").value;
+  const quantity = Number($("lsCount").value);
+  if (!type || !target || !quantity) return;
+  const name = $("lsTarget").selectedOptions[0]?.textContent || "them";
+  if (!confirm(`Launch ${quantity} ${type === "THERMONUCLEAR_STRIKE" ? "fusion" : "fission"} warhead${quantity === 1 ? "" : "s"} at ${name}?`)) return;
+  const msg = $("lastStandMsg");
+  try {
+    const result = await busy([$("lsLaunch")],
+      () => api("POST", "/actions", { gameId: state.gameId, actionType: type, targetPlayerId: target, quantity }));
+    const flight = Math.max(0, Date.parse(result.completesAt) - serverNow());
+    msg.className = "last-stand-msg";
+    msg.textContent = `Launched. ${quantity === 1 ? "The warhead lands" : "They land"} in ${fmtClock(flight)}.`;
+    gamePoller.now();
+  } catch (e) {
+    msg.className = "last-stand-msg bad";
+    msg.textContent = e.message || String(e);
+  }
+}
+
 function initDefeat() {
+  $("lsKind").addEventListener("change", () => fillLastStandCount($("lsCount").value));
+  $("lsLaunch").addEventListener("click", launchLastStand);
+  setInterval(tickLastStand, 1000);
   $("defeatLobby").addEventListener("click", (e) => {
     e.preventDefault();
     leaveGameScreen();
@@ -833,7 +935,10 @@ async function pollGame() {
 
   const adminView = me.player.admin && !me.player.nation;
   // A fallen player sees the screen fade to black (unless the whole game is over: then the results show).
-  if (!adminView && me.player.eliminated && info.status !== "ENDED") showDefeat();
+  if (!adminView && me.player.eliminated && info.status !== "ENDED") {
+    showDefeat();
+    renderLastStand(me, roster, info);
+  }
   applyRole(adminView);
   if (unOverview && !adminView) un.overview = unOverview;   // before rendering: it dims UN-banned actions
   if (worldEvents) events.overview = worldEvents;           // likewise for world events
@@ -895,7 +1000,7 @@ function selectTab(name) {
 
 const SECTIONS = [
   { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["monuments", "Monuments"], ["earlyWarningRadars", "Radars"], ["fed", "Fed ind."]] },
-  { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Drones"]] },
+  { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Drones"], ["nuclearSubs", "Nuclear subs"]] },
   { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"]] },
   { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
   { key: "protection", title: "PROTECTION", fields: [["doublegangers", "Doubles"], ["bunkers", "Bunkers"], ["ninjaBodyguards", "Ninjas"]] },
@@ -1909,7 +2014,7 @@ function nationDetail(st, info) {
       ["Land", `${e.landInUse}/${e.landCapacity}`]]),
     block("MILITARY", [["Infantry", m.infantry], ["Tanks", m.tanks], ["Drones", m.missileBatteries],
       ["Nuke def.", m.airDefenseBatteries], ["Bombers", m.stealthBombers], ["Spec. ops", m.specialOps],
-      ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
+      ["Nuclear subs", m.nuclearSubs ?? 0], ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
     block("COVERT & NUKES", [["Spies", s.spies], ["Secret police", s.counterIntel], ["Satellites", w.espionageSatellites],
       ["Fission", w.nukes], ["Fusion", w.fusionNukes ?? 0]]),
     block("LEADER", [["Popularity", `${st.player.popularity}%`], ["Ninjas", pr.ninjaBodyguards],
@@ -2453,6 +2558,7 @@ const LABELS = {
   BUILD_AIR_DEFENSE_BATTERY: "BUILD ICBM/NUKE DEFENCE BATTERY",
   HIRE_COUNTER_INTEL: "HIRE SECRET POLICE",
   BUILD_FUSION_NUKE: "BUILD FUSION WARHEAD",
+  BUILD_NUCLEAR_SUB: "BUILD NUCLEAR SUBMARINE",
   ATTACK: "ATTACK",
 };
 
@@ -2465,6 +2571,7 @@ const OWNED = {
   RECRUIT_INFANTRY: ["military", "infantry"], RECRUIT_TANK: ["military", "tanks"],
   BUILD_MISSILE_BATTERY: ["military", "missileBatteries"], BUILD_AIR_DEFENSE_BATTERY: ["military", "airDefenseBatteries"],
   BUILD_STEALTH_BOMBER: ["military", "stealthBombers"], RECRUIT_SPECIAL_OPS: ["military", "specialOps"],
+  BUILD_NUCLEAR_SUB: ["military", "nuclearSubs"],
   BUILD_ESPIONAGE_SATELLITE: ["specialWeapons", "espionageSatellites"], BUILD_NUKE: ["specialWeapons", "nukes"], BUILD_FUSION_NUKE: ["specialWeapons", "fusionNukes"],
   HIRE_SPIES: ["espionage", "spies"], HIRE_COUNTER_INTEL: ["espionage", "counterIntel"],
   HIRE_DOUBLEGANGER: ["protection", "doublegangers"], BUILD_SECRET_BUNKER: ["protection", "bunkers"],
@@ -2537,6 +2644,12 @@ const WARNINGS = {
   RECRUIT_TANK: UPKEEP_RULE,
   BUILD_STEALTH_BOMBER: UPKEEP_RULE,
   RECRUIT_SPECIAL_OPS: UPKEEP_RULE,
+  BUILD_NUCLEAR_SUB: "One per nation. It never fights: attacks and nukes can't find it, and it doesn't defend you. "
+    + "Its only use comes if your nation falls: for 10 minutes after (until its food runs out) you can still launch "
+    + "up to 2 of your fission or fusion warheads at anyone, from your defeat screen, at the usual price. "
+    + "Keep warheads and cash in hand for it. It is never lost, but its upkeep is steep and runs every tick.",
+  RESEARCH_NUCLEAR_SUBMARINES: "Unlocks the nuclear submarine: a last strike from beyond the grave. "
+    + "Needs the fission program.",
   DEMOLISH_FACTORY: "Torn down at once, with no refund. The land is free to build on.",
   DEMOLISH_ROBOT_FACTORY: "Torn down at once, with no refund. The land is free to build on.",
   DEMOLISH_BANK: "Torn down at once, with no refund. The land is free to build on.",

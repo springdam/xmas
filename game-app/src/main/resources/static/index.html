@@ -442,6 +442,18 @@
   <div class="defeat-text">
     <h2 id="defeatTitle" class="hd defeat-rip">RIP</h2>
     <p>You were defeated.</p>
+    <!-- A nuclear submarine at sea: up to two last warheads, until its food runs out -->
+    <section id="lastStand" class="last-stand" aria-labelledby="lastStandTitle" hidden>
+      <h3 id="lastStandTitle" class="hd">YOUR SUBMARINE IS STILL AT SEA</h3>
+      <p id="lastStandInfo" aria-live="polite"></p>
+      <div id="lastStandForm" class="last-stand-form">
+        <label>TARGET <select id="lsTarget"></select></label>
+        <label>WARHEADS <select id="lsKind"></select></label>
+        <label>HOW MANY <select id="lsCount"></select></label>
+        <button id="lsLaunch" class="btn pri" type="button">LAUNCH</button>
+      </div>
+      <p id="lastStandMsg" class="last-stand-msg" role="status"></p>
+    </section>
     <a href="#" id="defeatLobby" class="defeat-link">Return to lobby</a>
   </div>
 </div>

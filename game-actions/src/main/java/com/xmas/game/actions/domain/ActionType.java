@@ -24,6 +24,7 @@ public enum ActionType {
     BUILD_AIR_DEFENSE_BATTERY(ActionCategory.ARMY),
     BUILD_STEALTH_BOMBER(ActionCategory.ARMY),
     RECRUIT_SPECIAL_OPS(ActionCategory.ARMY),
+    BUILD_NUCLEAR_SUB(ActionCategory.ARMY),       // never fights: a fallen nation's last strike
 
     BUILD_ESPIONAGE_SATELLITE(ActionCategory.SPECIAL_WEAPONS),
     POINT_SATELLITE(ActionCategory.SPECIAL_WEAPONS),
@@ -66,6 +67,7 @@ public enum ActionType {
     RESEARCH_MASS_MEDIA(ActionCategory.RESEARCH),
     RESEARCH_PROPAGANDA_MINISTRY(ActionCategory.RESEARCH),
     RESEARCH_IMPERIAL_CULT(ActionCategory.RESEARCH),
+    RESEARCH_NUCLEAR_SUBMARINES(ActionCategory.RESEARCH),
 
     DECLARE_WAR(ActionCategory.DIPLOMACY),
     DECLARE_PEACE(ActionCategory.DIPLOMACY),
@@ -107,6 +109,11 @@ public enum ActionType {
                  INFILTRATE_SPACE_PROGRAM, ASSASSINATE_LEADER, VANDALIZE_PALACE, TOPPLE_MONUMENT -> true;
             default -> false;
         };
+    }
+
+    /** A launch of warheads at a rival: fission or fusion. */
+    public boolean isNuclearStrike() {
+        return this == SPECIAL_WEAPON_ATTACK || this == THERMONUCLEAR_STRIKE;
     }
 
     /** The quantity when a request gives none: an attack's is the share of the army sent, all of it by default. */

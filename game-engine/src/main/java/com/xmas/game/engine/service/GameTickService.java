@@ -57,6 +57,7 @@ public class GameTickService {
     private final UnService unService;
     private final WorldEventService worldEventService;
     private final GameClockProperties clockProperties;
+    private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
 
     @Transactional
     public void tick() {
@@ -165,6 +166,7 @@ public class GameTickService {
     /** Ends the player's game; {@code headline} has one %s for the nation. */
     private void overthrow(GameEntity game, PlayerEntity player, String headline) {
         player.setEliminated(true);
+        lastStandService.onDefeat(game, player);
         playerRepository.save(player);
         newsService.record(game.getId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, player.getId(), null,
                 headline.formatted(player.getNation()), game.getGameTime());

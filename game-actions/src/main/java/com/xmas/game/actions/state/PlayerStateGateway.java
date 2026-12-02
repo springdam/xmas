@@ -71,4 +71,16 @@ public interface PlayerStateGateway {
     default int takenThisGame(UUID playerId, ActionType type) {
         return 0;
     }
+
+    /**
+     * Warheads a fallen nation's nuclear submarine may still launch: while its last-stand window is open (and the
+     * game runs), the cap less what it has fired. 0 for every nation still standing, and once the window shuts.
+     */
+    default int lastStandWarheadsLeft(UUID playerId) {
+        return 0;
+    }
+
+    /** Counts warheads the submarine has just launched against its last-stand cap. */
+    default void useLastStandWarheads(UUID playerId, int warheads) {
+    }
 }

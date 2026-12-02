@@ -49,9 +49,21 @@ public class ActionService {
         if (falseFlag && !type.supportsFalseFlag()) {
             throw new BadRequestException(type + " cannot fly a false flag");
         }
-        playerStateGateway.assertCanAct(actorPlayerId);
+        // A fallen nation can't act, except that its nuclear submarine may still launch a few warheads for a while.
+        int lastStandLeft = type.isNuclearStrike() ? playerStateGateway.lastStandWarheadsLeft(actorPlayerId) : 0;
+        boolean lastStand = lastStandLeft > 0;
+        if (lastStand) {
+            if (quantity > lastStandLeft) {
+                throw new BadRequestException("Your submarine can launch only " + lastStandLeft + " more warhead"
+                        + (lastStandLeft == 1 ? "" : "s"));
+            }
+        } else {
+            playerStateGateway.assertCanAct(actorPlayerId);
+        }
         ActionDefinition definition = priced(catalog.getDefinition(type), modifiers.priceFactor(actorPlayerId, type));
-        playerStateGateway.assertNotFrozen(actorPlayerId, isMilitary(type, definition));
+        if (!lastStand) {
+            playerStateGateway.assertNotFrozen(actorPlayerId, isMilitary(type, definition));
+        }
         requireResearch(definition, actorPlayerId);
         unRestrictionGateway.assertAllowed(actorPlayerId, type, targetPlayerId);
         validateTargeting(definition, actorPlayerId, targetPlayerId);
@@ -68,6 +80,9 @@ public class ActionService {
         ActionHandler handler = registry.get(type);
         handler.validate(ctx);
         handler.begin(ctx);
+        if (lastStand) {
+            playerStateGateway.useLastStandWarheads(actorPlayerId, quantity);
+        }
 
         long durationMillis = pendingActionQueue.scaledDuration(actorPlayerId,
                 Math.round(handler.durationMillis(ctx) * modifiers.timeFactor(actorPlayerId, type)));
@@ -116,8 +131,7 @@ public class ActionService {
     private boolean isMilitary(ActionType type, ActionDefinition definition) {
         return definition.getCategory() == ActionCategory.ARMY
                 || type == ActionType.ATTACK
-                || type == ActionType.SPECIAL_WEAPON_ATTACK
-                || type == ActionType.THERMONUCLEAR_STRIKE;
+                || type.isNuclearStrike();
     }
 
     private void validateTargeting(ActionDefinition definition, UUID actorPlayerId, UUID targetPlayerId) {

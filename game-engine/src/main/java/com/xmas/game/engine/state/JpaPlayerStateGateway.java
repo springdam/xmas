@@ -47,6 +47,19 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
     private final LandService landService;
     private final PendingActionRepository pendingActionRepository;
     private final com.xmas.game.engine.config.SpecialWeaponProperties specialWeaponProperties;
+    private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
+
+    @Override
+    @Transactional(readOnly = true)
+    public int lastStandWarheadsLeft(UUID playerId) {
+        return lastStandService.warheadsLeft(player(playerId));
+    }
+
+    @Override
+    @Transactional
+    public void useLastStandWarheads(UUID playerId, int warheads) {
+        lastStandService.use(player(playerId), warheads);
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -135,7 +148,7 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
                 economyRepository.save(economy);
             }
             case RECRUIT_INFANTRY, RECRUIT_TANK, BUILD_MISSILE_BATTERY, BUILD_AIR_DEFENSE_BATTERY,
-                    BUILD_STEALTH_BOMBER, RECRUIT_SPECIAL_OPS -> {
+                    BUILD_STEALTH_BOMBER, RECRUIT_SPECIAL_OPS, BUILD_NUCLEAR_SUB -> {
                 PlayerMilitaryEntity military = military(playerId);
                 switch (assetType) {
                     case RECRUIT_INFANTRY -> military.setInfantry(military.getInfantry() + quantity);
@@ -145,6 +158,7 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
                             military.setAirDefenseBatteries(military.getAirDefenseBatteries() + quantity);
                     case BUILD_STEALTH_BOMBER -> military.setStealthBombers(military.getStealthBombers() + quantity);
                     case RECRUIT_SPECIAL_OPS -> military.setSpecialOps(military.getSpecialOps() + quantity);
+                    case BUILD_NUCLEAR_SUB -> military.setNuclearSubs(military.getNuclearSubs() + quantity);
                     default -> throw new BadRequestException(assetType + " is not a storable asset");
                 }
                 militaryRepository.save(military);
@@ -265,6 +279,7 @@ public class JpaPlayerStateGateway implements PlayerStateGateway {
             case BUILD_AIR_DEFENSE_BATTERY -> military(playerId).getAirDefenseBatteries();
             case BUILD_STEALTH_BOMBER -> military(playerId).getStealthBombers();
             case RECRUIT_SPECIAL_OPS -> military(playerId).getSpecialOps();
+            case BUILD_NUCLEAR_SUB -> military(playerId).getNuclearSubs();
             case HIRE_SPIES -> espionage(playerId).getSpies();
             case HIRE_COUNTER_INTEL -> espionage(playerId).getCounterIntel();
             case BUILD_NUKE -> special(playerId).getNukes();

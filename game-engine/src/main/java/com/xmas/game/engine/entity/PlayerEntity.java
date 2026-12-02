@@ -72,4 +72,14 @@ public class PlayerEntity {
 
     @Column(name = "joined_at", nullable = false)
     private Instant joinedAt;
+
+    /**
+     * Set when a nation with a nuclear submarine falls: until this tick the sub may still launch its warheads
+     * (lastStandWarheadsUsed of them so far). Null for every nation that never fell with a sub at sea.
+     */
+    @Column(name = "last_stand_until_tick")
+    private Long lastStandUntilTick;
+
+    @Column(name = "last_stand_warheads_used", nullable = false)
+    private int lastStandWarheadsUsed;
 }

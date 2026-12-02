@@ -8,8 +8,11 @@ import com.xmas.game.actions.domain.ActionResult;
 import com.xmas.game.actions.domain.ActionType;
 import com.xmas.game.actions.handler.economy.BuildFarmHandler;
 import com.xmas.game.actions.handler.economy.DemolishFarmHandler;
+import com.xmas.game.actions.handler.specialweapon.SpecialWeaponAttackHandler;
+import com.xmas.game.actions.handler.specialweapon.ThermonuclearStrikeHandler;
 import com.xmas.game.actions.modifier.ActionModifiers;
 import com.xmas.game.actions.queue.PendingActionQueue;
+import com.xmas.game.actions.specialweapon.SpecialWeaponResolver;
 import com.xmas.game.actions.state.InMemoryPlayerStateGateway;
 import com.xmas.game.common.error.BadRequestException;
 import java.time.Instant;
@@ -193,6 +196,82 @@ class ActionServiceTest {
         pricey.submit(ActionType.BUILD_FARM, player, null, 2);
 
         assertThat(state.getCash(player)).isEqualTo(before - 22_000);   // $10k farms, 10% dearer
+    }
+
+    // ----- A fallen nation's nuclear submarine: the last stand -----
+
+    private final UUID rival = UUID.randomUUID();
+
+    /** A service that knows strikes (2-minute flights at $50k a warhead) and farms. */
+    private ActionService strikeService() {
+        ActionProperties properties = new ActionProperties();
+        properties.getDefinitions().put(ActionType.BUILD_FARM, definition(10_000, 0, false));
+        properties.getDefinitions().put(ActionType.SPECIAL_WEAPON_ATTACK, definition(50_000, 120_000, true));
+        properties.getDefinitions().put(ActionType.THERMONUCLEAR_STRIKE, definition(50_000, 120_000, true));
+        ActionDefinitionCatalog catalog = new ActionDefinitionCatalog(properties);
+        catalog.load();
+        SpecialWeaponResolver noBlast = (actor, target, warheads, fusion) -> { };
+        ActionHandlerRegistry registry = new ActionHandlerRegistry(List.of(new BuildFarmHandler(state),
+                new SpecialWeaponAttackHandler(state, noBlast), new ThermonuclearStrikeHandler(state, noBlast)));
+        return new ActionService(catalog, registry, queue, state, new AllResearchGateway(), (actor, type, target) -> { },
+                ActionModifiers.NONE);
+    }
+
+    @Test
+    void aFallenNationsSubmarineLaunchesUpToTwoWarheadsAsARegularStrike() {
+        ActionService service = strikeService();
+        state.addAsset(player, ActionType.BUILD_NUKE, 3);
+        state.addAsset(player, ActionType.BUILD_FUSION_NUKE, 1);
+        state.fall(player, 2);
+        long before = state.getCash(player);
+
+        service.submit(ActionType.SPECIAL_WEAPON_ATTACK, player, rival, 1);
+        service.submit(ActionType.THERMONUCLEAR_STRIKE, player, rival, 1);
+
+        // Launched as usual: queued to fly, paid for, the warheads off the stockpile.
+        assertThat(queue.calls).containsExactly(ActionType.SPECIAL_WEAPON_ATTACK, ActionType.THERMONUCLEAR_STRIKE);
+        assertThat(state.getCash(player)).isEqualTo(before - 100_000);
+        assertThat(state.getAssetCount(player, ActionType.BUILD_NUKE)).isEqualTo(2);
+        assertThat(state.getAssetCount(player, ActionType.BUILD_FUSION_NUKE)).isZero();
+        // Two is all the sub may fire: the third is refused like any other act of a fallen nation.
+        assertThat(state.lastStandWarheadsLeft(player)).isZero();
+        assertThatThrownBy(() -> service.submit(ActionType.SPECIAL_WEAPON_ATTACK, player, rival, 1))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("collapsed");
+        assertThat(state.getAssetCount(player, ActionType.BUILD_NUKE)).isEqualTo(2);
+    }
+
+    @Test
+    void theSubmarineCannotFireMoreThanItHasLeftInOneGo() {
+        ActionService service = strikeService();
+        state.addAsset(player, ActionType.BUILD_NUKE, 5);
+        state.fall(player, 2);
+        long before = state.getCash(player);
+
+        assertThatThrownBy(() -> service.submit(ActionType.SPECIAL_WEAPON_ATTACK, player, rival, 3))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("only 2 more warheads");
+        assertThat(state.getCash(player)).isEqualTo(before);
+        assertThat(state.lastStandWarheadsLeft(player)).isEqualTo(2);
+    }
+
+    @Test
+    void aFallenNationWithoutASubmarineCannotStrike() {
+        ActionService service = strikeService();
+        state.addAsset(player, ActionType.BUILD_NUKE, 2);
+        state.fall(player, 0);
+
+        assertThatThrownBy(() -> service.submit(ActionType.SPECIAL_WEAPON_ATTACK, player, rival, 1))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("collapsed");
+        assertThat(queue.calls).isEmpty();
+    }
+
+    @Test
+    void theSubmarineOnlyLaunchesWarheads() {
+        ActionService service = strikeService();
+        state.fall(player, 2);
+
+        assertThatThrownBy(() -> service.submit(ActionType.BUILD_FARM, player, null, 1))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("collapsed");
+        assertThat(state.lastStandWarheadsLeft(player)).isEqualTo(2);
     }
 
     private static final class RecordingQueue implements PendingActionQueue {

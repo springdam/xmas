@@ -32,6 +32,7 @@ public class LeaderKillService {
     private final GameRepository gameRepository;
     private final NewsService newsService;
     private final PalaceService palaceService;
+    private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
 
     @Transactional
     public boolean attemptKill(PlayerEntity actor, PlayerEntity target, NewsType newsType, String method) {
@@ -46,6 +47,7 @@ public class LeaderKillService {
             return false;
         }
         target.setEliminated(true);
+        gameRepository.findById(target.getGameId()).ifPresent(game -> lastStandService.onDefeat(game, target));
         playerRepository.save(target);
         record(actor, target, newsType,
                 "%s's leader was killed by %s carried out by %s. The nation has fallen.".formatted(

@@ -62,7 +62,7 @@ class JpaSpecialWeaponResolverTest {
                 .playerId(attackerId).nukes(3).espionageSatellites(0).build();
         PlayerMilitaryEntity defenderMil = PlayerMilitaryEntity.builder()
                 .playerId(defenderId).infantry(100).tanks(40).missileBatteries(0).airDefenseBatteries(0)
-                .stealthBombers(20).specialOps(10).build();
+                .stealthBombers(20).specialOps(10).nuclearSubs(1).build();
         PlayerEconomyEntity defenderEco = PlayerEconomyEntity.builder()
                 .playerId(defenderId).farms(10).factories(10).robotFactories(10).banks(10).build();
 
@@ -97,6 +97,8 @@ class JpaSpecialWeaponResolverTest {
         // Stealth bombers and special ops lose half that: 35%.
         assertThat(defenderMil.getStealthBombers()).isEqualTo(13);
         assertThat(defenderMil.getSpecialOps()).isEqualTo(6);
+        // A nuclear submarine at sea is never found.
+        assertThat(defenderMil.getNuclearSubs()).isEqualTo(1);
         // Spies and secret police lose the same 70%.
         assertThat(defenderAgents.getSpies()).isEqualTo(6);
         assertThat(defenderAgents.getCounterIntel()).isEqualTo(3);
@@ -129,7 +131,7 @@ class JpaSpecialWeaponResolverTest {
         PlayerSpecialWeaponsEntity arsenal = PlayerSpecialWeaponsEntity.builder()
                 .playerId(attackerId).nukes(3).fusionNukes(2).build();
         PlayerMilitaryEntity defenderMil = PlayerMilitaryEntity.builder()
-                .playerId(defenderId).infantry(100).tanks(40).build();
+                .playerId(defenderId).infantry(100).tanks(40).nuclearSubs(2).build();
         PlayerEconomyEntity defenderEco = PlayerEconomyEntity.builder()
                 .playerId(defenderId).farms(10).factories(10).robotFactories(10).banks(10).build();
 
@@ -153,6 +155,8 @@ class JpaSpecialWeaponResolverTest {
         // One fusion warhead: 85% of the ground forces go (one fission warhead takes 35%).
         assertThat(defenderMil.getInfantry()).isEqualTo(15);
         assertThat(defenderMil.getTanks()).isEqualTo(6);
+        // Not even a fusion warhead finds a nuclear submarine (nor does the damage report mention it).
+        assertThat(defenderMil.getNuclearSubs()).isEqualTo(2);
         // Victim -25 and attacker -15, plus -5 for everyone.
         assertThat(defender.getPopularity()).isEqualTo(20);
         assertThat(attacker.getPopularity()).isEqualTo(30);

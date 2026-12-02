@@ -114,6 +114,13 @@ The GM draws a random one, searches them or browses them by theme (CONTROL → W
   popularity ceiling from 100 to 120. It adds no popularity itself; gains simply stop higher. Losses still only stop
   at 0, and unrest keeps pulling a leader above 75% down.
 
+- **Nuclear submarines** (`RESEARCH_NUCLEAR_SUBMARINES` $350k, needs the fission program; `BUILD_NUCLEAR_SUB` $500k,
+  one per nation, `game.upkeep.nuclear-sub` $400/tick): a sub never fights, doesn't defend, and battles, nukes and
+  desertion never touch it. Its one use is the **last stand**: when a nation with a sub falls, for
+  `game.special-weapons.last-stand-millis` (10 minutes, in game ticks, so pauses stop it) its leader can still launch up
+  to `last-stand-warheads` (2) of their fission or fusion warheads at any standing nation from the defeat screen, as
+  regular strikes at the usual price.
+
 - **Research labs** (`BUILD_RESEARCH_LAB`, `game.research.research-lab-*`): a nation starts with one lab and may
   build up to five. Each lab runs one more research project at a time and makes research 7.5% faster (five labs:
   -30%). Each takes a plot of land and costs double the last: $75k, $150k, $300k, $600k.

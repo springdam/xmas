@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 046-nuclear-subs
+      author: xmas
+      comment: >-
+        Nuclear submarines, and a fallen nation's last stand: for a while after its fall, a nation with a sub may
+        still launch a few warheads.
+      changes:
+        - addColumn:
+            tableName: player_military
+            columns:
+              - column: { name: nuclear_subs, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addColumn:
+            tableName: player
+            columns:
+              - column: { name: last_stand_until_tick, type: BIGINT }
+              - column: { name: last_stand_warheads_used, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }

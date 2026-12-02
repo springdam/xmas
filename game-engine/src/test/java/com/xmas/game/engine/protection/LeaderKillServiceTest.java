@@ -36,7 +36,7 @@ class LeaderKillServiceTest {
         GameRepository gameRepository = mock(GameRepository.class);
         NewsService newsService = mock(NewsService.class);
         service = new LeaderKillService(playerRepository, protectionRepository, gameRepository, newsService,
-                mock(PalaceService.class));
+                mock(PalaceService.class), mock(com.xmas.game.engine.specialweapon.LastStandService.class));
         attacker = PlayerEntity.builder().id(attackerId).gameId(UUID.randomUUID()).nation(Nation.USA).build();
         target = PlayerEntity.builder().id(targetId).gameId(UUID.randomUUID()).nation(Nation.RUSSIA)
                 .eliminated(false).build();

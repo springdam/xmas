@@ -129,6 +129,7 @@ public final class GameMapper {
                 .airDefenseBatteries(military.getAirDefenseBatteries())
                 .stealthBombers(military.getStealthBombers())
                 .specialOps(military.getSpecialOps())
+                .nuclearSubs(military.getNuclearSubs())
                 .upkeepPerTick(upkeepPerTick);
     }
 

@@ -1342,3 +1342,19 @@ body.observer #app { max-width: none; }
   .war-line, .obs-news li.new, .obs-marker.bad .obs-dot { animation: none; }
   .flash-ring, .flash-core { animation: none; opacity: 0; }
 }
+
+/* The last stand: a fallen nation's nuclear submarine, on the black defeat screen. */
+.last-stand {
+  display: flex; flex-direction: column; gap: 10px; width: min(440px, 100%); padding: 14px;
+  border: 2px solid #ff4444; box-shadow: 0 0 0 2px #000, 0 0 18px rgba(255, 68, 68, .45); text-align: left;
+}
+.last-stand h3 { margin: 0; font-size: 13px; color: #ff6666; text-align: center; letter-spacing: 1px; }
+.last-stand p { font-size: 18px; text-align: center; }
+.last-stand-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.last-stand-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #ccc; }
+.last-stand-form label:first-child { grid-column: 1 / -1; }
+.last-stand-form select { font: inherit; font-size: 20px; padding: 6px; background: #111; color: #fff; border: 2px solid #888; }
+.last-stand-form .btn { grid-column: 1 / -1; min-height: 52px; background: #ff4444; color: #000; }
+.last-stand-form .btn:disabled { opacity: .45; }
+.last-stand-msg:empty { display: none; }
+.last-stand-msg.bad { color: #ff6666; }

@@ -130,6 +130,23 @@ class JpaCombatResolverTest {
     }
 
     @Test
+    void nuclearSubsNeitherFightNorDieInBattle() {
+        JpaCombatResolver resolver = resolver(0.5, 50, 0, 0.0);
+        PlayerMilitaryEntity attackerArmy = militaryRepository.findById(attackerId).orElseThrow();
+        PlayerMilitaryEntity defenderArmy = militaryRepository.findById(defenderId).orElseThrow();
+        attackerArmy.setNuclearSubs(1);
+        defenderArmy.setNuclearSubs(1);
+
+        resolver.resolveAttack(attackerId, defenderId, 100);
+
+        // The defender's sub didn't defend it: it lost as if it had no army at all...
+        assertThat(defender.getPopularity()).isEqualTo(45);
+        // ...and both subs are still at sea.
+        assertThat(attackerArmy.getNuclearSubs()).isEqualTo(1);
+        assertThat(defenderArmy.getNuclearSubs()).isEqualTo(1);
+    }
+
+    @Test
     void onlyTheShareOfTheArmySentFightsAndCanBeLost() {
         // 100 infantry, half sent against 100 defenders: whatever happens, the 50 at home survive.
         JpaCombatResolver resolver = resolver(0.99, 100, 100, 0.99);
