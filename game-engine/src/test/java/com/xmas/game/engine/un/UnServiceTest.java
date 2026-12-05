@@ -232,6 +232,21 @@ class UnServiceTest {
     }
 
     @Test
+    void steffansGermanPerkGivesAVetoThatTheOverviewDoesNotShow() {
+        india.setGermanPerk(true);
+        UUID id = service.propose(gameId, denmark.getId(), UnResolutionType.GLOBAL_CEASEFIRE, null, null)
+                .proposal().getId();
+
+        assertThat(service.overview(gameId, denmark.getId()).vetoPlayerIds()).doesNotContain(india.getId());
+        assertThat(service.canVeto(india)).isTrue();
+        assertThat(service.canVeto(denmark)).isFalse();
+
+        service.vote(id, india.getId(), UnVoteChoice.VETO);
+        assertThat(proposals.get(id).getStatus()).isEqualTo(UnProposalStatus.VETOED);
+        assertThat(proposals.get(id).getVetoedByPlayerId()).isEqualTo(india.getId());
+    }
+
+    @Test
     void theOverviewListsVetoPowersAndTheProposersCooldown() {
         UUID id = service.propose(gameId, denmark.getId(), UnResolutionType.GLOBAL_CEASEFIRE, null, null)
                 .proposal().getId();

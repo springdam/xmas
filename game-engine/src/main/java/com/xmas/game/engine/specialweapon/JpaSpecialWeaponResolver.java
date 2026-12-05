@@ -141,7 +141,7 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
             }
             int effectiveDrop = (int) Math.round(drop * researchModifierService.popularityDamageMultiplier(player.getId()));
             int before = player.getPopularity();
-            player.setPopularity(com.xmas.game.engine.domain.Popularity.lose(before, effectiveDrop));
+            player.setPopularity(com.xmas.game.engine.domain.Popularity.lose(before, player.popularityLoss(effectiveDrop)));
             if (player.getId().equals(defenderId)) {
                 defenderLost = before - player.getPopularity();
             }

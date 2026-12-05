@@ -212,6 +212,35 @@ paths:
                 $ref: '#/components/schemas/PlayerStateResponse'
         '404':
           $ref: '#/components/responses/BadRequest'
+  /players/{playerId}/nickname:
+    put:
+      tags:
+        - game
+      operationId: changeNationName
+      summary: Give your nation a name of its own (costs 10 popularity; losses hurt 15% more for 15 minutes)
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/SessionToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeNationNameRequest'
+      responses:
+        '200':
+          description: Your nation under its new name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /players/{playerId}/palace/style:
     post:
       tags:
@@ -1016,6 +1045,24 @@ components:
           description: >-
             The highest popularity gains can bring you to (only on your own state): 100, raised by Imperial Cult
             research. Losses can still take you down to 0.
+        nickname:
+          type: string
+          description: The name the nation goes by (Change Nation name); absent for its real name.
+        nicknameStrainUntil:
+          type: string
+          format: date-time
+          description: Until then popularity losses from others hurt 15% more (after a change of name).
+        canVeto:
+          type: boolean
+          description: Whether you may veto UN proposals (only on your own state).
+    ChangeNationNameRequest:
+      type: object
+      required:
+        - nickname
+      properties:
+        nickname:
+          type: string
+          maxLength: 30
     GamePlayerSummary:
       type: object
       required:
@@ -1032,6 +1079,9 @@ components:
           type: string
         nation:
           $ref: '#/components/schemas/Nation'
+        nickname:
+          type: string
+          description: The name the nation goes by, if it changed it.
         popularity:
           type: integer
           format: int32
@@ -1936,6 +1986,9 @@ components:
           $ref: '#/components/schemas/Nation'
         username:
           type: string
+        nickname:
+          type: string
+          description: The name the nation goes by, if it changed it.
         avatarUrl:
           type: string
         popularity:

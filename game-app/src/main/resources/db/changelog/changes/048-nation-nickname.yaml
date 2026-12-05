@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 048-nation-nickname
+      author: xmas
+      comment: >-
+        Change Nation name: a nation may go by a name of its own. Renaming costs popularity and makes losses hurt
+        more for a while. german_perk is Steffan's German perk (see SteffansGermanPerk).
+      changes:
+        - addColumn:
+            tableName: player
+            columns:
+              - column: { name: nickname, type: VARCHAR(40) }
+              - column: { name: nickname_strain_until, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: german_perk, type: BOOLEAN, defaultValueBoolean: false, constraints: { nullable: false } }
+        - addColumn:
+            tableName: jukebox_vote
+            columns:
+              - column: { name: weight, type: INT, defaultValueNumeric: 1, constraints: { nullable: false } }

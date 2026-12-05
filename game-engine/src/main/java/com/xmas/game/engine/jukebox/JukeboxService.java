@@ -108,7 +108,13 @@ public class JukeboxService {
 
     /** A nation votes for (or switches to) one of the four songs on offer. */
     @Transactional
-    public synchronized State vote(UUID gameId, UUID playerId, String songId) {
+    public State vote(UUID gameId, UUID playerId, String songId) {
+        return vote(gameId, playerId, songId, 1);
+    }
+
+    /** A vote worth {@code weight} votes (Steffan's German perk makes his worth 3). */
+    @Transactional
+    public synchronized State vote(UUID gameId, UUID playerId, String songId, int weight) {
         GameEntity game = gameService.getGame(gameId);
         if (game.getStatus() == GameStatus.ENDED) {
             throw new BadRequestException("The game is over: the jukebox has stopped");
@@ -124,6 +130,7 @@ public class JukeboxService {
                 .orElseGet(() -> JukeboxVoteEntity.builder()
                         .id(UUID.randomUUID()).roundId(round.getId()).playerId(playerId).build());
         vote.setSongId(songId);
+        vote.setWeight(Math.max(1, weight));
         voteRepository.save(vote);
         return view(game, round, playerId);
     }
@@ -159,6 +166,29 @@ public class JukeboxService {
             round = settle(round, now);
         }
         return view(game, round, null);
+    }
+
+    /**
+     * Cuts the playing song short and plays this one now (the vote under way is set aside). Used when Steffan
+     * takes the name Germany: the anthem plays at once (see SteffansGermanPerk).
+     */
+    @Transactional
+    public synchronized void playNow(UUID gameId, String songId) {
+        if (catalog.find(songId).isEmpty()) {
+            return;
+        }
+        Instant now = clock.instant();
+        JukeboxRoundEntity round = current(gameId);
+        if (songId.equals(round.getSongId()) && round.getEndedAt() == null) {
+            return;
+        }
+        if (round.getClosedAt() == null) {
+            round.setClosedAt(now);
+        }
+        round.setNextSongId(songId);
+        round.setEndedAt(now);
+        roundRepository.save(round);
+        newRound(gameId, round.getNumber() + 1, songId, now);
     }
 
     // ----- Rounds -----
@@ -238,7 +268,7 @@ public class JukeboxService {
         Map<String, Integer> tally = new LinkedHashMap<>();
         offered.forEach(id -> tally.put(id, 0));
         for (JukeboxVoteEntity v : voteRepository.findByRoundId(round.getId())) {
-            tally.computeIfPresent(v.getSongId(), (id, n) -> n + 1);
+            tally.computeIfPresent(v.getSongId(), (id, n) -> n + Math.max(1, v.getWeight()));
         }
         return tally;
     }
