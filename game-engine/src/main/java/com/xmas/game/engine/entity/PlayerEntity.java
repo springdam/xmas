@@ -82,4 +82,27 @@ public class PlayerEntity {
 
     @Column(name = "last_stand_warheads_used", nullable = false)
     private int lastStandWarheadsUsed;
+
+    /** The name the nation goes by (Change Nation name), or null for its real name. */
+    @Column(name = "nickname")
+    private String nickname;
+
+    /** After a change of name, popularity losses hurt more until then (see {@link #popularityLoss}). */
+    @Column(name = "nickname_strain_until")
+    private Instant nicknameStrainUntil;
+
+    /** Steffan's German perk is on (see SteffansGermanPerk). */
+    @Column(name = "german_perk", nullable = false)
+    private boolean germanPerk;
+
+    /** Losses hurt this much more while the nation is still getting used to a new name. */
+    public static final double NICKNAME_STRAIN_FACTOR = 1.15;
+
+    /** A popularity loss of {@code amount}, made bigger while the nation is under nickname strain. */
+    public int popularityLoss(int amount) {
+        if (amount <= 0 || nicknameStrainUntil == null || !Instant.now().isBefore(nicknameStrainUntil)) {
+            return amount;
+        }
+        return (int) Math.ceil(amount * NICKNAME_STRAIN_FACTOR);
+    }
 }

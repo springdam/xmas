@@ -112,7 +112,8 @@ async function pollObserver() {
 // ----- Helpers -----
 
 const obsNations = () => new Map((obs.view?.nations || []).map((n) => [n.playerId, n]));
-const obsName = (id) => formatNation(obsNations().get(id)?.nation) || "A NATION";
+const obsName = (id) => obsNationName(obsNations().get(id)) || "A NATION";
+const obsNationName = (n) => (n?.nickname ? n.nickname.toUpperCase() : formatNation(n?.nation));
 const obsPaused = () => obs.view?.game.status !== "RUNNING";
 const obsTickMs = () => obs.view?.game.tickDurationMillis || 5000;
 /** Real time left on a countdown the server gave in ms, run on locally (it stands still while paused). */
@@ -275,7 +276,7 @@ function renderObsBoard() {
     const face = avatarEl(n);
     if (face) li.append(face);
     const who = el("span", "obs-who");
-    who.append(el("span", "obs-nation", formatNation(n.nation)), el("span", "obs-user dim", n.username || ""));
+    who.append(el("span", "obs-nation", obsNationName(n)), el("span", "obs-user dim", n.username || ""));
     li.append(flag, who);
     const before = then[n.playerId];
     if (!n.eliminated && before && before !== n.rank) {
@@ -319,7 +320,7 @@ function renderObsMarkers() {
     const tag = el("span", "obs-tag pos-s");
     tag.append(flag, el("span", "obs-marker-name", NATION_CODES[n.nation] || formatNation(n.nation)));
     m.append(el("span", "obs-dot"), tag);
-    m.title = `#${n.rank} ${formatNation(n.nation)}${n.username ? ` · ${n.username}` : ""}`
+    m.title = `#${n.rank} ${obsNationName(n)}${n.username ? ` · ${n.username}` : ""}`
       + (n.eliminated ? " · fallen" : ` · ${n.popularity}%`);
     return m;
   }));

@@ -165,6 +165,35 @@ class JukeboxServiceTest {
     }
 
     @Test
+    void aWeightedVoteCountsThreeAndBeatsTwoOrdinaryOnes() {
+        State state = playing(200);
+        List<String> offer = ids(state);
+        vote(offer.get(0));
+        vote(offer.get(0));
+        State after = service.vote(gameId, UUID.randomUUID(), offer.get(1), 3);
+
+        assertThat(after.candidates()).extracting(JukeboxService.Candidate::votes).containsExactly(2, 3, 0, 0);
+        State next = service.report(gameId, state.nowPlaying().id(), Report.ENDED, null);
+        assertThat(next.nowPlaying().id()).isEqualTo(offer.get(1));
+    }
+
+    @Test
+    void playNowCutsTheSongShortAndStartsTheGivenOne() {
+        State state = playing(200);
+        String anthem = catalog.all().stream().filter(s -> !s.id().equals(state.nowPlaying().id()))
+                .findFirst().orElseThrow().id();
+
+        service.playNow(gameId, anthem);
+
+        State now = service.state(gameId, null);
+        assertThat(now.nowPlaying().id()).isEqualTo(anthem);
+        assertThat(now.round().getNumber()).isEqualTo(2);
+        assertThat(now.votingOpen()).isTrue();
+        service.playNow(gameId, "not-a-song");   // unknown songs are ignored
+        assertThat(service.state(gameId, null).nowPlaying().id()).isEqualTo(anthem);
+    }
+
+    @Test
     void mostVotesWins() {
         State state = playing(200);
         List<String> offer = ids(state);
