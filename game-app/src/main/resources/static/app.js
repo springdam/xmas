@@ -2573,6 +2573,7 @@ const LABELS = {
   HIRE_COUNTER_INTEL: "HIRE SECRET POLICE",
   BUILD_FUSION_NUKE: "BUILD FUSION WARHEAD",
   BUILD_NUCLEAR_SUB: "BUILD NUCLEAR SUBMARINE",
+  DEMOLISH_NUCLEAR_SUB: "DECOMMISSION NUCLEAR SUBMARINE",
   ATTACK: "ATTACK",
 };
 
@@ -2592,6 +2593,7 @@ const OWNED = {
   HIRE_NINJA_BODYGUARDS: ["protection", "ninjaBodyguards"],
   DEMOLISH_FARM: ["economy", "farms"], DEMOLISH_FACTORY: ["economy", "factories"],
   DEMOLISH_ROBOT_FACTORY: ["economy", "robotFactories"], DEMOLISH_BANK: ["economy", "banks"],
+  DEMOLISH_NUCLEAR_SUB: ["military", "nuclearSubs"],
 };
 
 /** Industry the farms feed, e.g. "13/36"; over capacity means the extra runs at half output. */
@@ -2667,6 +2669,8 @@ const WARNINGS = {
   DEMOLISH_FACTORY: "Torn down at once, with no refund. The land is free to build on.",
   DEMOLISH_ROBOT_FACTORY: "Torn down at once, with no refund. The land is free to build on.",
   DEMOLISH_BANK: "Torn down at once, with no refund. The land is free to build on.",
+  DEMOLISH_NUCLEAR_SUB: "Scrapped at once, with no refund. Its steep upkeep stops, but so does your last strike: "
+    + "if your nation falls, there is no sub left to launch from. You can build a new one later.",
 };
 
 /** Spy operations: they need agents, and a failure can cost spies. */

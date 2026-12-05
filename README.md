@@ -136,7 +136,8 @@ The GM draws a random one, searches them or browses them by theme (CONTROL → W
   desertion never touch it. Its one use is the **last stand**: when a nation with a sub falls, for
   `game.special-weapons.last-stand-millis` (10 minutes, in game ticks, so pauses stop it) its leader can still launch up
   to `last-stand-warheads` (2) of their fission or fusion warheads at any standing nation from the defeat screen, as
-  regular strikes at the usual price.
+  regular strikes at the usual price. `DEMOLISH_NUCLEAR_SUB` (DECOMMISSION under Demolition) scraps the sub for free,
+  at once and with no refund: the upkeep stops, and so does the last stand.
 
 - **Research labs** (`BUILD_RESEARCH_LAB`, `game.research.research-lab-*`): a nation starts with one lab and may
   build up to five. Each lab runs one more research project at a time and makes research 7.5% faster (five labs:
