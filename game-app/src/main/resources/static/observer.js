@@ -59,12 +59,14 @@ function openObserver() {
   }
   obs.poller.start();
   obs.ticker.start();
+  openJukeboxScreen();
   startMoveAnimation();
 }
 
 function closeObserver() {
   obs.poller?.stop();
   obs.ticker?.stop();
+  closeJukeboxScreen();
   cancelAnimationFrame(obs.frame);
   obs.frame = null;
   state.observeGameId = null;
@@ -91,6 +93,7 @@ async function loadMoveDurations() {
 
 async function pollObserver() {
   let view;
+  pollJukebox(state.observeGameId);
   try {
     view = await api("GET", `/games/${state.observeGameId}/observer-view`);
   } catch (e) {
@@ -149,6 +152,7 @@ function renderObserver() {
 
 /** Countdowns, once a second. */
 function tickObserver() {
+  tickJukeboxScreen();
   if (!obs.view) return;
   renderObsMoves();
   for (const row of document.querySelectorAll("#obsBanners [data-left]")) {
@@ -483,6 +487,7 @@ function flashForNews(n) {
 }
 
 function initObserver() {
+  initJukeboxScreen();
   new ResizeObserver(() => layoutObsMarkers()).observe($("obsMap"));
   // Labels are measured: measure again once the pixel fonts have arrived and changed their widths.
   document.fonts?.addEventListener("loadingdone", () => layoutObsMarkers());

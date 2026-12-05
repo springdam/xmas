@@ -248,6 +248,22 @@
         </section>
       </aside>
     </div>
+    <section class="win obs-jukebox" aria-labelledby="obsJbTitle">
+      <div class="tbar"><span class="gad"></span><h2 id="obsJbTitle" class="ttl hd">UN JUKEBOX</h2><span class="grow"></span><span class="gad"></span></div>
+      <div class="obs-jb-body">
+        <div class="obs-jb-now">
+          <div class="obs-jb-line"><span id="obsJbState" class="tag warn">UP NEXT</span><span id="obsJbSong" class="obs-jb-song">Tuning in…</span></div>
+          <div class="obs-jb-bar" aria-hidden="true"><i id="obsJbProgress"></i></div>
+          <div class="obs-jb-line"><span id="obsJbTime" class="obs-count"></span><span class="grow"></span>
+            <label class="obs-jb-here"><input id="obsJbHere" type="checkbox" checked> PLAY MUSIC ON THIS SCREEN</label></div>
+        </div>
+        <div class="obs-jb-vote">
+          <div class="obs-jb-line"><span id="obsJbVoteTitle" class="hd obs-jb-vtitle">NEXT SONG · VOTE IN THE UN TAB</span><span class="grow"></span><span id="obsJbCount" class="obs-count"></span></div>
+          <ol id="obsJbChoices" class="obs-jb-choices"></ol>
+        </div>
+      </div>
+      <div id="obsJbPlayer" class="obs-jb-player" aria-hidden="true"></div>
+    </section>
   </main>
 
   <!-- GAME ------------------------------------------------------------ -->
@@ -340,6 +356,10 @@
     </div>
 
     <div id="tab-un" class="tabpanel" hidden>
+      <section class="win" aria-labelledby="jbTitle">
+        <div class="tbar"><span class="gad"></span><h3 id="jbTitle" class="ttl hd">UN · JUKEBOX</h3><span class="grow"></span><span class="gad"></span></div>
+        <div id="jukebox" class="win-body stack6"><p class="dim">Tuning in…</p></div>
+      </section>
       <section class="win" aria-labelledby="unFloorTitle">
         <div class="tbar"><span class="gad"></span><h3 id="unFloorTitle" class="ttl hd">UN · ON THE FLOOR</h3><span class="grow"></span><span class="gad"></span></div>
         <div id="unFloor" class="un-list"><p class="dim news-empty">Loading the UN…</p></div>
@@ -611,6 +631,7 @@
 <script src="portrait-overlays.js"></script>
 <script src="world-map.js"></script>
 <script src="observer.js"></script>
+<script src="jukebox-player.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

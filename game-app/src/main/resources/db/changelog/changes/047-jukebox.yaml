@@ -1,0 +1,47 @@
+databaseChangeLog:
+  - changeSet:
+      id: 047-jukebox
+      author: xmas
+      comment: >-
+        The UN jukebox: while one song plays on the observer screen, the nations vote on which of four songs comes
+        next. A round is one song playing plus the vote for the next one.
+      changes:
+        - createTable:
+            tableName: jukebox_round
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: game_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: number, type: INT, constraints: { nullable: false } }
+              - column: { name: song_id, type: VARCHAR(32), constraints: { nullable: false } }
+              - column: { name: candidates, type: VARCHAR(200), constraints: { nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: started_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: duration_seconds, type: INT }
+              - column: { name: closed_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: next_song_id, type: VARCHAR(32) }
+              - column: { name: ended_at, type: TIMESTAMP WITH TIME ZONE }
+        - addUniqueConstraint:
+            tableName: jukebox_round
+            columnNames: game_id, number
+            constraintName: uq_jukebox_round_game_number
+        - createTable:
+            tableName: jukebox_vote
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: round_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: player_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: song_id, type: VARCHAR(32), constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: jukebox_vote
+            columnNames: round_id, player_id
+            constraintName: uq_jukebox_vote_round_player
+        - createTable:
+            tableName: jukebox_failed_song
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: game_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: song_id, type: VARCHAR(32), constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: jukebox_failed_song
+            columnNames: game_id, song_id
+            constraintName: uq_jukebox_failed_song_game_song
