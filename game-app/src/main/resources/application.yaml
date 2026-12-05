@@ -119,8 +119,8 @@ game:
     quorum: 0.5
     veto-popularity-cost: 5
     condemnation-popularity-penalty: 15
-    sanctions-income-factor: 0.7
-    sanctions-ticks: 360            # 30 minutes
+    sanctions-income-factor: 0.75
+    sanctions-ticks: 300            # 25 minutes
     ceasefire-ticks: 120            # 10 minutes
     arms-embargo-ticks: 240         # 20 minutes
     non-proliferation-ticks: 360    # 30 minutes

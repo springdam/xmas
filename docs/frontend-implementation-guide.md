@@ -370,7 +370,7 @@ Any standing nation can put a resolution to a public vote. Poll `GET /games/{gam
 | Type | Targets | Effect | Default length |
 |---|---|---|---|
 | `CONDEMNATION` | a nation | −15 popularity | instant |
-| `ECONOMIC_SANCTIONS` | a nation | income ×0.7 | 30 min |
+| `ECONOMIC_SANCTIONS` | a nation | income ×0.75 | 25 min |
 | `GLOBAL_CEASEFIRE` | everyone | no `ATTACK`, `SPECIAL_WEAPON_ATTACK`, `THERMONUCLEAR_STRIKE` or `LAUNCH_ASAT` | 10 min |
 | `ARMS_EMBARGO` | a nation | no ARMY-category builds | 20 min |
 | `NUCLEAR_NON_PROLIFERATION` | a nation | no `BUILD_NUKE`, `BUILD_FUSION_NUKE`, `RESEARCH_NUCLEAR_PROGRAM`, `RESEARCH_THERMONUCLEAR_PROGRAM`, `RESEARCH_MIRV` | 30 min |
