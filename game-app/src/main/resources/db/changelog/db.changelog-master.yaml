@@ -91,3 +91,5 @@ databaseChangeLog:
       file: db/changelog/changes/045-game-observers.yaml
   - include:
       file: db/changelog/changes/046-nuclear-subs.yaml
+  - include:
+      file: db/changelog/changes/047-jukebox.yaml

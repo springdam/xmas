@@ -16,6 +16,10 @@ tags:
     description: >
       Watching a game on the big-screen observer view. Observers take no part in the game and see only what
       is public, so the screen gives no player an edge.
+  - name: jukebox
+    description: >
+      The UN jukebox: nations vote on which of four songs (each from its own category) plays next on the observer
+      screen. Runs on the wall clock, in the lobby, while running and while paused.
   - name: admin
     description: >
       The site admin's balance sheet: every price and stat in the game, changed live. Only the accounts
@@ -307,6 +311,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ObserverView'
+  /games/{gameId}/jukebox:
+    get:
+      tags:
+        - jukebox
+      operationId: getJukebox
+      summary: What plays now and the vote on the next song (players and observers of this game)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The jukebox right now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JukeboxState'
+  /games/{gameId}/jukebox/vote:
+    put:
+      tags:
+        - jukebox
+      operationId: voteJukebox
+      summary: Vote for one of the four songs on offer (changeable until the vote closes; players only)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JukeboxVoteRequest'
+      responses:
+        '200':
+          description: The jukebox after your vote
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JukeboxState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/jukebox/reports:
+    post:
+      tags:
+        - jukebox
+      operationId: reportJukebox
+      summary: The observer screen reports that the song it was told to play started, ended, was skipped or failed
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JukeboxReportRequest'
+      responses:
+        '200':
+          description: The jukebox after the report (a report about another song is ignored)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JukeboxState'
   /un/resolution-types:
     get:
       tags:
@@ -1712,6 +1778,108 @@ components:
           description: Events in force first, then recent past ones, newest first.
           items:
             $ref: '#/components/schemas/WorldEvent'
+    JukeboxSong:
+      type: object
+      required:
+        - id
+        - category
+        - categoryLabel
+        - artist
+        - title
+      properties:
+        id:
+          type: string
+          description: The YouTube video id.
+        category:
+          type: string
+        categoryLabel:
+          type: string
+        artist:
+          type: string
+        title:
+          type: string
+    JukeboxCandidate:
+      type: object
+      required:
+        - song
+        - votes
+      properties:
+        song:
+          $ref: '#/components/schemas/JukeboxSong'
+        votes:
+          type: integer
+          format: int32
+    JukeboxState:
+      type: object
+      required:
+        - active
+        - roundId
+        - votingOpen
+        - candidates
+        - serverTime
+      properties:
+        active:
+          type: boolean
+          description: False once the game is over (or no songs are configured); the screen then stops after the song.
+        roundId:
+          type: string
+          format: uuid
+        nowPlaying:
+          $ref: '#/components/schemas/JukeboxSong'
+        startedAt:
+          type: string
+          format: date-time
+          description: When the song really started playing (absent until the screen reports it).
+        durationSeconds:
+          type: integer
+          format: int32
+        votingOpen:
+          type: boolean
+        votingClosesAt:
+          type: string
+          format: date-time
+          description: When the vote closes (absent until the song is playing and its length known).
+        candidates:
+          type: array
+          description: The four songs on offer, each from its own category, with their votes.
+          items:
+            $ref: '#/components/schemas/JukeboxCandidate'
+        next:
+          $ref: '#/components/schemas/JukeboxSong'
+        myVote:
+          type: string
+          description: The song id you voted for (players only).
+        serverTime:
+          type: string
+          format: date-time
+    JukeboxVoteRequest:
+      type: object
+      required:
+        - songId
+      properties:
+        songId:
+          type: string
+    JukeboxReportEvent:
+      type: string
+      enum:
+        - STARTED
+        - ENDED
+        - SKIPPED
+        - FAILED
+    JukeboxReportRequest:
+      type: object
+      required:
+        - songId
+        - event
+      properties:
+        songId:
+          type: string
+        event:
+          $ref: '#/components/schemas/JukeboxReportEvent'
+        durationSeconds:
+          type: integer
+          format: int32
+          description: The video's length, with STARTED.
     ObserverView:
       type: object
       description: >

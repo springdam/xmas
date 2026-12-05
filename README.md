@@ -49,6 +49,14 @@ for 10 minutes; whoever holds the USA, UK, France, China or Russia can veto. Rul
 resolution's effect: [frontend guide §9](docs/frontend-implementation-guide.md#9-the-united-nations-un-tab).
 Tuning lives under `game.un` in `application.yaml`.
 
+## The UN jukebox
+
+While one song plays on the observer screen (a hidden YouTube player), the nations vote in the UN tab on which of
+four songs, each from a different category, plays next. The vote closes 15 seconds before the song ends; most votes
+wins, ties are drawn by lot, and with no votes one of the four is picked at random. Recently played songs are not
+offered again; a march is on offer at least every fourth vote. The songs live in `game-engine/src/main/resources/jukebox-songs.json` (YouTube video ids). To run
+the TV without anyone clicking, see [the kiosk guide](docs/jukebox-kiosk.md).
+
 ## World events
 
 The game admin (who has no nation) can start world events from the console while the game runs.

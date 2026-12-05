@@ -745,6 +745,7 @@ async function enterGame(info) {
   resetNews();
   resetWorld();
   resetUn();
+  resetJukebox();
   resetEvents();
   show("game");
   selectTab(savedTab());
@@ -910,15 +911,17 @@ async function loadCatalog() {
 }
 
 async function pollGame() {
-  let info, me, roster, feed, unOverview, worldEvents;
+  let info, me, roster, feed, unOverview, worldEvents, jukeboxState;
+  const jukeboxVersion = jukebox.version;   // a vote during this poll makes its jukebox state stale
   try {
-    [info, me, roster, feed, unOverview, worldEvents] = await Promise.all([
+    [info, me, roster, feed, unOverview, worldEvents, jukeboxState] = await Promise.all([
       api("GET", `/games/${state.gameId}`),
       api("GET", `/players/${state.playerId}`),
       api("GET", `/games/${state.gameId}/players`),
       state.isAdmin ? null : api("GET", `/players/${state.playerId}/news?limit=${NEWS_LIMIT}`),
       state.isAdmin ? null : api("GET", `/games/${state.gameId}/un`),
       api("GET", `/games/${state.gameId}/world-events`).catch(() => null),
+      state.isAdmin ? null : api("GET", `/games/${state.gameId}/jukebox`).catch(() => null),
     ]);
   } catch (e) {
     if (e.status === 404) {
@@ -950,6 +953,7 @@ async function pollGame() {
   if (feed) receiveNews(feed);
   if (!adminView) receiveRoster(roster);
   if (unOverview && !adminView) receiveUn(unOverview);
+  if (jukeboxState && !adminView && jukeboxVersion === jukebox.version) receiveJukebox(jukeboxState);
   renderBanners(info, me.player, adminView);
   if (info.status === "ENDED" && info.winnerPlayerId) showFinale(info, roster);
 }
@@ -3763,6 +3767,103 @@ function recordCard(p) {
     : `${p.yesVotes} for, ${p.noVotes} against, ${p.abstentions} abstained`;
   card.append(el("p", "un-by dim", `${by} · proposed by ${nationOf(p.proposerPlayerId)}`));
   return card;
+}
+
+// ---------- Jukebox ----------
+// While a song plays on the observer screen, the nations vote on which of four songs (each from its own
+// category) plays next. The vote closes 15 seconds before the song ends; no votes means a random pick.
+
+const jukebox = {
+  state: null,      // JukeboxState from the last poll
+  at: 0,            // when it arrived (our clock), so the countdown can run on between polls
+  sig: "",
+  ticker: null,
+  version: 0,       // counts your votes, so a poll that was already under way cannot undo one on screen
+};
+
+function resetJukebox() {
+  Object.assign(jukebox, { state: null, at: 0, sig: "" });
+  $("jukebox").replaceChildren(el("p", "dim", "Tuning in…"));
+}
+
+function receiveJukebox(s) {
+  jukebox.state = s;
+  jukebox.at = Date.now();
+  renderJukebox();
+  if (!jukebox.ticker) jukebox.ticker = setInterval(tickJukebox, 1000);
+}
+
+/** Milliseconds until the vote closes, run on from the server's own clock; null while unknown. */
+function jukeboxLeft() {
+  const s = jukebox.state;
+  if (!s?.votingClosesAt) return null;
+  return Date.parse(s.votingClosesAt) - Date.parse(s.serverTime) - (Date.now() - jukebox.at);
+}
+
+const songLine = (song) => (song ? `${song.artist} – ${song.title}` : "");
+
+function renderJukebox() {
+  const s = jukebox.state;
+  if (!s) return;
+  const sig = JSON.stringify([s.roundId, s.nowPlaying?.id, s.startedAt, s.votingOpen, s.next?.id, s.myVote,
+    s.candidates.map((c) => c.votes), s.active]);
+  if (sig === jukebox.sig) { tickJukebox(); return; }
+  jukebox.sig = sig;
+
+  const box = $("jukebox");
+  if (!s.active) {
+    box.replaceChildren(el("p", "dim", "The jukebox has gone quiet: the game is over."));
+    return;
+  }
+  const now = el("div", "jb-now");
+  now.append(el("span", "tag good", s.startedAt ? "NOW PLAYING" : "UP NEXT ON THE BIG SCREEN"),
+    el("span", "jb-song", songLine(s.nowPlaying)));
+
+  const head = el("div", "un-head");
+  head.append(el("span", "hd un-title", s.votingOpen ? "VOTE FOR THE NEXT SONG" : "THE VOTE HAS CLOSED"));
+  const count = el("span", `tag ${s.votingOpen ? "warn" : "accent"}`);
+  count.id = "jbCount";
+  head.append(count);
+
+  const list = el("div", "jb-choices");
+  const buttons = [];
+  for (const c of s.candidates) {
+    const btn = el("button", "btn jb-choice");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(s.myVote === c.song.id));
+    btn.disabled = !s.votingOpen;
+    if (!s.votingOpen && s.next?.id === c.song.id) btn.classList.add("won");
+    btn.append(el("span", "jb-cat", c.song.categoryLabel.toUpperCase()),
+      el("span", "jb-title", c.song.title), el("span", "jb-artist", c.song.artist),
+      el("span", "jb-votes", c.votes === 1 ? "1 VOTE" : `${c.votes} VOTES`));
+    btn.addEventListener("click", () => castJukeboxVote(c.song, buttons));
+    buttons.push(btn);
+    list.append(btn);
+  }
+  const foot = el("p", "dim small", s.votingOpen
+    ? "One vote per nation; tap another song to change it. No votes? The jukebox picks one at random."
+    : `Next up: ${songLine(s.next)}`);
+  box.replaceChildren(now, head, list, foot);
+  tickJukebox();
+}
+
+function tickJukebox() {
+  const count = $("jbCount");
+  if (!count || !jukebox.state) return;
+  const left = jukeboxLeft();
+  count.textContent = !jukebox.state.votingOpen ? "CLOSED"
+    : left == null ? "OPEN" : `CLOSES IN ${fmtClock(Math.max(0, left))}`;
+}
+
+async function castJukeboxVote(song, buttons) {
+  await busy(buttons, async () => {
+    try {
+      const updated = await api("PUT", `/games/${state.gameId}/jukebox/vote`, { songId: song.id });
+      jukebox.version += 1;
+      receiveJukebox(updated);
+      toast(`You voted for ${song.title}.`);
+    } catch (e) { toastError(e); }
+  });
 }
 
 // ---------- Proposal form ----------

@@ -1358,3 +1358,42 @@ body.observer #app { max-width: none; }
 .last-stand-form .btn:disabled { opacity: .45; }
 .last-stand-msg:empty { display: none; }
 .last-stand-msg.bad { color: #ff6666; }
+
+/* ---------- UN jukebox ---------- */
+/* Players: the vote in the UN tab. */
+.jb-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 20px; }
+.jb-song { min-width: 0; overflow-wrap: anywhere; }
+.jb-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.btn.jb-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; text-align: left; height: auto; min-height: 44px; }
+.btn.jb-choice[aria-pressed="true"] { background: var(--accent); color: var(--accentInk); border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
+.btn.jb-choice.won { outline: 3px solid var(--good); }
+.btn.jb-choice:disabled { opacity: .75; }
+.jb-cat, .jb-votes { font-family: 'Silkscreen', ui-monospace, monospace; font-size: 11px; }
+.jb-title { font-size: 20px; line-height: 1.05; overflow-wrap: anywhere; }
+.jb-artist { font-size: 17px; opacity: .85; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .jb-choices { grid-template-columns: minmax(0, 1fr); } }
+
+/* Observer: a bar along the bottom of the big screen. */
+.obs-jukebox { flex-shrink: 0; position: relative; }
+.obs-jb-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 18px; padding: 10px 14px; }
+.obs-jb-now, .obs-jb-vote { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.obs-jb-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.obs-jb-line .grow { flex: 1 1 auto; }
+.obs-jb-song { font-size: 26px; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.obs-jb-bar { height: 10px; background: var(--field); border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
+.obs-jb-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1s linear; }
+.obs-jb-here { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; color: var(--dim); }
+.obs-jb-vtitle { font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obs-jb-choices { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.obs-jb-choices li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 2px 8px; padding: 6px 8px; background: var(--field); border: 2px solid var(--dim); }
+.obs-jb-choices li.won { border-color: var(--good); }
+.obs-jb-cat { font-family: 'Silkscreen', ui-monospace, monospace; font-size: 11px; color: var(--dim); grid-column: 1; }
+.obs-jb-title { grid-column: 1; font-size: 19px; line-height: 1.05; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.obs-jb-votes { grid-column: 2; grid-row: 1 / 3; align-self: center; font-family: 'Silkscreen', ui-monospace, monospace; font-size: 22px; }
+/* The YouTube player must exist and be at least 200x200 to play, but nobody needs to see it. */
+.obs-jb-player { position: fixed; right: 0; bottom: 0; width: 200px; height: 200px; opacity: 0; pointer-events: none; z-index: -1; }
+@media (max-width: 1100px) {
+  .obs-jb-body { grid-template-columns: minmax(0, 1fr); }
+  .obs-jb-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .obs-jb-bar i { transition: none; } }
