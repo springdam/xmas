@@ -1174,6 +1174,12 @@ components:
           type: integer
           format: int32
           description: Own state only - spies sent on spy operations still under way (the rest are free).
+        upkeepPerTick:
+          type: integer
+          format: int64
+          description: >
+            Own state only - what the spies and secret police cost every tick (game.upkeep.spy and counter-intel
+            each). Charged with the army's upkeep (MilitaryResponse.upkeepPerTick); unpaid, some of them quit.
     SpecialWeaponsResponse:
       type: object
       required:

@@ -63,6 +63,8 @@ game:
     stealth-bomber: 60
     special-ops: 35
     nuclear-sub: 400      # a submarine at sea: $4,800 a minute
+    spy: 50               # each spy
+    counter-intel: 50     # each secret police officer
     desertion-fraction: 0.1
   research:
     max-research-labs: 5                                   # a nation starts with one research lab and may run five

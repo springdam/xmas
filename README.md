@@ -146,6 +146,10 @@ The GM draws a random one, searches them or browses them by theme (CONTROL → W
   the loser has no farm, factory, robot factory or bank left to lose. `DEMOLISH_AIR_DEFENSE_BATTERY` (under Demolition)
   tears batteries down for free, at once and with no refund, freeing their land.
 
+- **Spy upkeep** (`game.upkeep.spy`, `game.upkeep.counter-intel`): each spy and each secret police officer costs $50
+  every tick, paid with the army's upkeep. A nation that can't pay loses 10% of its spies and of its police (rounded
+  up) with the deserting troops.
+
 - **Research labs** (`BUILD_RESEARCH_LAB`, `game.research.research-lab-*`): a nation starts with one lab and may
   build up to five. Each lab runs one more research project at a time and makes research 7.5% faster (five labs:
   -30%). Each takes a plot of land and costs double the last: $75k, $150k, $300k, $600k.

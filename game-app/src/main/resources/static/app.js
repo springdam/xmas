@@ -1005,7 +1005,7 @@ function selectTab(name) {
 const SECTIONS = [
   { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["monuments", "Monuments"], ["earlyWarningRadars", "Radars"], ["fed", "Fed ind."]] },
   { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Drones"], ["nuclearSubs", "Nuclear subs"]] },
-  { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"]] },
+  { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"], ["upkeepPerTick", "Upkeep"]] },
   { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
   { key: "protection", title: "PROTECTION", fields: [["doublegangers", "Doubles"], ["bunkers", "Bunkers"], ["ninjaBodyguards", "Ninjas"]] },
 ];
@@ -1224,6 +1224,7 @@ function renderNation(me) {
       let text = String(values[field] ?? "–");
       if (field === "doublegangers" && dgMax) text += `/${dgMax}`;
       if (field === "fed") text = fedText(values);
+      if (field === "upkeepPerTick") text = `${fmtShortCash(values[field] ?? 0)}/tick`;
       if (field === "espionageSatellites" && me.satelliteSlots) {
         text = `${values[field]} · ${(me.satelliteWatch || []).length}/${me.satelliteSlots} watched`;
       }
@@ -2030,7 +2031,8 @@ function nationDetail(st, info) {
     block("MILITARY", [["Infantry", m.infantry], ["Tanks", m.tanks], ["Drones", m.missileBatteries],
       ["Nuke def.", m.airDefenseBatteries], ["Bombers", m.stealthBombers], ["Spec. ops", m.specialOps],
       ["Nuclear subs", m.nuclearSubs ?? 0], ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
-    block("COVERT & NUKES", [["Spies", s.spies], ["Secret police", s.counterIntel], ["Satellites", w.espionageSatellites],
+    block("COVERT & NUKES", [["Spies", s.spies], ["Secret police", s.counterIntel],
+      ["Spy upkeep", `${fmtCash(s.upkeepPerTick ?? 0)}/tick`], ["Satellites", w.espionageSatellites],
       ["Fission", w.nukes], ["Fusion", w.fusionNukes ?? 0]]),
     block("LEADER", [["Popularity", `${st.player.popularity}%`], ["Ninjas", pr.ninjaBodyguards],
       ["Doubles", pr.doublegangers], ["Bunkers", pr.bunkers]]),
@@ -2607,6 +2609,7 @@ function fedText(e) {
 }
 
 const UPKEEP_RULE = "Troops cost upkeep every tick. If your treasury runs dry, some of them desert.";
+const AGENT_UPKEEP_RULE = "Each one costs $50 upkeep every tick. If your treasury runs dry, some of them quit.";
 
 const FOOD_RULE = "Each farm feeds 3 factories or robot factories. Any beyond that earn only half.";
 
@@ -2663,6 +2666,8 @@ const WARNINGS = {
   RECRUIT_TANK: UPKEEP_RULE,
   BUILD_STEALTH_BOMBER: UPKEEP_RULE,
   RECRUIT_SPECIAL_OPS: UPKEEP_RULE,
+  HIRE_SPIES: AGENT_UPKEEP_RULE,
+  HIRE_COUNTER_INTEL: AGENT_UPKEEP_RULE,
   BUILD_NUCLEAR_SUB: "One per nation. It never fights: attacks and nukes can't find it, and it doesn't defend you. "
     + "Its only use comes if your nation falls: for 10 minutes after (until its food runs out) you can still launch "
     + "up to 2 of your fission or fusion warheads at anyone, from your defeat screen, at the usual price. "
@@ -4138,6 +4143,7 @@ function satelliteBlock(theirs) {
   for (const section of SECTIONS) {
     box.append(el("span", "sub", section.title));
     for (const [field, label] of section.fields) {
+      if (field === "upkeepPerTick") continue;   // own state only
       const row = el("div", "row");
       row.append(el("span", "k", label), el("span", "", String(theirs[section.key]?.[field] ?? "?")));
       box.append(row);

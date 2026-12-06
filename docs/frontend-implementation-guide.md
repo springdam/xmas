@@ -84,7 +84,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 { "player": { ... },
   "economy":       { "farms":0,"factories":0,"robotFactories":0,"banks":0,"monuments":0,"popularityRestPoint":50 },
   "military":      { "infantry":0,"tanks":0,"missileBatteries":0,"airDefenseBatteries":0,"stealthBombers":0,"specialOps":0 },
-  "espionage":     { "spies":0,"counterIntel":0 },
+  "espionage":     { "spies":0,"counterIntel":0,"upkeepPerTick":0 },  // upkeep: own state only, $50 per spy and per police
   "specialWeapons":{ "nukes":0,"fusionNukes":0,"espionageSatellites":0,      // fission and fusion warheads
                      "fissionStrikeSelfCost":13,"fusionStrikeSelfCost":20 }, // own state only, see the notes below
   "protection":    { "doublegangers":0,"bunkers":0,"ninjaBodyguards":0 },

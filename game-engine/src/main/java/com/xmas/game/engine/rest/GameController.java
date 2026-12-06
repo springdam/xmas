@@ -208,7 +208,8 @@ public class GameController implements GameApi {
             state.getSpecialWeapons()
                     .fissionStrikeSelfCost(specialWeaponResolver.launcherWorstCase(playerId, false))
                     .fusionStrikeSelfCost(specialWeaponResolver.launcherWorstCase(playerId, true));
-            state.getEspionage().spiesOnOperations(playerStateGateway.spiesOnOperations(playerId));
+            state.getEspionage().spiesOnOperations(playerStateGateway.spiesOnOperations(playerId))
+                    .upkeepPerTick(upkeepService.perTick(gameService.getEspionage(playerId)));
             state.getMilitary().armyShareOnAttacks(playerStateGateway.armyShareOnAttacks(playerId));
             state.getProtection().doublegangersHired(
                     playerStateGateway.takenThisGame(playerId, com.xmas.game.actions.domain.ActionType.HIRE_DOUBLEGANGER));
