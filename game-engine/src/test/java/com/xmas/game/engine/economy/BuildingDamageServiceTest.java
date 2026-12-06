@@ -67,6 +67,38 @@ class BuildingDamageServiceTest {
     }
 
     @Test
+    void nukeDefenceBatteriesAreHardenedButBattlesAndNukesCanStillTakeThemOut() {
+        // strength 0.5: batteries 0.1 (fragility 0.2), farms 0.025, factories 0.3
+        com.xmas.game.engine.entity.PlayerMilitaryEntity military =
+                com.xmas.game.engine.entity.PlayerMilitaryEntity.builder().airDefenseBatteries(6).build();
+        PlayerEconomyEntity economy = economy();
+        BuildingDamageService.Losses spared =
+                new BuildingDamageService(new EconomyProperties(), () -> 0.15).strike(economy, military, 0.5);
+
+        assertThat(spared.getAirDefenseBatteries()).isZero();          // 0.15 >= 0.1
+        assertThat(spared.getFactories()).isEqualTo(10);               // 0.15 < 0.3
+        assertThat(military.getAirDefenseBatteries()).isEqualTo(6);
+
+        BuildingDamageService.Losses hit =
+                new BuildingDamageService(new EconomyProperties(), () -> 0.05).strike(economy(), military, 0.5);
+
+        assertThat(hit.getAirDefenseBatteries()).isEqualTo(6);         // 0.05 < 0.1
+        assertThat(military.getAirDefenseBatteries()).isZero();
+        assertThat(BuildingDamageService.describe(new BuildingDamageService.Losses(0, 0, 0, 0, 0, 0, 2)))
+                .isEqualTo("2 nuke defence batteries");
+    }
+
+    @Test
+    void sabotageAndDisastersNeverReachNukeDefenceBatteries() {
+        // The economy-only strike (cyber attacks) leaves the batteries alone, whatever the roll.
+        PlayerEconomyEntity economy = economy();
+        BuildingDamageService.Losses losses =
+                new BuildingDamageService(new EconomyProperties(), () -> 0.0).strike(economy, 1.0);
+
+        assertThat(losses.getAirDefenseBatteries()).isZero();
+    }
+
+    @Test
     void chanceIsCappedAtCertainDestruction() {
         PlayerEconomyEntity economy = economy();
         new BuildingDamageService(new EconomyProperties(), () -> 0.99).strike(economy, 25.0);

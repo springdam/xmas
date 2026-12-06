@@ -177,7 +177,7 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         if (fraction <= 0) {
             return null;
         }
-        BuildingDamageService.Losses buildings = buildingDamageService.strike(economy, fraction);
+        BuildingDamageService.Losses buildings = buildingDamageService.strike(economy, military, fraction);
         double hardened = fraction * properties.getHardenedUnitLossShare();
         int infantry = military.getInfantry();
         int tanks = military.getTanks();

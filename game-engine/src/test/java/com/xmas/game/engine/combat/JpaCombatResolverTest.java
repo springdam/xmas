@@ -34,6 +34,25 @@ import org.junit.jupiter.api.Test;
 
 class JpaCombatResolverTest {
 
+    @Test
+    void aSeizedPlotTakesAnEconomyBuildingFirstAndOnlyThenANukeDefenceBattery() {
+        PlayerMilitaryEntity military = PlayerMilitaryEntity.builder().airDefenseBatteries(2).build();
+        PlayerEconomyEntity withFarms = PlayerEconomyEntity.builder().farms(3).build();
+
+        // 3 farms + 2 batteries on 4 plots: the plot taken had a farm on it.
+        assertThat(JpaCombatResolver.clearPlot(withFarms, military, 4)).isEqualTo("farm");
+        assertThat(military.getAirDefenseBatteries()).isEqualTo(2);
+
+        PlayerEconomyEntity bare = PlayerEconomyEntity.builder().researchLabs(1).build();
+        // A lab and 2 batteries on 2 plots: never the lab, so a battery.
+        assertThat(JpaCombatResolver.clearPlot(bare, military, 2)).isEqualTo("nuke defence battery");
+        assertThat(military.getAirDefenseBatteries()).isEqualTo(1);
+        assertThat(bare.getResearchLabs()).isEqualTo(1);
+
+        // Land to spare: nothing on the plot.
+        assertThat(JpaCombatResolver.clearPlot(bare, military, 5)).isNull();
+    }
+
     private final UUID gameId = UUID.randomUUID();
     private final UUID attackerId = UUID.randomUUID();
     private final UUID defenderId = UUID.randomUUID();

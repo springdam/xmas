@@ -1021,7 +1021,8 @@ function windowFrame(title, id) {
 }
 
 /** Land: each economy building takes a plot; buildings under construction count as taken. */
-const usesLand = (def) => def.category === "ECONOMY" && def.actionType.startsWith("BUILD_");
+const usesLand = (def) => (def.category === "ECONOMY" && def.actionType.startsWith("BUILD_"))
+  || def.actionType === "BUILD_AIR_DEFENSE_BATTERY";
 const freeLand = (me) => {
   const e = me.economy;
   return e?.landCapacity == null ? Infinity : Math.max(0, e.landCapacity - (e.landInUse ?? 0));

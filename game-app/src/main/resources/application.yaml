@@ -54,7 +54,8 @@ game:
     industry-per-farm: 3
     unfed-industry-factor: 0.5
     # A beaten defender loses buildings: strength = share of their forces destroyed x this.
-    # Each building falls with chance strength x fragility (robot 1.0, radar 1.0, bank 0.8, factory 0.6, monument 0.3, farm 0.05).
+    # Each building falls with chance strength x fragility (robot 1.0, radar 1.0, bank 0.8, factory 0.6, monument 0.3,
+    # ICBM/nuke defence battery 0.2 (battles and nukes only), farm 0.05).
     battle-damage-scale: 0.3
   upkeep:
     infantry: 5
@@ -269,7 +270,7 @@ game:
         duration-millis: 60000
         targeted: false
         public-visibility: false
-        description: "Build an ICBM/nuke defence battery: each one takes its own 10% shot at every incoming warhead, so n batteries stop a warhead with chance 1 - 0.9^n (5: 41%, 10: 65%, 20: 88%). No limit."
+        description: "Build an ICBM/nuke defence battery on a plot of land: each one takes its own 10% shot at every incoming warhead, so n batteries stop a warhead with chance 1 - 0.9^n (5: 41%, 10: 65%, 20: 88%). No limit. Hardened, but a lost battle or a warhead that gets through can still knock one out."
       build-stealth-bomber:
         cost-cash: 25000
         duration-millis: 150000

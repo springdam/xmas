@@ -123,9 +123,12 @@ public enum ActionType {
         return this == ATTACK ? 100 : 1;
     }
 
-    /** Building an economy building takes a plot of the nation's land (demolishing frees one). */
+    /**
+     * Building an economy building, or an ICBM/nuke defence battery, takes a plot of the nation's land (demolishing
+     * frees one).
+     */
     public boolean usesLand() {
         return this == BUILD_FARM || this == BUILD_FACTORY || this == BUILD_ROBOT_FACTORY || this == BUILD_BANK
-                || this == BUILD_RESEARCH_LAB;
+                || this == BUILD_RESEARCH_LAB || this == BUILD_AIR_DEFENSE_BATTERY;
     }
 }

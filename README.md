@@ -139,6 +139,12 @@ The GM draws a random one, searches them or browses them by theme (CONTROL → W
   regular strikes at the usual price. `DEMOLISH_NUCLEAR_SUB` (DECOMMISSION under Demolition) scraps the sub for free,
   at once and with no refund: the upkeep stops, and so does the last stand.
 
+- **ICBM/nuke defence batteries** (`BUILD_AIR_DEFENSE_BATTERY`): each stands on a plot of land, like a building, and
+  takes a 10% shot at every incoming warhead. They are hardened (`game.economy.air-defense-fragility` 0.2): a lost
+  battle or a landed warhead knocks each one out with chance strength x 0.2 (a fission warhead 7%, a fusion one 17%, a
+  crushing defeat 6%). Sabotage, cyber attacks and earthquakes never reach them. A seized plot takes a battery only if
+  the loser has no farm, factory, robot factory or bank left to lose.
+
 - **Research labs** (`BUILD_RESEARCH_LAB`, `game.research.research-lab-*`): a nation starts with one lab and may
   build up to five. Each lab runs one more research project at a time and makes research 7.5% faster (five labs:
   -30%). Each takes a plot of land and costs double the last: $75k, $150k, $300k, $600k.
