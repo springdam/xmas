@@ -59,6 +59,7 @@ public class GameController implements GameApi {
     private final com.xmas.game.engine.specialweapon.JpaSpecialWeaponResolver specialWeaponResolver;
     private final com.xmas.game.engine.research.ResearchModifierService researchModifierService;
     private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
+    private final com.xmas.game.engine.stats.ClickStatsService clickStatsService;
 
     @Override
     public ResponseEntity<GameResponse> createGame() {
@@ -237,6 +238,17 @@ public class GameController implements GameApi {
         PlayerPalaceEntity palace = palaceService.upgrade(playerId, PalacePart.valueOf(request.getPart().name()), cash);
         return ResponseEntity.ok(GameMapper.toPalaceResponse(palace, palaceService.value(palace), true,
                 palaceService.tierCosts()));
+    }
+
+    @Override
+    public ResponseEntity<Void> reportActivity(UUID playerId, String xSessionToken,
+                                               com.xmas.game.engine.api.model.ActivityReport report) {
+        PlayerEntity player = gameService.getPlayer(playerId);
+        if (!sessionIdentity.requirePlayer(xSessionToken, player.getGameId()).equals(playerId)) {
+            throw new ForbiddenException("You may only report your own clicks");
+        }
+        clickStatsService.report(playerId, report.getClicks(), report.getActions());
+        return ResponseEntity.noContent().build();
     }
 
     @Override

@@ -82,4 +82,12 @@ public class PlayerEntity {
 
     @Column(name = "last_stand_warheads_used", nullable = false)
     private int lastStandWarheadsUsed;
+
+    /** Every click or tap on the game screen, whether it did anything or not (party statistics). */
+    @Column(name = "clicks", nullable = false)
+    private long clicks;
+
+    /** Every action the player actually took: builds, strikes, spy ops, votes and the like (party statistics). */
+    @Column(name = "actions_taken", nullable = false)
+    private long actionsTaken;
 }

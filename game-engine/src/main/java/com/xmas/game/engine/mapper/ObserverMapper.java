@@ -45,6 +45,8 @@ public final class ObserverMapper {
                 .nation(n.player().getNation() == null ? null : Nation.fromValue(n.player().getNation().name()))
                 .username(username)
                 .avatarUrl(avatarUrl)
+                .clicks(n.player().getClicks())
+                .actionsTaken(n.player().getActionsTaken())
                 .popularity(n.player().getPopularity())
                 .eliminated(n.player().isEliminated())
                 .palaceValue(n.palaceValue())
