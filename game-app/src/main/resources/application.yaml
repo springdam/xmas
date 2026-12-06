@@ -247,6 +247,12 @@ game:
         targeted: false
         public-visibility: false
         description: "Decommission your nuclear submarine: no more upkeep, but no last strike if your nation falls. No refund."
+      demolish-air-defense-battery:
+        cost-cash: 0
+        duration-millis: 0
+        targeted: false
+        public-visibility: false
+        description: "Tear down an ICBM/nuke defence battery to free its land for something else. No refund."
       recruit-infantry:
         cost-cash: 2000
         duration-millis: 10000
