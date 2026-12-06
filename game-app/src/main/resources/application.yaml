@@ -118,6 +118,7 @@ game:
     max-open-proposals: 3
     quorum: 0.5
     veto-popularity-cost: 5
+    rejected-proposal-penalty: 3    # popularity the proposer loses when the UN votes it down (not for too few votes or a veto)
     condemnation-popularity-penalty: 15
     sanctions-income-factor: 0.75
     sanctions-ticks: 300            # 25 minutes

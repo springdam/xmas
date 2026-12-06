@@ -186,6 +186,41 @@ class UnServiceTest {
     }
 
     @Test
+    void onlyAProposalVotedDownCostsItsProposerPopularity() {
+        UUID quiet = service.propose(gameId, denmark.getId(), UnResolutionType.CONDEMNATION, iran.getId(), null)
+                .proposal().getId();
+        service.vote(quiet, denmark.getId(), UnVoteChoice.YES);   // too few votes: no penalty
+        UUID rejected = service.propose(gameId, india.getId(), UnResolutionType.GLOBAL_CEASEFIRE, null, null)
+                .proposal().getId();
+        service.vote(rejected, india.getId(), UnVoteChoice.YES);
+        service.vote(rejected, usa.getId(), UnVoteChoice.NO);
+        service.vote(rejected, iran.getId(), UnVoteChoice.NO);
+        int denmarkBefore = denmark.getPopularity();
+        int indiaBefore = india.getPopularity();
+
+        game.setCurrentTick(220);
+        service.onTick(game);
+
+        assertThat(proposals.get(rejected).getStatus()).isEqualTo(UnProposalStatus.FAILED);
+        assertThat(india.getPopularity()).isEqualTo(indiaBefore - 3);
+        assertThat(denmark.getPopularity()).isEqualTo(denmarkBefore);
+        verify(newsService).record(any(), eq(NewsType.UN), any(), eq(india.getId()), any(),
+                eq("The UN rejects a Global Ceasefire (1 for, 2 against). INDIA loses 3 popularity."), any());
+    }
+
+    @Test
+    void aVetoedProposalCostsItsProposerNothing() {
+        int before = denmark.getPopularity();
+        UUID id = service.propose(gameId, denmark.getId(), UnResolutionType.GLOBAL_CEASEFIRE, null, null)
+                .proposal().getId();
+        int afterFiling = denmark.getPopularity();
+        service.vote(id, usa.getId(), UnVoteChoice.VETO);
+
+        assertThat(proposals.get(id).getStatus()).isEqualTo(UnProposalStatus.VETOED);
+        assertThat(denmark.getPopularity()).isEqualTo(afterFiling).isEqualTo(before);
+    }
+
+    @Test
     void theVoteClosesEarlyOnceEveryNationHasVoted() {
         UUID id = service.propose(gameId, denmark.getId(), UnResolutionType.CONDEMNATION, iran.getId(), null)
                 .proposal().getId();
