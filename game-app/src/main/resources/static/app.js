@@ -2656,7 +2656,7 @@ const WARNINGS = {
   HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
   RESEARCH_IMPERIAL_CULT: "You gain no popularity when it completes: parades, feasts and the rest simply stop at the higher ceiling. "
     + "Unrest still pulls you down above your rest point, fastest above 75%.",
-  RECLAIM_LAND: "Each reclaimed plot is one more building slot for good; it doesn't use up a plot itself. Ten at most.",
+  RECLAIM_LAND: "Each reclaimed plot is one more building slot for good; it doesn't use up a plot itself. Twenty at most.",
   BUILD_RESEARCH_LAB: "Each lab runs one more research project at a time and makes research 7.5% faster. The 2nd costs $75k, then $150k, $300k and $600k for the 5th.",
   DEMOLISH_FARM: "Torn down at once, with no refund. The land is free to build on. " + FOOD_RULE,
   BUILD_FACTORY: FOOD_RULE,

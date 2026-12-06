@@ -203,8 +203,8 @@ game:
         duration-millis: 120000
         targeted: false
         public-visibility: false
-        max-total: 10
-        description: "Reclaim land from the sea: dikes and landfill give you one more plot to build on, for good. Ten at most."
+        max-total: 20
+        description: "Reclaim land from the sea: dikes and landfill give you one more plot to build on, for good. Twenty at most."
       build-monument:
         cost-cash: 40000
         duration-millis: 120000
