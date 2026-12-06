@@ -44,6 +44,7 @@ public final class ObserverMapper {
                 .playerId(n.player().getId())
                 .nation(n.player().getNation() == null ? null : Nation.fromValue(n.player().getNation().name()))
                 .username(username)
+                .nickname(n.player().getNickname())
                 .avatarUrl(avatarUrl)
                 .popularity(n.player().getPopularity())
                 .eliminated(n.player().isEliminated())

@@ -236,6 +236,8 @@ document.addEventListener("visibilitychange", () => {
 
 /** "NORTH_KOREA" → "NORTH KOREA" */
 const formatNation = (nation) => (nation ? nation.replaceAll("_", " ") : "");
+/** The name a player's nation goes by: its own name (Change Nation name), else the real one. */
+const displayNation = (p) => (p?.nickname ? p.nickname.toUpperCase() : formatNation(p?.nation));
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -817,7 +819,7 @@ function renderLastStand(me, roster, info) {
     const keep = (sel) => sel.value;
     const [target, kind, count] = [keep($("lsTarget")), keep($("lsKind")), keep($("lsCount"))];
     $("lsTarget").replaceChildren(...targets.map((p) => {
-      const o = el("option", "", `${formatNation(p.nation)} · ${p.username}`);
+      const o = el("option", "", `${displayNation(p)} · ${p.username}`);
       o.value = p.id;
       return o;
     }));
@@ -1170,9 +1172,36 @@ function palaceButton(part, payWith, text, cls) {
   return btn;
 }
 
+/** Change Nation name: the form on the Nation tab. */
+function initRename() {
+  $("renameForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nickname = $("renameInput").value.trim();
+    if (!nickname) return;
+    if (!confirm(`Rename your nation to "${nickname}"? It costs 10 popularity, and for 15 minutes popularity losses hurt 15% more.`)) return;
+    busy([$("renameBtn")], async () => {
+      try {
+        const player = await api("PUT", `/players/${state.playerId}/nickname`, { nickname });
+        $("renameInput").value = "";
+        toast(`Your nation is now called ${player.nickname}.`);
+        gamePoller.now();
+      } catch (err) { toastError(err); }
+    });
+  });
+}
+
+function renderRename(p) {
+  const until = p.nicknameStrainUntil ? Date.parse(p.nicknameStrainUntil) : 0;
+  const left = until - (Date.now() + (state.clockSkew || 0));
+  $("renameStrain").hidden = left <= 0;
+  if (left > 0) $("renameStrain").textContent = `Your people are still getting used to the new name: losses hurt 15% more for ${fmtClock(left)}.`;
+  if (document.activeElement !== $("renameInput")) $("renameInput").placeholder = p.nickname || "e.g. The Kingdom of Hygge";
+}
+
 function renderNation(me) {
   const p = me.player;
-  const nation = formatNation(p.nation);
+  renderRename(p);
+  const nation = displayNation(p);
   $("screenTitle").textContent = `XMAS-GAME · ${nation}`;
   $("flag").dataset.nation = p.nation || "";
   $("flag").title = nation;
@@ -1776,7 +1805,7 @@ function renderGmPriorities(nations) {
       if (dash.prioOpen.has(id)) dash.prioOpen.delete(id); else dash.prioOpen.add(id);
       renderGmPriorities(nations);
     });
-    const name = el("span", "gm-nation", formatNation(p.nation));
+    const name = el("span", "gm-nation", displayNation(p));
     const tag = el("span", `tag gm-profile ${key ? `seg-${key}` : ""}`, profile);
     const pend = movesUnderWay(id);
     const doing = el("span", "gm-doing", pend.length ? `${moveText(pend[0])} · ${leftText(pend[0])}${pend.length > 1 ? ` +${pend.length - 1}` : ""}` : "");
@@ -1816,7 +1845,7 @@ function renderGmMatrix(nations) {
     if (isHostile(a)) bump(hostile, k); else if (isFriendly(a)) bump(friendly, k);
   }
   const max = Math.max(1, ...hostile.values());
-  const short = (p) => formatNation(p.nation).slice(0, 3);
+  const short = (p) => displayNation(p).slice(0, 3);
   const head = el("tr");
   head.append(el("th", "", ""), ...live.map((p) => el("th", "", short(p))));
   const thead = el("thead");
@@ -1850,7 +1879,7 @@ function renderGmRoster(nations, info) {
     const st = dash.states.get(p.id);
     const row = el("div", `gm-now${p.eliminated ? " out" : ""}`);
     const top = el("div", "gm-now-top");
-    top.append(el("span", "gm-nation grow", formatNation(p.nation)));
+    top.append(el("span", "gm-nation grow", displayNation(p)));
     if (p.eliminated) top.append(el("span", "tag bad", "FALLEN"));
     else {
       if (st && enemiesOf(st).length) top.append(el("span", "tag bad", "AT WAR"));
@@ -2297,7 +2326,7 @@ function renderEventConsole(info, roster, force = false) {
       const auto = el("option", "", "Let the event decide");
       auto.value = "";
       pick.append(auto, ...nations.map((p) => {
-        const o = el("option", "", `${formatNation(p.nation)} · ${p.username}`);
+        const o = el("option", "", `${displayNation(p)} · ${p.username}`);
         o.value = p.id;
         return o;
       }));
@@ -3266,7 +3295,7 @@ function renderTargets() {
     flag.dataset.nation = p.nation;
     flag.setAttribute("aria-hidden", "true");
     const who = el("span", "who");
-    who.append(el("span", "hd", formatNation(p.nation)), el("span", "user", p.username));
+    who.append(el("span", "hd", displayNation(p)), el("span", "user", p.username));
     row.append(radio, flag, who);
 
     const rel = relations.get(p.id);
@@ -3575,13 +3604,13 @@ const un = {
 
 const unType = (type) => un.types.find((t) => t.type === type);
 const unLabel = (type) => unType(type)?.label || titleCase(type.replaceAll("_", " "));
-const nationOf = (id) => formatNation(rosterEntry(id)?.nation) || "A NATION";
+const nationOf = (id) => displayNation(rosterEntry(id)) || "A NATION";
 const ticksMs = (ticks) => Math.max(0, ticks) * (game.info?.tickDurationMillis || 5000);
 const unTick = () => un.overview?.currentTick ?? game.info?.currentTick ?? 0;
 const unInForce = () => (un.overview?.proposals || []).filter((p) => p.inForce);
 const unOn = (id) => unInForce().filter((p) => p.targetPlayerId === id);
 const myUnVote = (p) => p.votes.find((v) => v.playerId === state.playerId)?.vote || null;
-const canVeto = () => (un.overview?.vetoPlayerIds || []).includes(state.playerId);
+const canVeto = () => (un.overview?.vetoPlayerIds || []).includes(state.playerId) || !!game.me?.player?.canVeto;
 const iStand = () => !!game.me && !game.me.player.eliminated;
 
 /** "7:30" */
@@ -3740,7 +3769,7 @@ function voters(p) {
   if (p.status === "OPEN") {
     const voted = new Set(p.votes.map((v) => v.playerId));
     const missing = world.roster.filter((r) => !r.admin && !r.eliminated && !voted.has(r.id));
-    if (missing.length) wrap.append(el("span", "dim small", `Waiting: ${missing.map((r) => formatNation(r.nation)).join(", ")}`));
+    if (missing.length) wrap.append(el("span", "dim small", `Waiting: ${missing.map((r) => displayNation(r)).join(", ")}`));
   }
   return wrap;
 }
@@ -3964,7 +3993,7 @@ function renderUnForm() {
       flag.dataset.nation = p.nation;
       flag.setAttribute("aria-hidden", "true");
       const who = el("span", "who");
-      who.append(el("span", "hd", formatNation(p.nation)), el("span", "user", p.username));
+      who.append(el("span", "hd", displayNation(p)), el("span", "user", p.username));
       row.append(radio, flag, who);
       for (const r of unOn(p.id)) if (UN_TAGS[r.type]) row.append(el("span", "tag warn", UN_TAGS[r.type]));
       list.append(row);
@@ -4098,7 +4127,7 @@ function nationHead(p) {
   flag.dataset.nation = p.nation || "";
   flag.setAttribute("aria-hidden", "true");
   const who = el("span", "who");
-  who.append(el("span", "hd", formatNation(p.nation)), el("span", "user", p.username));
+  who.append(el("span", "hd", displayNation(p)), el("span", "user", p.username));
   const face = avatarEl(p);
   if (face) head.append(face);
   head.append(flag, who);
@@ -4172,7 +4201,7 @@ function boardRows(nations) {
       flag.setAttribute("aria-hidden", "true");
       const face = avatarEl(p);
       if (face) li.append(face);
-      li.append(flag, el("span", "name", `${formatNation(p.nation)} · ${p.username}`),
+      li.append(flag, el("span", "name", `${displayNation(p)} · ${p.username}`),
         el("span", "value", fmtCash(p.score ?? 0)));
       li.title = `${p.eliminated ? "Fallen · " : ""}Score ${fmtCash(p.score ?? 0)} · palace worth ${fmtCash(p.palaceValue ?? 0)}`;
       return li;
@@ -4372,6 +4401,7 @@ function resetWorld() {
 }
 
 function initGame() {
+  initRename();
   initSheet();
   initPortrait();
   initFinale();

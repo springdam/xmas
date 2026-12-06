@@ -274,7 +274,7 @@ public class UnService {
     }
 
     private void veto(GameEntity game, UnProposalEntity proposal, PlayerEntity voter) {
-        if (!holdsVeto(voter)) {
+        if (!canVeto(voter)) {
             throw new BadRequestException("Only the permanent members (%s) can veto".formatted(
                     properties.getVetoNations().stream().map(Enum::name).collect(Collectors.joining(", "))));
         }
@@ -378,7 +378,7 @@ public class UnService {
         return switch (proposal.getType()) {
             case CONDEMNATION -> {
                 target.setPopularity(Popularity.lose(
-                        target.getPopularity(), properties.getCondemnationPopularityPenalty()));
+                        target.getPopularity(), target.popularityLoss(properties.getCondemnationPopularityPenalty())));
                 playerRepository.save(target);
                 yield "%s's people turn against their leader.".formatted(nation);
             }
@@ -447,6 +447,14 @@ public class UnService {
 
     private int quorum(int standing) {
         return Math.max(1, (int) Math.ceil(standing * properties.getQuorum()));
+    }
+
+    /**
+     * Whether this nation may veto: a permanent member, or Steffan with his German perk (see SteffansGermanPerk).
+     * The perk is left out of the public list of veto holders on purpose; only Steffan's own state shows it.
+     */
+    public boolean canVeto(PlayerEntity player) {
+        return holdsVeto(player) || player.isGermanPerk();
     }
 
     private boolean holdsVeto(PlayerEntity player) {
