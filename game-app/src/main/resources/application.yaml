@@ -70,6 +70,7 @@ game:
     research-lab-time-reduction: 0.075                     # each lab beyond the first: research 7.5% faster (five labs: -30%)
   palace:
     popularity-per-tier: [1, 2, 3, 4]   # popularity a palace upgrade brings at once: wood, stone, marble, gold
+    score-weight: 2.5                   # the palace counts 2.5x its value in the leaderboard score
   war:
     plunder-share: 0.10             # a won battle plunders this share of the loser's cash x share of their forces destroyed
     plunder-max-income-ticks: 12    # ...capped at this many ticks of the loser's income (1 minute)
@@ -117,9 +118,10 @@ game:
     max-open-proposals: 3
     quorum: 0.5
     veto-popularity-cost: 5
+    rejected-proposal-penalty: 3    # popularity the proposer loses when the UN votes it down (not for too few votes or a veto)
     condemnation-popularity-penalty: 15
-    sanctions-income-factor: 0.7
-    sanctions-ticks: 360            # 30 minutes
+    sanctions-income-factor: 0.75
+    sanctions-ticks: 300            # 25 minutes
     ceasefire-ticks: 120            # 10 minutes
     arms-embargo-ticks: 240         # 20 minutes
     non-proliferation-ticks: 360    # 30 minutes
@@ -238,6 +240,12 @@ game:
         targeted: false
         public-visibility: false
         description: "Tear down a bank to free its land for something else. No refund."
+      demolish-nuclear-sub:
+        cost-cash: 0
+        duration-millis: 0
+        targeted: false
+        public-visibility: false
+        description: "Decommission your nuclear submarine: no more upkeep, but no last strike if your nation falls. No refund."
       recruit-infantry:
         cost-cash: 2000
         duration-millis: 10000

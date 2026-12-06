@@ -49,6 +49,7 @@ public final class ObserverMapper {
                 .popularity(n.player().getPopularity())
                 .eliminated(n.player().isEliminated())
                 .palaceValue(n.palaceValue())
+                .score(n.score())
                 .rank(n.rank());
     }
 

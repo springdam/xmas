@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.xmas.game.actions.config.ActionProperties;
 import com.xmas.game.actions.domain.ActionResult;
 import com.xmas.game.actions.domain.ActionType;
+import com.xmas.game.actions.handler.army.DemolishNuclearSubHandler;
 import com.xmas.game.actions.handler.economy.BuildFarmHandler;
 import com.xmas.game.actions.handler.economy.DemolishFarmHandler;
 import com.xmas.game.actions.handler.specialweapon.SpecialWeaponAttackHandler;
@@ -97,6 +98,28 @@ class ActionServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Only 1 standing");
         assertThat(state.getAssetCount(player, ActionType.BUILD_FARM)).isEqualTo(1);
+    }
+
+    @Test
+    void decommissionNuclearSub_scrapsTheSubForFreeAndOnlyIfThereIsOne() {
+        ActionProperties properties = new ActionProperties();
+        properties.getDefinitions().put(ActionType.DEMOLISH_NUCLEAR_SUB, definition(0, 0, false));
+        ActionDefinitionCatalog catalog = new ActionDefinitionCatalog(properties);
+        catalog.load();
+        ActionService service = new ActionService(catalog,
+                new ActionHandlerRegistry(List.of(new DemolishNuclearSubHandler(state))), queue, state,
+                new AllResearchGateway(), (actor, type, target) -> { }, ActionModifiers.NONE);
+
+        assertThatThrownBy(() -> service.submit(ActionType.DEMOLISH_NUCLEAR_SUB, player, null, 1))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Nothing to demolish");
+
+        state.addAsset(player, ActionType.BUILD_NUCLEAR_SUB, 1);
+        long before = state.getCash(player);
+        ActionResult result = service.submit(ActionType.DEMOLISH_NUCLEAR_SUB, player, null, 1);
+
+        assertThat(result.isCompletedImmediately()).isTrue();
+        assertThat(state.getAssetCount(player, ActionType.BUILD_NUCLEAR_SUB)).isZero();
+        assertThat(state.getCash(player)).isEqualTo(before);
     }
 
     @Test

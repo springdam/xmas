@@ -85,6 +85,7 @@ components:
         - DEMOLISH_FACTORY
         - DEMOLISH_ROBOT_FACTORY
         - DEMOLISH_BANK
+        - DEMOLISH_NUCLEAR_SUB
         - RECRUIT_INFANTRY
         - RECRUIT_TANK
         - BUILD_MISSILE_BATTERY

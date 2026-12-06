@@ -1557,16 +1557,19 @@ const marsParts = (st) => (st.spaceProgram || []).length;
 const warheads = (st) => (st.specialWeapons?.nukes ?? 0) + (st.specialWeapons?.fusionNukes ?? 0);
 const enemiesOf = (st) => (st.relations || []).filter((r) => r.status === "WAR").map((r) => r.otherPlayerId);
 
-/** Palace value first, then cash: the order the table and the arrows use. */
+/** Score first (the leaderboard's order), then cash: the order the table and the arrows use. */
 function rankOf(rows) {
-  const ids = Object.keys(rows).sort((a, b) => rows[b].palace - rows[a].palace || rows[b].cash - rows[a].cash);
+  const ids = Object.keys(rows).sort((a, b) => rows[b].score - rows[a].score || rows[b].cash - rows[a].cash);
   return Object.fromEntries(ids.map((id, i) => [id, i + 1]));
 }
 
 function noteHistory() {
   const rows = {};
   for (const [id, st] of dash.states) {
-    if (!st.player.eliminated) rows[id] = { cash: st.player.cash, palace: st.palace?.value ?? 0, pop: st.player.popularity };
+    if (!st.player.eliminated) {
+      const score = world.roster.find((p) => p.id === id)?.score ?? 0;
+      rows[id] = { cash: st.player.cash, score, pop: st.player.popularity };
+    }
   }
   const now = Date.now();
   dash.history.push({ at: now, rows, ranks: rankOf(rows) });
@@ -1930,10 +1933,17 @@ function arrow(delta, cls = "") {
   return el("span", `gm-arrow ${delta > 0 ? "up" : "down"} ${cls}`, `${delta > 0 ? "▲" : "▼"}${Math.abs(delta)}`);
 }
 
+/** The leaderboard score, with the palace's worth on hover. */
+function scoreCell(p, st) {
+  const cell = el("td", "num", fmtShortCash(p.score ?? 0));
+  cell.title = `Score ${fmtCash(p.score ?? 0)} · palace worth ${fmtCash(st.palace?.value ?? 0)}`;
+  return cell;
+}
+
 function renderGmTable(nations, info) {
   const head = el("tr");
   for (const [text, cls] of [["#", "num"], ["NATION", ""], ["POP", ""], ["CASH", "num"], ["NET/MIN", "num"],
-    ["PALACE", "num"], ["ARMY", "num"], ["SPY", "num"], ["NUKE", "num"], ["MARS", "num"], ["WAR", ""]]) {
+    ["SCORE", "num"], ["ARMY", "num"], ["SPY", "num"], ["NUKE", "num"], ["MARS", "num"], ["WAR", ""]]) {
     head.append(el("th", cls, text));
   }
   const thead = el("thead");
@@ -1992,7 +2002,7 @@ function renderGmTable(nations, info) {
     if (enemies.length) war.append(el("span", "tag bad", `VS ${enemies.map((e) => dashNation(e).slice(0, 3)).join(" ")}`));
     tr.append(rankCell, who, popCell,
       el("td", "num", fmtShortCash(st.player.cash)), netCell,
-      el("td", "num", fmtShortCash(st.palace?.value ?? 0)),
+      scoreCell(p, st),
       armyCell(m),
       el("td", "num", String(st.espionage?.spies ?? 0)),
       el("td", `num ${warheads(st) ? "bad" : "dim"}`, String(warheads(st))),
@@ -2592,6 +2602,7 @@ const LABELS = {
   HIRE_COUNTER_INTEL: "HIRE SECRET POLICE",
   BUILD_FUSION_NUKE: "BUILD FUSION WARHEAD",
   BUILD_NUCLEAR_SUB: "BUILD NUCLEAR SUBMARINE",
+  DEMOLISH_NUCLEAR_SUB: "DECOMMISSION NUCLEAR SUBMARINE",
   ATTACK: "ATTACK",
 };
 
@@ -2611,6 +2622,7 @@ const OWNED = {
   HIRE_NINJA_BODYGUARDS: ["protection", "ninjaBodyguards"],
   DEMOLISH_FARM: ["economy", "farms"], DEMOLISH_FACTORY: ["economy", "factories"],
   DEMOLISH_ROBOT_FACTORY: ["economy", "robotFactories"], DEMOLISH_BANK: ["economy", "banks"],
+  DEMOLISH_NUCLEAR_SUB: ["military", "nuclearSubs"],
 };
 
 /** Industry the farms feed, e.g. "13/36"; over capacity means the extra runs at half output. */
@@ -2686,6 +2698,8 @@ const WARNINGS = {
   DEMOLISH_FACTORY: "Torn down at once, with no refund. The land is free to build on.",
   DEMOLISH_ROBOT_FACTORY: "Torn down at once, with no refund. The land is free to build on.",
   DEMOLISH_BANK: "Torn down at once, with no refund. The land is free to build on.",
+  DEMOLISH_NUCLEAR_SUB: "Scrapped at once, with no refund. Its steep upkeep stops, but so does your last strike: "
+    + "if your nation falls, there is no sub left to launch from. You can build a new one later.",
 };
 
 /** Spy operations: they need agents, and a failure can cost spies. */
@@ -4109,11 +4123,11 @@ function nationHead(p) {
   head.append(flag, who);
 
   if (mine) head.append(el("span", "tag", "YOU"));
-  if (p.palaceValue != null && !p.eliminated) {
+  if (p.score != null && !p.eliminated) {
     const score = el("span", "palace-score");
-    score.title = `Palace worth ${fmtCash(p.palaceValue)}`;
+    score.title = `Score ${fmtCash(p.score)} · palace worth ${fmtCash(p.palaceValue ?? 0)}`;
     score.innerHTML = CROWN_SVG;
-    score.append(fmtShortCash(p.palaceValue));
+    score.append(fmtShortCash(p.score));
     head.append(score);
   }
   if (p.eliminated) {
@@ -4165,10 +4179,10 @@ const fmtShortCash = (n) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}
 
 let boardSig = "";
 
-/** Leaderboard rows: the living ranked by palace value, then the fallen (greyed out), also by value. */
+/** Leaderboard rows: the living ranked by score, then the fallen (greyed out), also by score. */
 function boardRows(nations) {
   return [...nations]
-    .sort((a, b) => Number(a.eliminated) - Number(b.eliminated) || (b.palaceValue ?? 0) - (a.palaceValue ?? 0))
+    .sort((a, b) => Number(a.eliminated) - Number(b.eliminated) || (b.score ?? 0) - (a.score ?? 0))
     .map((p) => {
       const li = el("li", `${p.id === state.playerId ? "me" : ""}${p.eliminated ? " out" : ""}`.trim());
       const flag = el("span", "flag");
@@ -4177,14 +4191,14 @@ function boardRows(nations) {
       const face = avatarEl(p);
       if (face) li.append(face);
       li.append(flag, el("span", "name", `${displayNation(p)} · ${p.username}`),
-        el("span", "value", fmtCash(p.palaceValue ?? 0)));
-      if (p.eliminated) li.title = "Fallen";
+        el("span", "value", fmtCash(p.score ?? 0)));
+      li.title = `${p.eliminated ? "Fallen · " : ""}Score ${fmtCash(p.score ?? 0)} · palace worth ${fmtCash(p.palaceValue ?? 0)}`;
       return li;
     });
 }
 
 function renderLeaderboard(nations) {
-  const sig = JSON.stringify(nations.map((p) => [p.id, p.palaceValue, p.eliminated, p.avatarUrl]));
+  const sig = JSON.stringify(nations.map((p) => [p.id, p.score, p.palaceValue, p.eliminated, p.avatarUrl]));
   if (sig === boardSig) return;
   boardSig = sig;
   $("leaderboard").replaceChildren(...boardRows(nations));
@@ -4354,7 +4368,7 @@ function renderWorld() {
 
   // Rebuild only when something visible changed; cash-dependent button states update in place.
   const signature = JSON.stringify([
-    nations.map((p) => [p.id, p.popularity, p.eliminated, relationWith(p.id), p.palaceValue, p.avatarUrl]),
+    nations.map((p) => [p.id, p.popularity, p.eliminated, relationWith(p.id), p.score, p.palaceValue, p.avatarUrl]),
     world.openId, state.actions.length, unInForce().map((r) => r.id),
     world.openId && latestIntel(world.openId)?.id,
   ]);

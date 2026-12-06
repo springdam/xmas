@@ -21,6 +21,7 @@ import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.entity.PlayerRelationEntity;
 import com.xmas.game.engine.palace.PalaceService;
 import com.xmas.game.engine.repository.PendingActionRepository;
+import com.xmas.game.engine.score.ScoreService;
 import com.xmas.game.engine.service.GameService;
 import com.xmas.game.engine.un.UnService;
 import com.xmas.game.engine.worldevent.WorldEventService;
@@ -39,8 +40,8 @@ class ObserverViewServiceTest {
     private final PendingActionRepository pending = mock(PendingActionRepository.class);
     private final NewsService newsService = mock(NewsService.class);
     private final UnService unService = mock(UnService.class);
-    private final ObserverViewService service = new ObserverViewService(gameService, palaceService, pending,
-            newsService, unService, mock(WorldEventService.class));
+    private final ObserverViewService service = new ObserverViewService(gameService, palaceService,
+            mock(ScoreService.class), pending, newsService, unService, mock(WorldEventService.class));
 
     private PlayerEntity nation(Nation nation, int popularity, long cash) {
         return PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId).accountId(UUID.randomUUID())
@@ -54,7 +55,7 @@ class ObserverViewServiceTest {
     }
 
     @Test
-    void theScoreboardRanksByPalaceThenPopularityAndNeverByCash() {
+    void theScoreboardRanksByScoreThenPopularityAndNeverByCash() {
         PlayerEntity rich = nation(Nation.USA, 40, 9_000_000);
         PlayerEntity grand = nation(Nation.FRANCE, 30, 1_000);
         PlayerEntity loved = nation(Nation.INDIA, 90, 1_000);
@@ -62,10 +63,13 @@ class ObserverViewServiceTest {
         fallen.setEliminated(true);
 
         List<ObserverViewService.Nation> ranked = ObserverViewService.rank(List.of(rich, grand, loved, fallen),
-                Map.of(rich.getId(), 100L, grand.getId(), 500L, loved.getId(), 100L, fallen.getId(), 900L));
+                Map.of(rich.getId(), 100L, grand.getId(), 500L, loved.getId(), 100L, fallen.getId(), 900L),
+                Map.of(rich.getId(), 900L, grand.getId(), 0L));
 
-        // FRANCE has the finest palace; USA and INDIA tie on palaces, and popularity (not cash) breaks the tie;
-        // the fallen come last, whatever their palace or cash.
+        // FRANCE has the highest score; USA and INDIA tie on score, and popularity (not cash, nor the palace alone)
+        // breaks the tie; the fallen come last, whatever their score or cash.
+        assertThat(ranked.get(0).score()).isEqualTo(500L);
+        assertThat(ranked.get(2).palaceValue()).isEqualTo(900L);
         assertThat(ranked).extracting(n -> n.player().getNation())
                 .containsExactly(Nation.FRANCE, Nation.INDIA, Nation.USA, Nation.IRAN);
         assertThat(ranked).extracting(ObserverViewService.Nation::rank).containsExactly(1, 2, 3, 4);

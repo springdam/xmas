@@ -17,6 +17,8 @@ public enum ActionType {
     DEMOLISH_FACTORY(ActionCategory.ECONOMY),
     DEMOLISH_ROBOT_FACTORY(ActionCategory.ECONOMY),
     DEMOLISH_BANK(ActionCategory.ECONOMY),
+    // Scrapping the sub: not an ARMY action, so arms embargoes and steel shortages never stop it.
+    DEMOLISH_NUCLEAR_SUB(ActionCategory.ECONOMY),
 
     RECRUIT_INFANTRY(ActionCategory.ARMY),
     RECRUIT_TANK(ActionCategory.ARMY),
