@@ -363,6 +363,7 @@ Any standing nation can put a resolution to a public vote. Poll `GET /games/{gam
 - **Filing:** costs `filingFee` ($10k). You may have one open proposal at a time, then wait a cooldown after it closes (`nextProposalTick` tells you when). At most 3 proposals can be open per game. You can't target yourself, and you can't file a resolution that is already open or in force.
 - **Voting:** every standing nation votes `YES`, `NO` or `ABSTAIN` and may change its vote. The vote closes at `closesTick` (10 minutes of game time; a pause stops the clock) or as soon as every standing nation has voted. Filing a proposal does not cast a vote.
 - **Passing:** at least `quorum` votes cast (abstaining counts), and more yes than no.
+- **Voted down:** a proposal that reaches the quorum but gets no more yes than no costs the proposer 3 popularity (`game.un.rejected-proposal-penalty`); the news says so. One that fails for too few votes, is vetoed or is dropped costs nothing.
 - **Veto:** only players in `vetoPlayerIds` (whoever holds USA, UK, France, China or Russia) may vote `VETO`. It ends the vote at once as `VETOED` and costs the vetoing nation 5 popularity.
 - **Recess:** the UN only sits while the game is `RUNNING`. Proposals and votes are refused otherwise.
 - **Effects:** a passed proposal is in force while `inForce` is true, until `effectiveUntilTick`. One-off resolutions (condemnation, aid, repeal) are never `inForce`.

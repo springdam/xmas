@@ -26,6 +26,11 @@ public class UnProperties {
     private double quorum = 0.5;
     /** Popularity a nation loses each time it uses its veto. */
     private int vetoPopularityCost = 5;
+    /**
+     * Popularity the proposer loses when the UN votes its proposal down (more against than for). A proposal that
+     * fails for too few votes, is vetoed or is dropped costs nothing.
+     */
+    private int rejectedProposalPenalty = 3;
 
     private int condemnationPopularityPenalty = 15;
     /** Income multiplier while sanctioned, and for how long. */
