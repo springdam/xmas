@@ -118,7 +118,9 @@ public final class GameMapper {
                 .nation(player.getNation() == null ? null : Nation.fromValue(player.getNation().name()))
                 .popularity(player.getPopularity())
                 .eliminated(player.isEliminated())
-                .admin(player.isAdmin());
+                .admin(player.isAdmin())
+                .clicks(player.getClicks())
+                .actionsTaken(player.getActionsTaken());
     }
 
     public static MilitaryResponse toMilitaryResponse(PlayerMilitaryEntity military, long upkeepPerTick) {
