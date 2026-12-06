@@ -119,7 +119,7 @@ public class JpaCombatResolver implements CombatResolver {
 
     /**
      * What the winner takes home: plunder in proportion to how badly the defender lost, capped at a
-     * minute of the defender's income, and one plot of land for a crushing win (within the floor and ceiling).
+     * minute of the defender's income, and one plot of land for a convincing win (while the loser has any).
      */
     private String takeSpoils(PlayerEntity attacker, PlayerEntity defender, PlayerEconomyEntity defenderEconomy,
                               PlayerMilitaryEntity defenderMil, double lossFraction) {
@@ -136,8 +136,7 @@ public class JpaCombatResolver implements CombatResolver {
             PlayerEconomyEntity attackerEconomy = economy(attacker.getId());
             int start = nationProperties.getStart().getLand();
             int defenderLand = defenderEconomy.land(start);
-            int attackerLand = attackerEconomy.land(start);
-            if (defenderLand > warProperties.getLandFloor() && attackerLand < warProperties.getLandCeiling()) {
+            if (defenderLand > 0) {
                 defenderEconomy.setLandChange(defenderEconomy.getLandChange() - 1);
                 attackerEconomy.setLandChange(attackerEconomy.getLandChange() + 1);
                 String lostBuilding = clearPlot(defenderEconomy, defenderMil, defenderLand - 1);

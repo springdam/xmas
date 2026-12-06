@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 049-war-land-limits
+      author: xmas
+      comment: Battles take land whatever a nation already has, so the land floor and ceiling settings are gone.
+      changes:
+        - delete:
+            tableName: balance_override
+            where: setting_key IN ('game.war.land-floor', 'game.war.land-ceiling')

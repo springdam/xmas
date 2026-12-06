@@ -77,9 +77,7 @@ game:
   war:
     plunder-share: 0.10             # a won battle plunders this share of the loser's cash x share of their forces destroyed
     plunder-max-income-ticks: 12    # ...capped at this many ticks of the loser's income (1 minute)
-    land-capture-loss-fraction: 0.6 # a win destroying 60%+ of the loser's forces also takes one plot of land
-    land-floor: 30                  # never take land from a nation down to this many plots
-    land-ceiling: 50                # nor give land to a nation that already has this many
+    land-capture-loss-fraction: 0.3 # a win destroying 30%+ of the loser's forces also takes one plot of land
   popularity:
     unrest-above: 50                # above this, popularity drifts down by itself...
     unrest-ticks: 60                # ...one point every 5 minutes

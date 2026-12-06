@@ -106,6 +106,36 @@ class JpaCombatResolverTest {
     }
 
     @Test
+    void aWinDestroyingThirtyPercentTakesAPlotOfLand() {
+        // No defenders: the attacker holds all the power, and a roll of 0 wins with 1.0 x 0.6 x 0.5 = 30% destroyed.
+        resolver(0.0, 50).resolveAttack(attackerId, defenderId, 100);
+
+        assertThat(defenderEco.getLandChange()).isEqualTo(-1);
+        assertThat(attackerEco.getLandChange()).isEqualTo(1);
+    }
+
+    @Test
+    void landChangesHandsWhateverEitherSideAlreadyHas() {
+        defenderEco.setLandChange(-25);   // down to 15 plots: once below the old floor of 30
+        attackerEco.setLandChange(30);    // up to 70 plots: once above the old ceiling of 50
+
+        resolver(0.0, 50).resolveAttack(attackerId, defenderId, 100);
+
+        assertThat(defenderEco.getLandChange()).isEqualTo(-26);
+        assertThat(attackerEco.getLandChange()).isEqualTo(31);
+    }
+
+    @Test
+    void aNationWithNoLandLeftHasNoneToLose() {
+        defenderEco.setLandChange(-40);   // 40 - 40 = no plots at all
+
+        resolver(0.0, 50).resolveAttack(attackerId, defenderId, 100);
+
+        assertThat(defenderEco.getLandChange()).isEqualTo(-40);
+        assertThat(attackerEco.getLandChange()).isZero();
+    }
+
+    @Test
     void repeatedDefeats_costLessPopularityEachTimeButNeverUnderTheMinimum() {
         JpaCombatResolver resolver = resolver(0.5, 50);
 
@@ -245,16 +275,5 @@ class JpaCombatResolverTest {
         assertThat(defenderEco.getLandChange()).isEqualTo(-1);
         // 20 buildings on 39 plots: nothing to clear
         assertThat(defenderEco.getFactories()).isEqualTo(5);
-    }
-
-    @Test
-    void landIsNeverTakenBelowTheFloor() {
-        defenderEco.setLandChange(-10);   // 30 plots: the floor
-        JpaCombatResolver resolver = resolver(0.5, 200);
-
-        resolver.resolveAttack(attackerId, defenderId, 100);
-
-        assertThat(defenderEco.getLandChange()).isEqualTo(-10);
-        assertThat(attackerEco.getLandChange()).isZero();
     }
 }
