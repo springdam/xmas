@@ -7,7 +7,9 @@ import com.xmas.game.engine.api.model.JukeboxState;
 import com.xmas.game.engine.api.model.JukeboxVoteRequest;
 import com.xmas.game.engine.jukebox.JukeboxService;
 import com.xmas.game.engine.mapper.JukeboxMapper;
+import com.xmas.game.engine.nickname.SteffansGermanPerk;
 import com.xmas.game.engine.observer.ObserverService;
+import com.xmas.game.engine.service.GameService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +22,7 @@ public class JukeboxController implements JukeboxApi {
     private final JukeboxService jukeboxService;
     private final ObserverService observerService;
     private final SessionIdentity sessionIdentity;
+    private final GameService gameService;
 
     /** Players see their own vote; an observer of the game sees the same jukebox without one. */
     @Override
@@ -33,7 +36,10 @@ public class JukeboxController implements JukeboxApi {
     @Override
     public ResponseEntity<JukeboxState> voteJukebox(UUID gameId, String xSessionToken, JukeboxVoteRequest request) {
         UUID playerId = sessionIdentity.requirePlayer(xSessionToken, gameId);
-        return ResponseEntity.ok(JukeboxMapper.toState(jukeboxService.vote(gameId, playerId, request.getSongId())));
+        // Steffan's German perk makes his vote count 3 (see SteffansGermanPerk).
+        int weight = gameService.getPlayer(playerId).isGermanPerk() ? SteffansGermanPerk.JUKEBOX_VOTE_WEIGHT : 1;
+        return ResponseEntity.ok(JukeboxMapper.toState(
+                jukeboxService.vote(gameId, playerId, request.getSongId(), weight)));
     }
 
     /** Only the observer screen plays the music, so only an observer of the game reports on it. */
