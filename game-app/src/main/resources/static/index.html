@@ -305,6 +305,17 @@
 
     <div id="tab-nation" class="tabpanel">
       <div id="nationSections" class="stack10"></div>
+      <section class="win" aria-labelledby="renameTitle">
+        <div class="tbar"><span class="gad"></span><h3 id="renameTitle" class="ttl hd">NATION NAME</h3><span class="grow"></span><span class="gad"></span></div>
+        <form id="renameForm" class="win-body stack6">
+          <label class="field">A name of your own (everyone sees it)
+            <input id="renameInput" name="nickname" maxlength="30" autocomplete="off" placeholder="e.g. The Kingdom of Hygge">
+          </label>
+          <button id="renameBtn" class="btn pri" type="submit">CHANGE NATION NAME</button>
+          <p class="dim small">Costs 10 popularity, and for 15 minutes every popularity loss hurts 15% more while your people get used to it.</p>
+          <p id="renameStrain" class="small warn-text" hidden></p>
+        </form>
+      </section>
       <section class="win" aria-labelledby="palaceTitle">
         <div class="tbar"><span class="gad"></span><h3 id="palaceTitle" class="ttl hd">PALACE</h3><span class="grow"></span><span class="gad"></span></div>
         <div class="win-body stack6">

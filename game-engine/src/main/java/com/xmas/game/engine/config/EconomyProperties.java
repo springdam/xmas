@@ -39,6 +39,8 @@ public class EconomyProperties {
     private double monumentFragility = 0.3;
     /** Early warning radars: delicate antennas, as fragile as a robot factory. */
     private double radarFragility = 1.0;
+    /** ICBM/nuke defence batteries: hardened, so only battles and nukes reach them, and rarely. */
+    private double airDefenseFragility = 0.2;
 
     /**
      * A defender who loses a battle has their buildings struck with strength

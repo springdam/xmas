@@ -5,6 +5,7 @@ import com.xmas.game.common.error.ForbiddenException;
 import com.xmas.game.common.security.SessionIdentity;
 import com.xmas.game.engine.api.GameApi;
 import com.xmas.game.engine.api.model.GameListing;
+import com.xmas.game.engine.api.model.ChangeNationNameRequest;
 import com.xmas.game.engine.api.model.ChoosePalaceStyleRequest;
 import com.xmas.game.engine.api.model.GameResponse;
 import com.xmas.game.engine.api.model.IncomingAttack;
@@ -59,6 +60,8 @@ public class GameController implements GameApi {
     private final com.xmas.game.engine.specialweapon.JpaSpecialWeaponResolver specialWeaponResolver;
     private final com.xmas.game.engine.research.ResearchModifierService researchModifierService;
     private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
+    private final com.xmas.game.engine.nickname.NicknameService nicknameService;
+    private final com.xmas.game.engine.un.UnService unService;
     private final com.xmas.game.engine.stats.ClickStatsService clickStatsService;
 
     @Override
@@ -200,7 +203,8 @@ public class GameController implements GameApi {
                     .paradeReadyAtTick(popularityBoostService.paradeReadyAtTick(player))
                     .paradesLeft(popularityBoostService.paradesLeft(player))
                     .popularityCap(com.xmas.game.engine.domain.Popularity.cap(
-                            researchModifierService.popularityCapBonus(playerId)));
+                            researchModifierService.popularityCapBonus(playerId)))
+                    .canVeto(unService.canVeto(player));
             // Your satellites: which rivals they watch, out of how many slots.
             state.satelliteWatch(spaceIntelService.watched(playerId))
                     .satelliteSlots(gameService.getSpecialWeapons(playerId).getEspionageSatellites()
@@ -209,7 +213,8 @@ public class GameController implements GameApi {
             state.getSpecialWeapons()
                     .fissionStrikeSelfCost(specialWeaponResolver.launcherWorstCase(playerId, false))
                     .fusionStrikeSelfCost(specialWeaponResolver.launcherWorstCase(playerId, true));
-            state.getEspionage().spiesOnOperations(playerStateGateway.spiesOnOperations(playerId));
+            state.getEspionage().spiesOnOperations(playerStateGateway.spiesOnOperations(playerId))
+                    .upkeepPerTick(upkeepService.perTick(gameService.getEspionage(playerId)));
             state.getMilitary().armyShareOnAttacks(playerStateGateway.armyShareOnAttacks(playerId));
             state.getProtection().doublegangersHired(
                     playerStateGateway.takenThisGame(playerId, com.xmas.game.actions.domain.ActionType.HIRE_DOUBLEGANGER));
@@ -238,6 +243,19 @@ public class GameController implements GameApi {
         PlayerPalaceEntity palace = palaceService.upgrade(playerId, PalacePart.valueOf(request.getPart().name()), cash);
         return ResponseEntity.ok(GameMapper.toPalaceResponse(palace, palaceService.value(palace), true,
                 palaceService.tierCosts()));
+    }
+
+    @Override
+    public ResponseEntity<PlayerResponse> changeNationName(UUID playerId, String xSessionToken,
+                                                           ChangeNationNameRequest request) {
+        PlayerEntity player = gameService.getPlayer(playerId);
+        if (!sessionIdentity.requirePlayer(xSessionToken, player.getGameId()).equals(playerId)) {
+            throw new ForbiddenException("You may only rename your own nation");
+        }
+        String username = accountDirectory.usernames(java.util.List.of(player.getAccountId()))
+                .get(player.getAccountId());
+        PlayerEntity renamed = nicknameService.rename(playerId, username, request.getNickname());
+        return ResponseEntity.ok(GameMapper.toPlayerResponse(renamed));
     }
 
     @Override

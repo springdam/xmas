@@ -15,11 +15,13 @@ import com.xmas.game.engine.entity.PendingActionEntity;
 import com.xmas.game.engine.economy.IncomeService;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.entity.PlayerEntity;
+import com.xmas.game.engine.entity.PlayerEspionageEntity;
 import com.xmas.game.engine.entity.PlayerMilitaryEntity;
 import com.xmas.game.engine.military.UpkeepService;
 import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PendingActionRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
+import com.xmas.game.engine.repository.PlayerEspionageRepository;
 import com.xmas.game.engine.repository.PlayerMilitaryRepository;
 import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.research.ResearchModifierService;
@@ -58,6 +60,7 @@ public class GameTickService {
     private final WorldEventService worldEventService;
     private final GameClockProperties clockProperties;
     private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
+    private final PlayerEspionageRepository espionageRepository;
 
     @Transactional
     public void tick() {
@@ -140,27 +143,64 @@ public class GameTickService {
         }
     }
 
-    /** Pays the army from the treasury; if the money runs out, cash stops at zero and troops desert. */
+    /**
+     * Pays the army and the spies and secret police from the treasury; if the money runs out, cash stops at zero and
+     * troops, spies and police desert.
+     */
     private void payUpkeep(GameEntity game, PlayerEntity player) {
         PlayerMilitaryEntity military = militaryRepository.findById(player.getId()).orElse(null);
-        if (military == null) {
+        PlayerEspionageEntity espionage = espionageRepository.findById(player.getId()).orElse(null);
+        if (military == null && espionage == null) {
             return;
         }
-        long upkeep = upkeepService.perTick(military);
+        long upkeep = upkeepService.perTick(military, espionage);
         if (player.getCash() >= upkeep) {
             player.setCash(player.getCash() - upkeep);
             return;
         }
         player.setCash(0);
-        UpkeepService.Deserters deserters = upkeepService.desert(military);
-        militaryRepository.save(military);
+        UpkeepService.Deserters deserters = upkeepService.desert(military, espionage);
+        if (military != null) {
+            militaryRepository.save(military);
+        }
+        if (espionage != null) {
+            espionageRepository.save(espionage);
+        }
         if (deserters.any()) {
             newsService.record(game.getId(), NewsType.ATTACK, NewsVisibility.ACTOR_ONLY, player.getId(), null,
-                    "Unpaid troops deserted: %d infantry, %d tanks, %d bombers and %d special ops walked off."
-                            .formatted(deserters.getInfantry(), deserters.getTanks(),
-                                    deserters.getStealthBombers(), deserters.getSpecialOps()),
-                    game.getGameTime());
+                    desertionHeadline(deserters), game.getGameTime());
         }
+    }
+
+    /** "Unpaid troops deserted: 3 infantry and 1 tank walked off. 2 spies and 1 secret police officer quit." */
+    static String desertionHeadline(UpkeepService.Deserters d) {
+        List<String> troops = new java.util.ArrayList<>();
+        count(troops, d.getInfantry(), "infantry", "infantry");
+        count(troops, d.getTanks(), "tank", "tanks");
+        count(troops, d.getStealthBombers(), "bomber", "bombers");
+        count(troops, d.getSpecialOps(), "special ops unit", "special ops");
+        List<String> agents = new java.util.ArrayList<>();
+        count(agents, d.getSpies(), "spy", "spies");
+        count(agents, d.getCounterIntel(), "secret police officer", "secret police officers");
+        StringBuilder text = new StringBuilder("Unpaid upkeep:");
+        if (!troops.isEmpty()) {
+            text.append(" %s deserted.".formatted(andList(troops)));
+        }
+        if (!agents.isEmpty()) {
+            text.append(" %s quit.".formatted(andList(agents)));
+        }
+        return text.toString();
+    }
+
+    private static void count(List<String> parts, int n, String one, String many) {
+        if (n > 0) {
+            parts.add(n + " " + (n == 1 ? one : many));
+        }
+    }
+
+    private static String andList(List<String> parts) {
+        return parts.size() == 1 ? parts.get(0)
+                : String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.get(parts.size() - 1);
     }
 
     /** Ends the player's game; {@code headline} has one %s for the nation. */

@@ -3,6 +3,7 @@ package com.xmas.game.engine.economy;
 import com.xmas.game.combat.random.RandomSource;
 import com.xmas.game.engine.config.EconomyProperties;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
+import com.xmas.game.engine.entity.PlayerMilitaryEntity;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -32,18 +33,23 @@ public class BuildingDamageService {
         int banks;
         int monuments;
         int radars;
+        int airDefenseBatteries;
 
         /** Losses that spare the monuments and radars. */
         public Losses(int farms, int factories, int robotFactories, int banks) {
-            this(farms, factories, robotFactories, banks, 0, 0);
+            this(farms, factories, robotFactories, banks, 0, 0, 0);
         }
 
         public Losses(int farms, int factories, int robotFactories, int banks, int monuments) {
-            this(farms, factories, robotFactories, banks, monuments, 0);
+            this(farms, factories, robotFactories, banks, monuments, 0, 0);
+        }
+
+        public Losses(int farms, int factories, int robotFactories, int banks, int monuments, int radars) {
+            this(farms, factories, robotFactories, banks, monuments, radars, 0);
         }
 
         public boolean any() {
-            return farms + factories + robotFactories + banks + monuments + radars > 0;
+            return farms + factories + robotFactories + banks + monuments + radars + airDefenseBatteries > 0;
         }
     }
 
@@ -64,6 +70,18 @@ public class BuildingDamageService {
         return new Losses(farms, factories, robotFactories, banks, monuments, radars);
     }
 
+    /**
+     * A battle lost or a nuke landed: the economy's buildings as in {@link #strike(PlayerEconomyEntity, double)}, and
+     * the hardened ICBM/nuke defence batteries too (spy sabotage and natural disasters never reach those).
+     */
+    public Losses strike(PlayerEconomyEntity economy, PlayerMilitaryEntity military, double strength) {
+        Losses buildings = strike(economy, strength);
+        int batteries = roll(military.getAirDefenseBatteries(), strength * properties.getAirDefenseFragility());
+        military.setAirDefenseBatteries(military.getAirDefenseBatteries() - batteries);
+        return new Losses(buildings.getFarms(), buildings.getFactories(), buildings.getRobotFactories(),
+                buildings.getBanks(), buildings.getMonuments(), buildings.getRadars(), batteries);
+    }
+
     /** "2 factories, 1 bank and 1 robot factory", or "no buildings". */
     public static String describe(Losses losses) {
         List<String> parts = new ArrayList<>();
@@ -73,6 +91,7 @@ public class BuildingDamageService {
         add(parts, losses.getRobotFactories(), "robot factory", "robot factories");
         add(parts, losses.getMonuments(), "monument", "monuments");
         add(parts, losses.getRadars(), "radar", "radars");
+        add(parts, losses.getAirDefenseBatteries(), "nuke defence battery", "nuke defence batteries");
         if (parts.isEmpty()) {
             return "no buildings";
         }

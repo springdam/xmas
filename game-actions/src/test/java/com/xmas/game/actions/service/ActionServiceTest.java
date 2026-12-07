@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.xmas.game.actions.config.ActionProperties;
 import com.xmas.game.actions.domain.ActionResult;
 import com.xmas.game.actions.domain.ActionType;
+import com.xmas.game.actions.handler.army.DemolishAirDefenseBatteryHandler;
 import com.xmas.game.actions.handler.army.DemolishNuclearSubHandler;
 import com.xmas.game.actions.handler.economy.BuildFarmHandler;
 import com.xmas.game.actions.handler.economy.DemolishFarmHandler;
@@ -119,6 +120,27 @@ class ActionServiceTest {
 
         assertThat(result.isCompletedImmediately()).isTrue();
         assertThat(state.getAssetCount(player, ActionType.BUILD_NUCLEAR_SUB)).isZero();
+        assertThat(state.getCash(player)).isEqualTo(before);
+    }
+
+    @Test
+    void demolishAirDefenseBattery_tearsDownStandingBatteriesForFree() {
+        ActionProperties properties = new ActionProperties();
+        properties.getDefinitions().put(ActionType.DEMOLISH_AIR_DEFENSE_BATTERY, definition(0, 0, false));
+        ActionDefinitionCatalog catalog = new ActionDefinitionCatalog(properties);
+        catalog.load();
+        ActionService service = new ActionService(catalog,
+                new ActionHandlerRegistry(List.of(new DemolishAirDefenseBatteryHandler(state))), queue, state,
+                new AllResearchGateway(), (actor, type, target) -> { }, ActionModifiers.NONE);
+        state.addAsset(player, ActionType.BUILD_AIR_DEFENSE_BATTERY, 3);
+        long before = state.getCash(player);
+
+        assertThatThrownBy(() -> service.submit(ActionType.DEMOLISH_AIR_DEFENSE_BATTERY, player, null, 4))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Only 3 standing");
+        ActionResult result = service.submit(ActionType.DEMOLISH_AIR_DEFENSE_BATTERY, player, null, 2);
+
+        assertThat(result.isCompletedImmediately()).isTrue();
+        assertThat(state.getAssetCount(player, ActionType.BUILD_AIR_DEFENSE_BATTERY)).isEqualTo(1);
         assertThat(state.getCash(player)).isEqualTo(before);
     }
 

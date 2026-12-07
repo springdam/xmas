@@ -31,4 +31,9 @@ public class JukeboxVoteEntity {
 
     @Column(name = "song_id", nullable = false)
     private String songId;
+
+    /** How many votes this counts as: 1, or 3 for Steffan with his German perk (see SteffansGermanPerk). */
+    @Column(name = "weight", nullable = false)
+    @Builder.Default
+    private int weight = 1;
 }

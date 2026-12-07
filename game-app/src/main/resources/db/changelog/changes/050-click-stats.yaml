@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: 049-click-stats
+      id: 050-click-stats
       author: xmas
       comment: >-
         Party statistics, just for fun: every click or tap a player makes on the game screen (whether it does

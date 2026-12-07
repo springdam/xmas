@@ -19,6 +19,7 @@ public enum ActionType {
     DEMOLISH_BANK(ActionCategory.ECONOMY),
     // Scrapping the sub: not an ARMY action, so arms embargoes and steel shortages never stop it.
     DEMOLISH_NUCLEAR_SUB(ActionCategory.ECONOMY),
+    DEMOLISH_AIR_DEFENSE_BATTERY(ActionCategory.ECONOMY),
 
     RECRUIT_INFANTRY(ActionCategory.ARMY),
     RECRUIT_TANK(ActionCategory.ARMY),
@@ -123,9 +124,12 @@ public enum ActionType {
         return this == ATTACK ? 100 : 1;
     }
 
-    /** Building an economy building takes a plot of the nation's land (demolishing frees one). */
+    /**
+     * Building an economy building, or an ICBM/nuke defence battery, takes a plot of the nation's land (demolishing
+     * frees one).
+     */
     public boolean usesLand() {
         return this == BUILD_FARM || this == BUILD_FACTORY || this == BUILD_ROBOT_FACTORY || this == BUILD_BANK
-                || this == BUILD_RESEARCH_LAB;
+                || this == BUILD_RESEARCH_LAB || this == BUILD_AIR_DEFENSE_BATTERY;
     }
 }

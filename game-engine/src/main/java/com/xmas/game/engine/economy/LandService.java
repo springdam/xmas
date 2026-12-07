@@ -6,6 +6,7 @@ import com.xmas.game.engine.domain.PendingActionStatus;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.repository.PendingActionRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
+import com.xmas.game.engine.repository.PlayerMilitaryRepository;
 import com.xmas.game.engine.repository.PlayerRepository;
 import java.util.Arrays;
 import java.util.List;
@@ -15,7 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Land: every farm, factory, robot factory and bank takes one plot, and each nation has a
+ * Land: every farm, factory, robot factory, bank, research lab and ICBM/nuke defence battery takes one plot, and each
+ * nation has a
  * fixed number of plots (game.nations.start.&lt;nation&gt;.land). Buildings under construction
  * already hold their plot, so queued batches can't overbuild.
  */
@@ -28,6 +30,7 @@ public class LandService {
 
     private final PlayerRepository playerRepository;
     private final PlayerEconomyRepository economyRepository;
+    private final PlayerMilitaryRepository militaryRepository;
     private final PendingActionRepository pendingActionRepository;
     private final NationProperties nationProperties;
 
@@ -47,7 +50,8 @@ public class LandService {
     public int inUse(UUID playerId) {
         int standing = economyRepository.findById(playerId)
                 .map(LandService::buildings)
-                .orElse(0);
+                .orElse(0)
+                + militaryRepository.findById(playerId).map(m -> m.getAirDefenseBatteries()).orElse(0);
         long building = pendingActionRepository.sumPendingQuantity(playerId, PendingActionStatus.PENDING, LAND_BUILDS);
         return standing + (int) building;
     }

@@ -89,21 +89,22 @@ public class JpaCombatResolver implements CombatResolver {
         if (outcome.isAttackerVictory()) {
             // A beaten defender's economy takes damage in proportion to how badly they lost.
             PlayerEconomyEntity economy = economy(defenderPlayerId);
-            buildingsLost = buildingDamageService.strike(economy,
+            buildingsLost = buildingDamageService.strike(economy, defenderMil,
                     outcome.getDefenderLossFraction() * economyProperties.getBattleDamageScale());
             economyRepository.save(economy);
+            militaryRepository.save(defenderMil);
             // Repeated defeats hurt less (the public is braced for bad news), but never below the minimum.
             double decayed = Math.max(popularityProperties.getAttackVictimMinPenalty(),
                     popularityProperties.getAttackVictimPenalty()
                             * Math.pow(popularityProperties.getAttackPenaltyDecay(), defender.getWarStrain()));
             int before = defender.getPopularity();
-            defender.setPopularity(Popularity.lose(before, (int) Math.round(
-                    decayed * researchModifierService.popularityDamageMultiplier(defenderPlayerId))));
+            defender.setPopularity(Popularity.lose(before, defender.popularityLoss((int) Math.round(
+                    decayed * researchModifierService.popularityDamageMultiplier(defenderPlayerId)))));
             popularityLost = before - defender.getPopularity();
             defender.setWarStrain(defender.getWarStrain() + 1);
             palaceService.recordAttackVictory(attackerPlayerId);
             palaceService.onBattleLost(defenderPlayerId, outcome.getDefenderLossFraction(), attacker.getNation());
-            spoils = takeSpoils(attacker, defender, economy, outcome.getDefenderLossFraction());
+            spoils = takeSpoils(attacker, defender, economy, defenderMil, outcome.getDefenderLossFraction());
             playerRepository.save(defender);
             playerRepository.save(attacker);
         }
@@ -118,10 +119,10 @@ public class JpaCombatResolver implements CombatResolver {
 
     /**
      * What the winner takes home: plunder in proportion to how badly the defender lost, capped at a
-     * minute of the defender's income, and one plot of land for a crushing win (within the floor and ceiling).
+     * minute of the defender's income, and one plot of land for a convincing win (while the loser has any).
      */
     private String takeSpoils(PlayerEntity attacker, PlayerEntity defender, PlayerEconomyEntity defenderEconomy,
-                              double lossFraction) {
+                              PlayerMilitaryEntity defenderMil, double lossFraction) {
         StringBuilder text = new StringBuilder();
         long cap = Math.round(incomeService.perTick(defender.getId(), defenderEconomy, defender.getPopularity())
                 * warProperties.getPlunderMaxIncomeTicks());
@@ -135,12 +136,12 @@ public class JpaCombatResolver implements CombatResolver {
             PlayerEconomyEntity attackerEconomy = economy(attacker.getId());
             int start = nationProperties.getStart().getLand();
             int defenderLand = defenderEconomy.land(start);
-            int attackerLand = attackerEconomy.land(start);
-            if (defenderLand > warProperties.getLandFloor() && attackerLand < warProperties.getLandCeiling()) {
+            if (defenderLand > 0) {
                 defenderEconomy.setLandChange(defenderEconomy.getLandChange() - 1);
                 attackerEconomy.setLandChange(attackerEconomy.getLandChange() + 1);
-                String lostBuilding = clearPlot(defenderEconomy, defenderLand - 1);
+                String lostBuilding = clearPlot(defenderEconomy, defenderMil, defenderLand - 1);
                 economyRepository.save(defenderEconomy);
+                militaryRepository.save(defenderMil);
                 economyRepository.save(attackerEconomy);
                 text.append(" %s seized a plot of land from %s%s.".formatted(attacker.getNation(), defender.getNation(),
                         lostBuilding == null ? "" : ", and the " + lostBuilding + " on it"));
@@ -149,15 +150,26 @@ public class JpaCombatResolver implements CombatResolver {
         return text.toString();
     }
 
-    /** If the loser now has more buildings than land, the plot taken had one on it: their most numerous kind. */
-    private static String clearPlot(PlayerEconomyEntity economy, int land) {
+    /**
+     * If the loser now has more buildings than land, the plot taken had one on it: their most numerous kind of
+     * economy building, or failing those an ICBM/nuke defence battery.
+     */
+    static String clearPlot(PlayerEconomyEntity economy, PlayerMilitaryEntity military, int land) {
         int buildings = economy.getFarms() + economy.getFactories() + economy.getRobotFactories() + economy.getBanks()
-                + economy.getResearchLabs();   // labs stand on land too, but a plot taken never takes a lab
+                + economy.getResearchLabs()    // labs stand on land too, but a plot taken never takes a lab
+                + military.getAirDefenseBatteries();
         if (buildings <= land) {
             return null;
         }
         int most = Math.max(Math.max(economy.getFarms(), economy.getFactories()),
                 Math.max(economy.getRobotFactories(), economy.getBanks()));
+        if (most == 0) {
+            if (military.getAirDefenseBatteries() == 0) {
+                return null;
+            }
+            military.setAirDefenseBatteries(military.getAirDefenseBatteries() - 1);
+            return "nuke defence battery";
+        }
         if (economy.getFactories() == most) {
             economy.setFactories(most - 1);
             return "factory";

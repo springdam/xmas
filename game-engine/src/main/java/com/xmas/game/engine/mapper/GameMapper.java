@@ -93,7 +93,10 @@ public final class GameMapper {
                 .admin(player.isAdmin())
                 .eliminated(player.isEliminated())
                 .popularityBoostCount(player.getPopularityBoostCount())
-                .frozenUntilTick(player.getFrozenUntilTick());
+                .frozenUntilTick(player.getFrozenUntilTick())
+                .nickname(player.getNickname())
+                .nicknameStrainUntil(player.getNicknameStrainUntil() == null ? null
+                        : player.getNicknameStrainUntil().atOffset(ZoneOffset.UTC));
     }
 
     public static EconomyResponse toEconomyResponse(PlayerEconomyEntity economy, int landCapacity, int landInUse,
@@ -119,6 +122,7 @@ public final class GameMapper {
                 .popularity(player.getPopularity())
                 .eliminated(player.isEliminated())
                 .admin(player.isAdmin())
+                .nickname(player.getNickname())
                 .clicks(player.getClicks())
                 .actionsTaken(player.getActionsTaken());
     }

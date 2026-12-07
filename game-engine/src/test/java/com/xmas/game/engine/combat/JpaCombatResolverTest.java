@@ -34,6 +34,25 @@ import org.junit.jupiter.api.Test;
 
 class JpaCombatResolverTest {
 
+    @Test
+    void aSeizedPlotTakesAnEconomyBuildingFirstAndOnlyThenANukeDefenceBattery() {
+        PlayerMilitaryEntity military = PlayerMilitaryEntity.builder().airDefenseBatteries(2).build();
+        PlayerEconomyEntity withFarms = PlayerEconomyEntity.builder().farms(3).build();
+
+        // 3 farms + 2 batteries on 4 plots: the plot taken had a farm on it.
+        assertThat(JpaCombatResolver.clearPlot(withFarms, military, 4)).isEqualTo("farm");
+        assertThat(military.getAirDefenseBatteries()).isEqualTo(2);
+
+        PlayerEconomyEntity bare = PlayerEconomyEntity.builder().researchLabs(1).build();
+        // A lab and 2 batteries on 2 plots: never the lab, so a battery.
+        assertThat(JpaCombatResolver.clearPlot(bare, military, 2)).isEqualTo("nuke defence battery");
+        assertThat(military.getAirDefenseBatteries()).isEqualTo(1);
+        assertThat(bare.getResearchLabs()).isEqualTo(1);
+
+        // Land to spare: nothing on the plot.
+        assertThat(JpaCombatResolver.clearPlot(bare, military, 5)).isNull();
+    }
+
     private final UUID gameId = UUID.randomUUID();
     private final UUID attackerId = UUID.randomUUID();
     private final UUID defenderId = UUID.randomUUID();
@@ -84,6 +103,36 @@ class JpaCombatResolverTest {
                 newsService, economyRepository,
                 new BuildingDamageService(new EconomyProperties(), () -> buildingRoll), new EconomyProperties(),
                 mock(PalaceService.class), income, new NationProperties(), new WarProperties());
+    }
+
+    @Test
+    void aWinDestroyingThirtyPercentTakesAPlotOfLand() {
+        // No defenders: the attacker holds all the power, and a roll of 0 wins with 1.0 x 0.6 x 0.5 = 30% destroyed.
+        resolver(0.0, 50).resolveAttack(attackerId, defenderId, 100);
+
+        assertThat(defenderEco.getLandChange()).isEqualTo(-1);
+        assertThat(attackerEco.getLandChange()).isEqualTo(1);
+    }
+
+    @Test
+    void landChangesHandsWhateverEitherSideAlreadyHas() {
+        defenderEco.setLandChange(-25);   // down to 15 plots: once below the old floor of 30
+        attackerEco.setLandChange(30);    // up to 70 plots: once above the old ceiling of 50
+
+        resolver(0.0, 50).resolveAttack(attackerId, defenderId, 100);
+
+        assertThat(defenderEco.getLandChange()).isEqualTo(-26);
+        assertThat(attackerEco.getLandChange()).isEqualTo(31);
+    }
+
+    @Test
+    void aNationWithNoLandLeftHasNoneToLose() {
+        defenderEco.setLandChange(-40);   // 40 - 40 = no plots at all
+
+        resolver(0.0, 50).resolveAttack(attackerId, defenderId, 100);
+
+        assertThat(defenderEco.getLandChange()).isEqualTo(-40);
+        assertThat(attackerEco.getLandChange()).isZero();
     }
 
     @Test
@@ -226,16 +275,5 @@ class JpaCombatResolverTest {
         assertThat(defenderEco.getLandChange()).isEqualTo(-1);
         // 20 buildings on 39 plots: nothing to clear
         assertThat(defenderEco.getFactories()).isEqualTo(5);
-    }
-
-    @Test
-    void landIsNeverTakenBelowTheFloor() {
-        defenderEco.setLandChange(-10);   // 30 plots: the floor
-        JpaCombatResolver resolver = resolver(0.5, 200);
-
-        resolver.resolveAttack(attackerId, defenderId, 100);
-
-        assertThat(defenderEco.getLandChange()).isEqualTo(-10);
-        assertThat(attackerEco.getLandChange()).isZero();
     }
 }

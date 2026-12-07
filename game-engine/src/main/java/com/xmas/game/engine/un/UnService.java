@@ -274,7 +274,7 @@ public class UnService {
     }
 
     private void veto(GameEntity game, UnProposalEntity proposal, PlayerEntity voter) {
-        if (!holdsVeto(voter)) {
+        if (!canVeto(voter)) {
             throw new BadRequestException("Only the permanent members (%s) can veto".formatted(
                     properties.getVetoNations().stream().map(Enum::name).collect(Collectors.joining(", "))));
         }
@@ -318,12 +318,14 @@ public class UnService {
         if (cast < quorum || yes <= no) {
             proposal.setStatus(UnProposalStatus.FAILED);
             proposalRepository.save(proposal);
+            // Only a proposal the nations voted down embarrasses its proposer, not one too few voted on.
+            String penalty = cast < quorum ? "" : penaliseProposer(proposal, properties.getRejectedProposalPenalty());
             newsService.record(game.getId(), NewsType.UN, NewsVisibility.PUBLIC, proposal.getProposerPlayerId(),
                     proposal.getTargetPlayerId(),
                     (cast < quorum
                             ? "The UN vote on %s fails: only %d of %d nations voted (%s)."
                                     .formatted(title(proposal), cast, standing.size(), record)
-                            : "The UN rejects %s (%s).".formatted(title(proposal), record)),
+                            : "The UN rejects %s (%s).".formatted(title(proposal), record)) + penalty,
                     game.getGameTime());
             return;
         }
@@ -335,6 +337,25 @@ public class UnService {
                 "The UN adopts %s (%s). %s".formatted(title(proposal), record, apply(game, proposal)),
                 game.getGameTime());
         log.info("UN proposal {} ({}) passed in game {}", proposal.getId(), proposal.getType(), game.getId());
+    }
+
+    /**
+     * A proposal voted down embarrasses the nation that filed it: it loses {@code amount} popularity (a fallen proposer
+     * loses nothing). Returns the news line's ending, e.g. " DENMARK loses 3 popularity.", or "".
+     */
+    private String penaliseProposer(UnProposalEntity proposal, int amount) {
+        if (amount <= 0) {
+            return "";
+        }
+        PlayerEntity proposer = playerRepository.findById(proposal.getProposerPlayerId()).orElse(null);
+        if (proposer == null || proposer.isEliminated()) {
+            return "";
+        }
+        int before = proposer.getPopularity();
+        proposer.setPopularity(Popularity.lose(before, amount));
+        playerRepository.save(proposer);
+        int lost = before - proposer.getPopularity();
+        return lost > 0 ? " %s loses %d popularity.".formatted(proposer.getNation(), lost) : "";
     }
 
     /** Why a proposal no longer makes sense (its target fell, or the resolution to repeal ran out), or null. */
@@ -357,7 +378,7 @@ public class UnService {
         return switch (proposal.getType()) {
             case CONDEMNATION -> {
                 target.setPopularity(Popularity.lose(
-                        target.getPopularity(), properties.getCondemnationPopularityPenalty()));
+                        target.getPopularity(), target.popularityLoss(properties.getCondemnationPopularityPenalty())));
                 playerRepository.save(target);
                 yield "%s's people turn against their leader.".formatted(nation);
             }
@@ -426,6 +447,14 @@ public class UnService {
 
     private int quorum(int standing) {
         return Math.max(1, (int) Math.ceil(standing * properties.getQuorum()));
+    }
+
+    /**
+     * Whether this nation may veto: a permanent member, or Steffan with his German perk (see SteffansGermanPerk).
+     * The perk is left out of the public list of veto holders on purpose; only Steffan's own state shows it.
+     */
+    public boolean canVeto(PlayerEntity player) {
+        return holdsVeto(player) || player.isGermanPerk();
     }
 
     private boolean holdsVeto(PlayerEntity player) {

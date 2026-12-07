@@ -60,6 +60,8 @@ class GameTickServiceTest {
     private ResearchModifierService researchModifierService;
     private NewsService newsService;
     private PlayerMilitaryRepository militaryRepository;
+    private final com.xmas.game.engine.repository.PlayerEspionageRepository espionageRepository =
+            mock(com.xmas.game.engine.repository.PlayerEspionageRepository.class);
     private final com.xmas.game.engine.specialweapon.LastStandService lastStandService =
             mock(com.xmas.game.engine.specialweapon.LastStandService.class);
     private UnService unService;
@@ -94,7 +96,7 @@ class GameTickServiceTest {
                 pendingActionRepository, incomeService, handlerRegistry,
                 definitionCatalog, researchModifierService, new PopularityProperties(), newsService,
                 militaryRepository, new UpkeepService(new UpkeepProperties()), mock(PalaceService.class), unService,
-                worldEventService, new GameClockProperties(), lastStandService);
+                worldEventService, new GameClockProperties(), lastStandService, espionageRepository);
     }
 
     @Test
@@ -335,6 +337,38 @@ class GameTickServiceTest {
         assertThat(player.getCash()).isZero();
         assertThat(military.getInfantry()).isEqualTo(450);
         assertThat(military.getNuclearSubs()).isEqualTo(1);
+    }
+
+    @Test
+    void tick_spiesAndSecretPoliceCostUpkeepToo() {
+        PlayerEntity player = armedPlayer(10_000, PlayerMilitaryEntity.builder().infantry(10));
+        when(espionageRepository.findById(player.getId())).thenReturn(Optional.of(
+                com.xmas.game.engine.entity.PlayerEspionageEntity.builder()
+                        .playerId(player.getId()).spies(4).counterIntel(2).build()));
+
+        tickService.tick();
+
+        // income 245; upkeep 10*5 for the infantry + 6*50 for the agents = 350
+        assertThat(player.getCash()).isEqualTo(9_895);
+    }
+
+    @Test
+    void tick_unpaidSpiesAndPoliceQuit() {
+        PlayerEntity player = armedPlayer(0, PlayerMilitaryEntity.builder().infantry(500));
+        com.xmas.game.engine.entity.PlayerEspionageEntity espionage =
+                com.xmas.game.engine.entity.PlayerEspionageEntity.builder()
+                        .playerId(player.getId()).spies(20).counterIntel(5).build();
+        when(espionageRepository.findById(player.getId())).thenReturn(Optional.of(espionage));
+
+        tickService.tick();
+
+        assertThat(player.getCash()).isZero();
+        assertThat(espionage.getSpies()).isEqualTo(18);
+        assertThat(espionage.getCounterIntel()).isEqualTo(4);   // 10% of 5, rounded up
+        verify(espionageRepository).save(espionage);
+        verify(newsService).record(any(), eq(com.xmas.game.newsfeed.domain.NewsType.ATTACK),
+                eq(com.xmas.game.newsfeed.domain.NewsVisibility.ACTOR_ONLY), eq(player.getId()), isNull(),
+                eq("Unpaid upkeep: 50 infantry deserted. 2 spies and 1 secret police officer quit."), any());
     }
 
     @Test

@@ -78,7 +78,7 @@ public class JpaEspionageResolver implements EspionageResolver {
                 * properties.getHeistMaxIncomeTicks());
         long stolen = Math.min(Math.round(target.getCash() * properties.getHeistCashFraction()), incomeCap);
         target.setCash(target.getCash() - stolen);
-        target.setPopularity(Popularity.lose(target.getPopularity(), victimPenalty(targetId, popularityProperties.getHeistVictimPenalty())));
+        target.setPopularity(Popularity.lose(target.getPopularity(), victimPenalty(target, popularityProperties.getHeistVictimPenalty())));
         actor.setCash(actor.getCash() + stolen);
         playerRepository.save(actor);
         playerRepository.save(target);
@@ -102,7 +102,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         military.setInfantry(military.getInfantry() - infantryLost);
         military.setTanks(military.getTanks() - tanksLost);
         militaryRepository.save(military);
-        target.setPopularity(Popularity.lose(target.getPopularity(), victimPenalty(targetId, popularityProperties.getSabotageVictimPenalty())));
+        target.setPopularity(Popularity.lose(target.getPopularity(), victimPenalty(target, popularityProperties.getSabotageVictimPenalty())));
         playerRepository.save(target);
         palaceService.onSabotaged(targetId);
         record(actor, target, "%s sabotaged %s's forces, destroying %d infantry and %s.".formatted(
@@ -143,7 +143,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         economyRepository.save(economy);
         int before = target.getPopularity();
         target.setPopularity(Popularity.lose(before,
-                victimPenalty(targetId, popularityProperties.getMonumentToppledPenalty())));
+                victimPenalty(target, popularityProperties.getMonumentToppledPenalty())));
         playerRepository.save(target);
         record(actor, target, "%s's agents toppled a monument in %s (-%d popularity, %d left standing).".formatted(
                 actor.getNation(), target.getNation(), before - target.getPopularity(), economy.getMonuments()));
@@ -162,7 +162,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         PlayerEconomyEntity economy = economy(targetId);
         BuildingDamageService.Losses losses = buildingDamageService.strike(economy, properties.getCyberFraction());
         economyRepository.save(economy);
-        target.setPopularity(Popularity.lose(target.getPopularity(), victimPenalty(targetId, popularityProperties.getCyberVictimPenalty())));
+        target.setPopularity(Popularity.lose(target.getPopularity(), victimPenalty(target, popularityProperties.getCyberVictimPenalty())));
         playerRepository.save(target);
         record(actor, target, "%s's cyber attack crippled %s's economy, destroying %s."
                 .formatted(actor.getNation(), target.getNation(), BuildingDamageService.describe(losses)));
@@ -438,8 +438,9 @@ public class JpaEspionageResolver implements EspionageResolver {
         return Math.min(units, (int) Math.round(units * fraction));
     }
 
-    private int victimPenalty(UUID targetId, int basePenalty) {
-        return (int) Math.round(basePenalty * researchModifierService.popularityDamageMultiplier(targetId));
+    private int victimPenalty(PlayerEntity target, int basePenalty) {
+        return target.popularityLoss(
+                (int) Math.round(basePenalty * researchModifierService.popularityDamageMultiplier(target.getId())));
     }
 
     private Instant gameTime(PlayerEntity player) {

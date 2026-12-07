@@ -54,7 +54,8 @@ game:
     industry-per-farm: 3
     unfed-industry-factor: 0.5
     # A beaten defender loses buildings: strength = share of their forces destroyed x this.
-    # Each building falls with chance strength x fragility (robot 1.0, radar 1.0, bank 0.8, factory 0.6, monument 0.3, farm 0.05).
+    # Each building falls with chance strength x fragility (robot 1.0, radar 1.0, bank 0.8, factory 0.6, monument 0.3,
+    # ICBM/nuke defence battery 0.2 (battles and nukes only), farm 0.05).
     battle-damage-scale: 0.3
   upkeep:
     infantry: 5
@@ -62,6 +63,8 @@ game:
     stealth-bomber: 60
     special-ops: 35
     nuclear-sub: 400      # a submarine at sea: $4,800 a minute
+    spy: 50               # each spy
+    counter-intel: 50     # each secret police officer
     desertion-fraction: 0.1
   research:
     max-research-labs: 5                                   # a nation starts with one research lab and may run five
@@ -74,9 +77,7 @@ game:
   war:
     plunder-share: 0.10             # a won battle plunders this share of the loser's cash x share of their forces destroyed
     plunder-max-income-ticks: 12    # ...capped at this many ticks of the loser's income (1 minute)
-    land-capture-loss-fraction: 0.6 # a win destroying 60%+ of the loser's forces also takes one plot of land
-    land-floor: 30                  # never take land from a nation down to this many plots
-    land-ceiling: 50                # nor give land to a nation that already has this many
+    land-capture-loss-fraction: 0.3 # a win destroying 30%+ of the loser's forces also takes one plot of land
   popularity:
     unrest-above: 50                # above this, popularity drifts down by itself...
     unrest-ticks: 60                # ...one point every 5 minutes
@@ -118,6 +119,7 @@ game:
     max-open-proposals: 3
     quorum: 0.5
     veto-popularity-cost: 5
+    rejected-proposal-penalty: 3    # popularity the proposer loses when the UN votes it down (not for too few votes or a veto)
     condemnation-popularity-penalty: 15
     sanctions-income-factor: 0.75
     sanctions-ticks: 300            # 25 minutes
@@ -199,8 +201,8 @@ game:
         duration-millis: 120000
         targeted: false
         public-visibility: false
-        max-total: 10
-        description: "Reclaim land from the sea: dikes and landfill give you one more plot to build on, for good. Ten at most."
+        max-total: 20
+        description: "Reclaim land from the sea: dikes and landfill give you one more plot to build on, for good. Twenty at most."
       build-monument:
         cost-cash: 40000
         duration-millis: 120000
@@ -245,6 +247,12 @@ game:
         targeted: false
         public-visibility: false
         description: "Decommission your nuclear submarine: no more upkeep, but no last strike if your nation falls. No refund."
+      demolish-air-defense-battery:
+        cost-cash: 0
+        duration-millis: 0
+        targeted: false
+        public-visibility: false
+        description: "Tear down an ICBM/nuke defence battery to free its land for something else. No refund."
       recruit-infantry:
         cost-cash: 2000
         duration-millis: 10000
@@ -268,7 +276,7 @@ game:
         duration-millis: 60000
         targeted: false
         public-visibility: false
-        description: "Build an ICBM/nuke defence battery: each one takes its own 10% shot at every incoming warhead, so n batteries stop a warhead with chance 1 - 0.9^n (5: 41%, 10: 65%, 20: 88%). No limit."
+        description: "Build an ICBM/nuke defence battery on a plot of land: each one takes its own 10% shot at every incoming warhead, so n batteries stop a warhead with chance 1 - 0.9^n (5: 41%, 10: 65%, 20: 88%). No limit. Hardened, but a lost battle or a warhead that gets through can still knock one out."
       build-stealth-bomber:
         cost-cash: 25000
         duration-millis: 150000

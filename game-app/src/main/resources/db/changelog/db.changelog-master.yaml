@@ -94,4 +94,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/047-jukebox.yaml
   - include:
-      file: db/changelog/changes/049-click-stats.yaml
+      file: db/changelog/changes/048-nation-nickname.yaml
+  - include:
+      file: db/changelog/changes/049-war-land-limits.yaml
+  - include:
+      file: db/changelog/changes/050-click-stats.yaml

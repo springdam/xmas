@@ -119,8 +119,8 @@ The GM draws a random one, searches them or browses them by theme (CONTROL → W
 ## War spoils and popularity
 
 - **War spoils** (`game.war`): a won battle plunders `plunder-share` of the loser's cash times the share of their
-  forces destroyed, capped at `plunder-max-income-ticks` of their income. A crushing win (60%+ destroyed) also takes
-  one plot of land, never below `land-floor` (30) for the loser or above `land-ceiling` (50) for the winner; a plot
+  forces destroyed, capped at `plunder-max-income-ticks` of their income. A convincing win (30%+ of the loser's forces
+  destroyed, `land-capture-loss-fraction`) also takes one plot of land, as long as the loser has any left; a plot
   with a building on it takes the building too.
 - **Unrest** (`game.popularity.unrest-*`): above 50% popularity drifts down one point every 5 minutes, above 75%
   every 2.5 minutes. Below 50% it doesn't fall by itself.
@@ -138,6 +138,17 @@ The GM draws a random one, searches them or browses them by theme (CONTROL → W
   to `last-stand-warheads` (2) of their fission or fusion warheads at any standing nation from the defeat screen, as
   regular strikes at the usual price. `DEMOLISH_NUCLEAR_SUB` (DECOMMISSION under Demolition) scraps the sub for free,
   at once and with no refund: the upkeep stops, and so does the last stand.
+
+- **ICBM/nuke defence batteries** (`BUILD_AIR_DEFENSE_BATTERY`): each stands on a plot of land, like a building, and
+  takes a 10% shot at every incoming warhead. They are hardened (`game.economy.air-defense-fragility` 0.2): a lost
+  battle or a landed warhead knocks each one out with chance strength x 0.2 (a fission warhead 7%, a fusion one 17%, a
+  crushing defeat 6%). Sabotage, cyber attacks and earthquakes never reach them. A seized plot takes a battery only if
+  the loser has no farm, factory, robot factory or bank left to lose. `DEMOLISH_AIR_DEFENSE_BATTERY` (under Demolition)
+  tears batteries down for free, at once and with no refund, freeing their land.
+
+- **Spy upkeep** (`game.upkeep.spy`, `game.upkeep.counter-intel`): each spy and each secret police officer costs $50
+  every tick, paid with the army's upkeep. A nation that can't pay loses 10% of its spies and of its police (rounded
+  up) with the deserting troops.
 
 - **Research labs** (`BUILD_RESEARCH_LAB`, `game.research.research-lab-*`): a nation starts with one lab and may
   build up to five. Each lab runs one more research project at a time and makes research 7.5% faster (five labs:

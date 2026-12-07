@@ -284,6 +284,8 @@ document.addEventListener("visibilitychange", () => {
 
 /** "NORTH_KOREA" → "NORTH KOREA" */
 const formatNation = (nation) => (nation ? nation.replaceAll("_", " ") : "");
+/** The name a player's nation goes by: its own name (Change Nation name), else the real one. */
+const displayNation = (p) => (p?.nickname ? p.nickname.toUpperCase() : formatNation(p?.nation));
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -865,7 +867,7 @@ function renderLastStand(me, roster, info) {
     const keep = (sel) => sel.value;
     const [target, kind, count] = [keep($("lsTarget")), keep($("lsKind")), keep($("lsCount"))];
     $("lsTarget").replaceChildren(...targets.map((p) => {
-      const o = el("option", "", `${formatNation(p.nation)} · ${p.username}`);
+      const o = el("option", "", `${displayNation(p)} · ${p.username}`);
       o.value = p.id;
       return o;
     }));
@@ -1053,7 +1055,7 @@ function selectTab(name) {
 const SECTIONS = [
   { key: "economy", title: "ECONOMY", fields: [["farms", "Farms"], ["factories", "Factories"], ["robotFactories", "Robot fac."], ["banks", "Banks"], ["monuments", "Monuments"], ["earlyWarningRadars", "Radars"], ["fed", "Fed ind."]] },
   { key: "military", title: "MILITARY", fields: [["infantry", "Infantry"], ["tanks", "Tanks"], ["stealthBombers", "Bombers"], ["specialOps", "Spec. ops"], ["airDefenseBatteries", "Nuke def."], ["missileBatteries", "Drones"], ["nuclearSubs", "Nuclear subs"]] },
-  { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"]] },
+  { key: "espionage", title: "ESPIONAGE", half: true, fields: [["spies", "Spies"], ["counterIntel", "Police"], ["upkeepPerTick", "Upkeep"]] },
   { key: "specialWeapons", title: "WEAPONS", half: true, fields: [["nukes", "Fission"], ["fusionNukes", "Fusion"], ["espionageSatellites", "Satellites"]] },
   { key: "protection", title: "PROTECTION", fields: [["doublegangers", "Doubles"], ["bunkers", "Bunkers"], ["ninjaBodyguards", "Ninjas"]] },
 ];
@@ -1069,7 +1071,8 @@ function windowFrame(title, id) {
 }
 
 /** Land: each economy building takes a plot; buildings under construction count as taken. */
-const usesLand = (def) => def.category === "ECONOMY" && def.actionType.startsWith("BUILD_");
+const usesLand = (def) => (def.category === "ECONOMY" && def.actionType.startsWith("BUILD_"))
+  || def.actionType === "BUILD_AIR_DEFENSE_BATTERY";
 const freeLand = (me) => {
   const e = me.economy;
   return e?.landCapacity == null ? Infinity : Math.max(0, e.landCapacity - (e.landInUse ?? 0));
@@ -1217,9 +1220,36 @@ function palaceButton(part, payWith, text, cls) {
   return btn;
 }
 
+/** Change Nation name: the form on the Nation tab. */
+function initRename() {
+  $("renameForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nickname = $("renameInput").value.trim();
+    if (!nickname) return;
+    if (!confirm(`Rename your nation to "${nickname}"? It costs 10 popularity, and for 15 minutes popularity losses hurt 15% more.`)) return;
+    busy([$("renameBtn")], async () => {
+      try {
+        const player = await api("PUT", `/players/${state.playerId}/nickname`, { nickname });
+        $("renameInput").value = "";
+        toast(`Your nation is now called ${player.nickname}.`);
+        gamePoller.now();
+      } catch (err) { toastError(err); }
+    });
+  });
+}
+
+function renderRename(p) {
+  const until = p.nicknameStrainUntil ? Date.parse(p.nicknameStrainUntil) : 0;
+  const left = until - (Date.now() + (state.clockSkew || 0));
+  $("renameStrain").hidden = left <= 0;
+  if (left > 0) $("renameStrain").textContent = `Your people are still getting used to the new name: losses hurt 15% more for ${fmtClock(left)}.`;
+  if (document.activeElement !== $("renameInput")) $("renameInput").placeholder = p.nickname || "e.g. The Kingdom of Hygge";
+}
+
 function renderNation(me) {
   const p = me.player;
-  const nation = formatNation(p.nation);
+  renderRename(p);
+  const nation = displayNation(p);
   $("screenTitle").textContent = `XMAS-GAME · ${nation}`;
   $("flag").dataset.nation = p.nation || "";
   $("flag").title = nation;
@@ -1271,6 +1301,7 @@ function renderNation(me) {
       let text = String(values[field] ?? "–");
       if (field === "doublegangers" && dgMax) text += `/${dgMax}`;
       if (field === "fed") text = fedText(values);
+      if (field === "upkeepPerTick") text = `${fmtShortCash(values[field] ?? 0)}/tick`;
       if (field === "espionageSatellites" && me.satelliteSlots) {
         text = `${values[field]} · ${(me.satelliteWatch || []).length}/${me.satelliteSlots} watched`;
       }
@@ -1822,7 +1853,7 @@ function renderGmPriorities(nations) {
       if (dash.prioOpen.has(id)) dash.prioOpen.delete(id); else dash.prioOpen.add(id);
       renderGmPriorities(nations);
     });
-    const name = el("span", "gm-nation", formatNation(p.nation));
+    const name = el("span", "gm-nation", displayNation(p));
     const tag = el("span", `tag gm-profile ${key ? `seg-${key}` : ""}`, profile);
     const pend = movesUnderWay(id);
     const doing = el("span", "gm-doing", pend.length ? `${moveText(pend[0])} · ${leftText(pend[0])}${pend.length > 1 ? ` +${pend.length - 1}` : ""}` : "");
@@ -1862,7 +1893,7 @@ function renderGmMatrix(nations) {
     if (isHostile(a)) bump(hostile, k); else if (isFriendly(a)) bump(friendly, k);
   }
   const max = Math.max(1, ...hostile.values());
-  const short = (p) => formatNation(p.nation).slice(0, 3);
+  const short = (p) => displayNation(p).slice(0, 3);
   const head = el("tr");
   head.append(el("th", "", ""), ...live.map((p) => el("th", "", short(p))));
   const thead = el("thead");
@@ -1896,7 +1927,7 @@ function renderGmRoster(nations, info) {
     const st = dash.states.get(p.id);
     const row = el("div", `gm-now${p.eliminated ? " out" : ""}`);
     const top = el("div", "gm-now-top");
-    top.append(el("span", "gm-nation grow", formatNation(p.nation)));
+    top.append(el("span", "gm-nation grow", displayNation(p)));
     if (p.eliminated) top.append(el("span", "tag bad", "FALLEN"));
     else {
       if (st && enemiesOf(st).length) top.append(el("span", "tag bad", "AT WAR"));
@@ -2077,7 +2108,8 @@ function nationDetail(st, info) {
     block("MILITARY", [["Infantry", m.infantry], ["Tanks", m.tanks], ["Drones", m.missileBatteries],
       ["Nuke def.", m.airDefenseBatteries], ["Bombers", m.stealthBombers], ["Spec. ops", m.specialOps],
       ["Nuclear subs", m.nuclearSubs ?? 0], ["Upkeep", `${fmtCash(m.upkeepPerTick ?? 0)}/tick`]]),
-    block("COVERT & NUKES", [["Spies", s.spies], ["Secret police", s.counterIntel], ["Satellites", w.espionageSatellites],
+    block("COVERT & NUKES", [["Spies", s.spies], ["Secret police", s.counterIntel],
+      ["Spy upkeep", `${fmtCash(s.upkeepPerTick ?? 0)}/tick`], ["Satellites", w.espionageSatellites],
       ["Fission", w.nukes], ["Fusion", w.fusionNukes ?? 0]]),
     block("LEADER", [["Popularity", `${st.player.popularity}%`], ["Ninjas", pr.ninjaBodyguards],
       ["Doubles", pr.doublegangers], ["Bunkers", pr.bunkers]]),
@@ -2342,7 +2374,7 @@ function renderEventConsole(info, roster, force = false) {
       const auto = el("option", "", "Let the event decide");
       auto.value = "";
       pick.append(auto, ...nations.map((p) => {
-        const o = el("option", "", `${formatNation(p.nation)} · ${p.username}`);
+        const o = el("option", "", `${displayNation(p)} · ${p.username}`);
         o.value = p.id;
         return o;
       }));
@@ -2622,6 +2654,7 @@ const LABELS = {
   BUILD_FUSION_NUKE: "BUILD FUSION WARHEAD",
   BUILD_NUCLEAR_SUB: "BUILD NUCLEAR SUBMARINE",
   DEMOLISH_NUCLEAR_SUB: "DECOMMISSION NUCLEAR SUBMARINE",
+  DEMOLISH_AIR_DEFENSE_BATTERY: "DEMOLISH ICBM/NUKE DEFENCE BATTERY",
   ATTACK: "ATTACK",
 };
 
@@ -2642,6 +2675,7 @@ const OWNED = {
   DEMOLISH_FARM: ["economy", "farms"], DEMOLISH_FACTORY: ["economy", "factories"],
   DEMOLISH_ROBOT_FACTORY: ["economy", "robotFactories"], DEMOLISH_BANK: ["economy", "banks"],
   DEMOLISH_NUCLEAR_SUB: ["military", "nuclearSubs"],
+  DEMOLISH_AIR_DEFENSE_BATTERY: ["military", "airDefenseBatteries"],
 };
 
 /** Industry the farms feed, e.g. "13/36"; over capacity means the extra runs at half output. */
@@ -2652,6 +2686,7 @@ function fedText(e) {
 }
 
 const UPKEEP_RULE = "Troops cost upkeep every tick. If your treasury runs dry, some of them desert.";
+const AGENT_UPKEEP_RULE = "Each one costs $50 upkeep every tick. If your treasury runs dry, some of them quit.";
 
 const FOOD_RULE = "Each farm feeds 3 factories or robot factories. Any beyond that earn only half.";
 
@@ -2698,7 +2733,7 @@ const WARNINGS = {
   HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
   RESEARCH_IMPERIAL_CULT: "You gain no popularity when it completes: parades, feasts and the rest simply stop at the higher ceiling. "
     + "Unrest still pulls you down above your rest point, fastest above 75%.",
-  RECLAIM_LAND: "Each reclaimed plot is one more building slot for good; it doesn't use up a plot itself. Ten at most.",
+  RECLAIM_LAND: "Each reclaimed plot is one more building slot for good; it doesn't use up a plot itself. Twenty at most.",
   BUILD_RESEARCH_LAB: "Each lab runs one more research project at a time and makes research 7.5% faster. The 2nd costs $75k, then $150k, $300k and $600k for the 5th.",
   DEMOLISH_FARM: "Torn down at once, with no refund. The land is free to build on. " + FOOD_RULE,
   BUILD_FACTORY: FOOD_RULE,
@@ -2708,6 +2743,8 @@ const WARNINGS = {
   RECRUIT_TANK: UPKEEP_RULE,
   BUILD_STEALTH_BOMBER: UPKEEP_RULE,
   RECRUIT_SPECIAL_OPS: UPKEEP_RULE,
+  HIRE_SPIES: AGENT_UPKEEP_RULE,
+  HIRE_COUNTER_INTEL: AGENT_UPKEEP_RULE,
   BUILD_NUCLEAR_SUB: "One per nation. It never fights: attacks and nukes can't find it, and it doesn't defend you. "
     + "Its only use comes if your nation falls: for 10 minutes after (until its food runs out) you can still launch "
     + "up to 2 of your fission or fusion warheads at anyone, from your defeat screen, at the usual price. "
@@ -2719,6 +2756,8 @@ const WARNINGS = {
   DEMOLISH_BANK: "Torn down at once, with no refund. The land is free to build on.",
   DEMOLISH_NUCLEAR_SUB: "Scrapped at once, with no refund. Its steep upkeep stops, but so does your last strike: "
     + "if your nation falls, there is no sub left to launch from. You can build a new one later.",
+  DEMOLISH_AIR_DEFENSE_BATTERY: "Torn down at once, with no refund. The land is free to build on, but each battery "
+    + "gone is one less shot at incoming warheads.",
 };
 
 /** Spy operations: they need agents, and a failure can cost spies. */
@@ -3304,7 +3343,7 @@ function renderTargets() {
     flag.dataset.nation = p.nation;
     flag.setAttribute("aria-hidden", "true");
     const who = el("span", "who");
-    who.append(el("span", "hd", formatNation(p.nation)), el("span", "user", p.username));
+    who.append(el("span", "hd", displayNation(p)), el("span", "user", p.username));
     row.append(radio, flag, who);
 
     const rel = relations.get(p.id);
@@ -3613,13 +3652,13 @@ const un = {
 
 const unType = (type) => un.types.find((t) => t.type === type);
 const unLabel = (type) => unType(type)?.label || titleCase(type.replaceAll("_", " "));
-const nationOf = (id) => formatNation(rosterEntry(id)?.nation) || "A NATION";
+const nationOf = (id) => displayNation(rosterEntry(id)) || "A NATION";
 const ticksMs = (ticks) => Math.max(0, ticks) * (game.info?.tickDurationMillis || 5000);
 const unTick = () => un.overview?.currentTick ?? game.info?.currentTick ?? 0;
 const unInForce = () => (un.overview?.proposals || []).filter((p) => p.inForce);
 const unOn = (id) => unInForce().filter((p) => p.targetPlayerId === id);
 const myUnVote = (p) => p.votes.find((v) => v.playerId === state.playerId)?.vote || null;
-const canVeto = () => (un.overview?.vetoPlayerIds || []).includes(state.playerId);
+const canVeto = () => (un.overview?.vetoPlayerIds || []).includes(state.playerId) || !!game.me?.player?.canVeto;
 const iStand = () => !!game.me && !game.me.player.eliminated;
 
 /** "7:30" */
@@ -3778,7 +3817,7 @@ function voters(p) {
   if (p.status === "OPEN") {
     const voted = new Set(p.votes.map((v) => v.playerId));
     const missing = world.roster.filter((r) => !r.admin && !r.eliminated && !voted.has(r.id));
-    if (missing.length) wrap.append(el("span", "dim small", `Waiting: ${missing.map((r) => formatNation(r.nation)).join(", ")}`));
+    if (missing.length) wrap.append(el("span", "dim small", `Waiting: ${missing.map((r) => displayNation(r)).join(", ")}`));
   }
   return wrap;
 }
@@ -4002,7 +4041,7 @@ function renderUnForm() {
       flag.dataset.nation = p.nation;
       flag.setAttribute("aria-hidden", "true");
       const who = el("span", "who");
-      who.append(el("span", "hd", formatNation(p.nation)), el("span", "user", p.username));
+      who.append(el("span", "hd", displayNation(p)), el("span", "user", p.username));
       row.append(radio, flag, who);
       for (const r of unOn(p.id)) if (UN_TAGS[r.type]) row.append(el("span", "tag warn", UN_TAGS[r.type]));
       list.append(row);
@@ -4136,7 +4175,7 @@ function nationHead(p) {
   flag.dataset.nation = p.nation || "";
   flag.setAttribute("aria-hidden", "true");
   const who = el("span", "who");
-  who.append(el("span", "hd", formatNation(p.nation)), el("span", "user", p.username));
+  who.append(el("span", "hd", displayNation(p)), el("span", "user", p.username));
   const face = avatarEl(p);
   if (face) head.append(face);
   head.append(flag, who);
@@ -4181,6 +4220,7 @@ function satelliteBlock(theirs) {
   for (const section of SECTIONS) {
     box.append(el("span", "sub", section.title));
     for (const [field, label] of section.fields) {
+      if (field === "upkeepPerTick") continue;   // own state only
       const row = el("div", "row");
       row.append(el("span", "k", label), el("span", "", String(theirs[section.key]?.[field] ?? "?")));
       box.append(row);
@@ -4209,7 +4249,7 @@ function boardRows(nations) {
       flag.setAttribute("aria-hidden", "true");
       const face = avatarEl(p);
       if (face) li.append(face);
-      li.append(flag, el("span", "name", `${formatNation(p.nation)} · ${p.username}`),
+      li.append(flag, el("span", "name", `${displayNation(p)} · ${p.username}`),
         el("span", "value", fmtCash(p.score ?? 0)));
       li.title = `${p.eliminated ? "Fallen · " : ""}Score ${fmtCash(p.score ?? 0)} · palace worth ${fmtCash(p.palaceValue ?? 0)}`;
       return li;
@@ -4266,7 +4306,7 @@ function renderClickAwards(roster, info) {
     const flag = el("span", "flag");
     flag.dataset.nation = winner.nation || "";
     flag.setAttribute("aria-hidden", "true");
-    who.append(flag, el("span", "", `${formatNation(winner.nation)} · ${winner.username || "?"}`));
+    who.append(flag, el("span", "", `${displayNation(winner)} · ${winner.username || "?"}`));
     row.append(who, el("span", "dim", value));
     return row;
   };
@@ -4434,6 +4474,7 @@ function resetWorld() {
 }
 
 function initGame() {
+  initRename();
   initSheet();
   initPortrait();
   initFinale();
