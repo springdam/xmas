@@ -121,8 +121,8 @@ game:
     veto-popularity-cost: 5
     rejected-proposal-penalty: 3    # popularity the proposer loses when the UN votes it down (not for too few votes or a veto)
     condemnation-popularity-penalty: 15
-    sanctions-income-factor: 0.75
-    sanctions-ticks: 300            # 25 minutes
+    sanctions-income-factor: 0.8
+    sanctions-ticks: 240            # 20 minutes
     ceasefire-ticks: 120            # 10 minutes
     arms-embargo-ticks: 240         # 20 minutes
     non-proliferation-ticks: 360    # 30 minutes

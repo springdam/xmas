@@ -34,8 +34,8 @@ public class UnProperties {
 
     private int condemnationPopularityPenalty = 15;
     /** Income multiplier while sanctioned, and for how long. */
-    private double sanctionsIncomeFactor = 0.75;
-    private long sanctionsTicks = 300;
+    private double sanctionsIncomeFactor = 0.8;
+    private long sanctionsTicks = 240;
     private long ceasefireTicks = 120;
     private long armsEmbargoTicks = 240;
     private long nonProliferationTicks = 360;

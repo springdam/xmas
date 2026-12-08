@@ -155,12 +155,12 @@ class UnServiceTest {
         service.onTick(game);
 
         assertThat(proposals.get(id).getStatus()).isEqualTo(UnProposalStatus.PASSED);
-        assertThat(proposals.get(id).getEffectiveUntilTick()).isEqualTo(220 + 300);
-        assertThat(service.incomeFactor(game, iran.getId())).isEqualTo(0.75);
+        assertThat(proposals.get(id).getEffectiveUntilTick()).isEqualTo(220 + 240);
+        assertThat(service.incomeFactor(game, iran.getId())).isEqualTo(0.8);
         assertThat(service.incomeFactor(game, india.getId())).isEqualTo(1.0);
         verify(newsService).record(any(), eq(NewsType.UN), any(), any(), any(),
                 eq("The UN adopts Economic Sanctions against IRAN (2 for, 1 against). "
-                        + "IRAN's income is cut by 25% for 25 minutes."), any());
+                        + "IRAN's income is cut by 20% for 20 minutes."), any());
 
         game.setCurrentTick(580);
         assertThat(service.incomeFactor(game, iran.getId())).isEqualTo(1.0);
