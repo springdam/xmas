@@ -66,8 +66,15 @@ class JukeboxServiceTest {
         when(gameService.getGame(gameId)).thenAnswer(i -> game);
 
         List<Song> songs = new ArrayList<>();
-        // Six categories of unequal size: XMAS has 10 songs, the rest fewer.
-        Map<String, Integer> sizes = Map.of("XMAS", 10, "ROCK", 6, "DISCO", 5, "DANISH", 4, "DANCE", 6, "MARCHES", 3);
+        // Six categories of unequal size: XMAS has 10 songs, the rest fewer. A LinkedHashMap, not Map.of: Map.of
+        // iterates in a different order in every JVM, which would change which song each seeded roll lands on.
+        Map<String, Integer> sizes = new LinkedHashMap<>();
+        sizes.put("XMAS", 10);
+        sizes.put("ROCK", 6);
+        sizes.put("DISCO", 5);
+        sizes.put("DANISH", 4);
+        sizes.put("DANCE", 6);
+        sizes.put("MARCHES", 3);
         sizes.forEach((category, n) -> {
             for (int i = 0; i < n; i++) {
                 songs.add(new Song(category + i, category, category.toLowerCase(), "Artist", category + " song " + i));
@@ -300,11 +307,19 @@ class JukeboxServiceTest {
 
     @Test
     void recentlyPlayedSongsAreNotOfferedWhileOthersAreLeft() {
+        List<String> marches = catalog.all().stream()
+                .filter(s -> s.category().equals(JukeboxService.GUARANTEED_CATEGORY)).map(Song::id).toList();
         List<String> played = new ArrayList<>();
         for (int i = 0; i < 15; i++) {
             State s = service.state(gameId, null);
             played.add(s.nowPlaying().id());
-            assertThat(ids(s)).doesNotContainAnyElementsOf(played);
+            List<String> playedAgain = new ArrayList<>(ids(s));
+            playedAgain.retainAll(played);
+            // The one exception: once every march has played recently, the march guarantee offers one again.
+            if (played.containsAll(marches)) {
+                playedAgain.removeAll(marches);
+            }
+            assertThat(playedAgain).as("round %d offers a recently played song", i + 1).isEmpty();
             service.report(gameId, s.nowPlaying().id(), Report.ENDED, null);
         }
     }
