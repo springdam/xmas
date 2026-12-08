@@ -306,13 +306,13 @@ game:
         description: "Launch a conventional attack against a rival nation. It is announced publicly and lands after a delay."
       hire-spies:
         cost-cash: 6000
-        duration-millis: 0
+        duration-millis: 60000
         targeted: false
         public-visibility: false
         description: "Hire a spy to run espionage operations."
       hire-counter-intel:
         cost-cash: 6000
-        duration-millis: 0
+        duration-millis: 60000
         targeted: false
         public-visibility: false
         description: "Hire secret police to hunt down foreign spies: every agent makes enemy espionage against you less likely to succeed."

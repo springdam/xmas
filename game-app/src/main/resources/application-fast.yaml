@@ -48,6 +48,10 @@ game:
         duration-millis: 0
       recruit-special-ops:
         duration-millis: 0
+      hire-spies:
+        duration-millis: 0
+      hire-counter-intel:
+        duration-millis: 0
       attack:
         duration-millis: 5000
       special-weapon-attack:
