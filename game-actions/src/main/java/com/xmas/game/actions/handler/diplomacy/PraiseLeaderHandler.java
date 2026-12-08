@@ -23,6 +23,12 @@ public class PraiseLeaderHandler extends AbstractTargetedActionHandler {
     }
 
     @Override
+    public void validate(ActionContext ctx) {
+        super.validate(ctx);
+        diplomacyResolver.assertCanPraise(ctx.getActorPlayerId());
+    }
+
+    @Override
     public void onComplete(ActionContext ctx) {
         diplomacyResolver.praiseLeader(ctx.getActorPlayerId(), ctx.getTargetPlayerId());
     }

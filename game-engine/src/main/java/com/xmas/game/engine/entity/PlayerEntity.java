@@ -62,6 +62,10 @@ public class PlayerEntity {
     @Column(name = "last_feast_tick")
     private Long lastFeastTick;
 
+    /** Tick the player last praised another leader, or null if they never did (praise has a cooldown). */
+    @Column(name = "last_praise_tick")
+    private Long lastPraiseTick;
+
     /** Parades held since the last election; at the limit the next one needs an election first. */
     @Column(name = "parades_since_election", nullable = false)
     private int paradesSinceElection;

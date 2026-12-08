@@ -249,6 +249,19 @@ class JpaDiplomacyResolverTest {
     }
 
     @Test
+    void aLeaderMayPraiseOnceEveryTenMinutesWhoeverTheyPraise() {
+        resolver.assertCanPraise(actorId);   // never praised anyone
+        resolver.praiseLeader(actorId, targetId);
+
+        assertThat(actor.getLastPraiseTick()).isEqualTo(100);
+        game.setCurrentTick(219);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolver.assertCanPraise(actorId))
+                .hasMessageContaining("praise a leader again in 0m 05s");
+        game.setCurrentTick(220);
+        resolver.assertCanPraise(actorId);   // 10 minutes later
+    }
+
+    @Test
     void aFeastCostsTheMinimumPlusAShareOfTheTreasury() {
         assertThat(resolver.feastCost(actorId, 20_000)).isEqualTo(70_000);   // $20k + 5% of $1M
         actor.setCash(0);

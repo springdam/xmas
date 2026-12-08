@@ -2683,6 +2683,7 @@ const WARNINGS = {
   HOLD_ELECTION: "Resets your parade bonus, but freezes all non-military actions for a while.",
   HOLD_PARADE: "Each parade adds less than the last; crowds slowly recover over time. One parade every 3 minutes.",
   HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
+  PRAISE_LEADER: "You can praise one leader every 10 minutes, whoever it is.",
   RESEARCH_IMPERIAL_CULT: "You gain no popularity when it completes: parades, feasts and the rest simply stop at the higher ceiling. "
     + "Unrest still pulls you down above your rest point, fastest above 75%.",
   RECLAIM_LAND: "Each reclaimed plot is one more building slot for good; it doesn't use up a plot itself. Twenty at most.",

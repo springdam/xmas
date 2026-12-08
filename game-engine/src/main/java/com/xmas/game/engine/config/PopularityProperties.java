@@ -109,4 +109,7 @@ public class PopularityProperties {
     private double feastTreasuryShare = 0.05;
     private int feastBonus = 6;
     private long feastCooldownTicks = 120;
+
+    /** A leader may praise another leader once every this many ticks (any leader: it is not per target). */
+    private long praiseCooldownTicks = 120;
 }

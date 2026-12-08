@@ -107,6 +107,7 @@ game:
     send-money-bonus-min-amount: 10000
     parade-bonus: 8
     praise-bonus: 4
+    praise-cooldown-ticks: 120      # 10 minutes between praises (of anyone)
     parade-praise-decay: 0.6
     parade-cooldown-ticks: 36       # 3 minutes between parades
     boost-recovery-ticks: 120       # parades/praise regain one step of strength every 10 minutes
@@ -607,7 +608,7 @@ game:
         duration-millis: 0
         targeted: true
         public-visibility: true
-        description: "Publicly praise another leader, slightly boosting their popularity."
+        description: "Publicly praise another leader, slightly boosting their popularity. Once every 10 minutes."
       hold-election:
         cost-cash: 30000
         duration-millis: 0

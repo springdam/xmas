@@ -142,8 +142,26 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         target.setPopularity(Popularity.change(target.getPopularity(), gain, researchModifiers.popularityCapBonus(targetId)));
         target.setPopularityBoostCount(target.getPopularityBoostCount() + 1);
         playerRepository.save(target);
+        actor.setLastPraiseTick(currentTick(actor));
+        playerRepository.save(actor);
         record(actor, target, NewsVisibility.PUBLIC,
                 "%s publicly praised %s's leadership (+%d).".formatted(actor.getNation(), target.getNation(), gain));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void assertCanPraise(UUID actorId) {
+        PlayerEntity actor = player(actorId);
+        if (actor.getLastPraiseTick() == null) {
+            return;
+        }
+        GameEntity game = gameRepository.findById(actor.getGameId())
+                .orElseThrow(() -> new NotFoundException("Game not found: " + actor.getGameId()));
+        long ticksLeft = actor.getLastPraiseTick() + properties.getPraiseCooldownTicks() - game.getCurrentTick();
+        if (ticksLeft > 0) {
+            long seconds = ticksLeft * game.getTickDurationMillis() / 1000;
+            throw new BadRequestException("You can praise a leader again in %dm %02ds".formatted(seconds / 60, seconds % 60));
+        }
     }
 
     @Override

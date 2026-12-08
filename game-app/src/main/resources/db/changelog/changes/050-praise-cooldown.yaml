@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 050-praise-cooldown
+      author: xmas
+      comment: A leader may praise another leader at most once every 10 minutes.
+      changes:
+        - addColumn:
+            tableName: player
+            columns:
+              - column: { name: last_praise_tick, type: BIGINT }

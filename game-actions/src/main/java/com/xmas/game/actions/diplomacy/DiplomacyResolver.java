@@ -32,6 +32,10 @@ public interface DiplomacyResolver {
 
     void praiseLeader(UUID actorPlayerId, UUID targetPlayerId);
 
+    /** Throws unless the actor may praise a leader now (cooldown over). */
+    default void assertCanPraise(UUID actorPlayerId) {
+    }
+
     void holdElection(UUID actorPlayerId);
 
     /** What a public feast costs this player now: the minimum plus a share of their treasury. */
