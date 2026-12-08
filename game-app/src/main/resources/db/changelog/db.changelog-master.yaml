@@ -99,3 +99,5 @@ databaseChangeLog:
       file: db/changelog/changes/049-war-land-limits.yaml
   - include:
       file: db/changelog/changes/050-praise-cooldown.yaml
+  - include:
+      file: db/changelog/changes/051-alliances.yaml

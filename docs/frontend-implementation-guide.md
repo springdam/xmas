@@ -46,7 +46,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 | Pause / Resume | `POST /games/{gameId}/pause` `…/resume` | yes | admin only |
 | Player state | `GET /players/{playerId}` | yes | → `PlayerStateResponse` (full for you / satellite intel, limited otherwise) |
 | Action catalog | `GET /actions` | no | → `ActionDefinition[]` (fetch once, cache) |
-| Submit action | `POST /actions` | yes | `{gameId, actionType, targetPlayerId?, quantity?}` → `ActionResult` (you act as your player in `gameId`) |
+| Submit action | `POST /actions` | yes | `{gameId, actionType, targetPlayerId?, quantity?, researchType?, falseFlag?, allianceName?, allianceId?}` → `ActionResult` (you act as your player in `gameId`; `allianceName` only for `CREATE_ALLIANCE`, `allianceId` only for `JOIN_ALLIANCE`) |
 | News feed | `GET /players/{playerId}/news?limit=50` | yes | → `NewsEvent[]` filtered for that player; you may only read **your own** (403 otherwise) |
 | All news (GM) | `GET /games/{gameId}/news?limit=80` | yes | → every `NewsEvent` in the game, secret ones included, newest first; **game admin only** (403 otherwise) |
 | Action history (GM) | `GET /games/{gameId}/activity?limit=500` | yes | → `GameActivity`: every action the nations started (instant ones included), newest first, with `serverTime`; **game admin only** (400 otherwise) |
@@ -58,6 +58,10 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 | UN overview | `GET /games/{gameId}/un` | yes | → `UnOverview`: open proposals, then the last 20 closed; veto holders; your cooldown |
 | Propose | `POST /games/{gameId}/un/proposals` | yes | `{type, targetPlayerId?, repealProposalId?}` → `UnProposal` (201); costs the filing fee |
 | Vote | `POST /un/proposals/{proposalId}/votes` | yes | `{vote: YES\|NO\|ABSTAIN\|VETO}` → `UnProposal`; change your vote any time until it closes |
+| Alliances | `GET /games/{gameId}/alliances` | yes | → `AllianceOverview`: every alliance, your own and your waiting request. See §9a |
+| Approve / reject a request | `POST /games/{gameId}/alliances/{allianceId}/requests/{playerId}/approve` `…/reject` | yes | the alliance's leader only (403 otherwise) → `AllianceOverview` |
+| Withdraw your request | `DELETE /games/{gameId}/alliances/my-request` | yes | → `AllianceOverview` |
+| Leave your alliance | `POST /games/{gameId}/alliances/leave` | yes | free, at any time → `AllianceOverview` |
 | World event types | `GET /world-events/types` | no | → `WorldEventCatalog`: `types` (each with `effect` BOOST/NERF/MIXED, `minor`, `timed`, `targetable`, `defaultDurationMinutes`, `banner` with `{nation}` for the nation hit, `forbiddenActions`), `durationMinutes`, `defaultDurationMinutes` (fetch once, cache) |
 | World events | `GET /games/{gameId}/world-events` | yes | → `WorldEventOverview`: events in force, then recent past ones; poll it with the rest |
 | Start world event | `POST /games/{gameId}/world-events` | yes | admin only: `{type, targetPlayerId?, durationMinutes?}` (duration only for timed events) → `WorldEvent` (201), applied and announced at once |
@@ -213,7 +217,7 @@ The observer screen is built for a wide window (about 1280px and up; narrower on
   nations at war, a dot travelling along the arc for every move in flight, and a flash where a strike lands (a
   white one for a warhead). PAUSED / GAME OVER / waiting banners sit on top.
 - **Right**: the scoreboard, ranked by score (see [the score](#the-score)), then popularity; fallen nations last, with a ▲/▼ for nations
-  that climbed or fell over the last five minutes.
+  that climbed or fell over the last five minutes. Below it, the alliances: each one's name and members, its leader starred.
 
 Poll `GET /games/{gameId}/observer-view` every few seconds. It carries **only what every nation can see**:
 
@@ -225,6 +229,7 @@ Poll `GET /games/{gameId}/observer-view` every few seconds. It carries **only wh
 | `inFlight` | `ObservedMove[]` `{id, actionType, actorPlayerId, targetPlayerId, landsInMillis}`: announced moves only (`ATTACK`, `LAUNCH_ASAT`), soonest first. Nukes are not announced, so they show only when they land, in the news; spy operations never show |
 | `news` | `ObservedNews[]` `{id, type, actorPlayerId?, targetPlayerId?, headline, gameTime}`: the last 40 PUBLIC headlines, newest first |
 | `un`, `worldEvents` | `UnOverview` and `WorldEventOverview` as everyone sees them (no per-viewer cooldown) |
+| `alliances` | `Alliance[]` as in §9a, oldest first, with leader and members; `requests` is always empty here |
 
 `landsInMillis` stands still while the game is paused, like `incoming` on a nation's own state.
 
@@ -398,6 +403,57 @@ When a resolution forbids an action, `POST /actions` returns 400 with a message 
 { "currentTick":130, "proposals":[ /* UnProposal, open first */ ], "vetoPlayerIds":["uuid"],
   "filingFee":10000, "quorum":2, "nextProposalTick":160 }
 ```
+
+---
+
+## 9a. Alliances (World tab)
+
+Nations band together in named alliances. Founding one and asking to join one are **actions** (DIPLOMACY category,
+both instant); everything else is a plain call. Poll `GET /games/{gameId}/alliances` with the rest of the game state.
+
+| Step | How |
+|---|---|
+| Found an alliance and lead it | `POST /actions {gameId, actionType: "CREATE_ALLIANCE", allianceName}` ($10k, public news) |
+| Ask to join one | `POST /actions {gameId, actionType: "JOIN_ALLIANCE", allianceId}` (free; the leader hears of it in their news) |
+| Answer a request (leader) | `POST /games/{gameId}/alliances/{allianceId}/requests/{playerId}/approve` or `…/reject` |
+| Withdraw your request | `DELETE /games/{gameId}/alliances/my-request` |
+| Leave | `POST /games/{gameId}/alliances/leave` |
+
+**Rules (the server enforces them all):**
+- **Names:** trimmed, inner whitespace collapsed, 1 to `maxNameLength` (30) characters, unique in the game ignoring
+  case. A dissolved alliance frees its name.
+- **One alliance, one request:** a nation is in at most one alliance and has at most one request waiting. A new
+  request replaces the old one; asking the same alliance twice, or the one you are in, is refused.
+- **Joining waits for the leader:** the requester stays where it is until the leader approves; then it leaves its old
+  alliance (handing it over if it led it) and joins. A rejection only reaches the two nations involved.
+- **Founding** an alliance leaves the one you are in and withdraws your waiting request.
+- **Leaving** is free and possible at any time.
+- **Succession:** when the leader leaves or falls, the longest-standing member (`members` lists them in that order)
+  takes over, and the waiting requests go to the new leader. When the last member leaves, the alliance dissolves and
+  its waiting requests lapse.
+- **The fallen:** a fallen nation is struck from its alliance on the next tick and its request lapses. Fallen nations
+  and the game master can't found, join, approve or leave. Alliances only change while the game is `RUNNING` or
+  `PAUSED`.
+- **Visibility:** alliances, leaders and members are public (also on the observer screen); `requests` is filled only
+  for the alliance's leader (and the game master). Founding, joining, leaving, hand-overs and dissolutions make public
+  DIPLOMACY news; requests and rejections are INVOLVED_ONLY.
+- **Effect:** none yet beyond membership.
+
+```jsonc
+// AllianceOverview
+{ "alliances": [
+    { "id":"uuid", "name":"North Pole Pact", "leaderPlayerId":"uuid", "foundedTick":5,
+      "members":[ { "playerId":"uuid", "joinedTick":5 }, { "playerId":"uuid", "joinedTick":17 } ],
+      "requests":[ { "allianceId":"uuid", "playerId":"uuid", "requestedTick":23 } ] } ],
+  "myAllianceId":"uuid",            // absent when you are in none
+  "myRequest":{ "allianceId":"uuid", "playerId":"uuid", "requestedTick":24 },   // absent when none waits
+  "maxNameLength":30 }
+```
+
+The bundled client shows an ALLIANCES window at the top of the World tab (your alliance with LEAVE, the leader's
+APPROVE / REJECT per request, your waiting request with WITHDRAW, every other alliance with ASK TO JOIN, and a form to
+found one), an alliance tag on each nation in the list, and a badge on the WORLD tab counting requests waiting for
+you. The Act tab's two alliance actions lead to that window.
 
 ---
 

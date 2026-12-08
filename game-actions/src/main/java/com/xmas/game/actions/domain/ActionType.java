@@ -80,6 +80,8 @@ public enum ActionType {
     PRAISE_LEADER(ActionCategory.DIPLOMACY),
     HOLD_ELECTION(ActionCategory.DIPLOMACY),
     HOLD_FEAST(ActionCategory.DIPLOMACY),
+    CREATE_ALLIANCE(ActionCategory.DIPLOMACY),    // takes an alliance name
+    JOIN_ALLIANCE(ActionCategory.DIPLOMACY),      // takes an alliance id; waits for the leader's approval
     ATTACK(ActionCategory.DIPLOMACY),
     SPECIAL_WEAPON_ATTACK(ActionCategory.DIPLOMACY),
     THERMONUCLEAR_STRIKE(ActionCategory.DIPLOMACY),

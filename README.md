@@ -58,6 +58,19 @@ for 10 minutes; whoever holds the USA, UK, France, China or Russia can veto. Rul
 resolution's effect: [frontend guide §9](docs/frontend-implementation-guide.md#9-the-united-nations-un-tab).
 Tuning lives under `game.un` in `application.yaml`.
 
+## Alliances
+
+A nation can found an alliance and lead it (`CREATE_ALLIANCE`, $10k, gives it a name of up to 30 characters, unique
+in the game ignoring case), and any nation can ask to join one (`JOIN_ALLIANCE`, free). A request waits until the
+leader approves or rejects it in the World tab. A nation is in at most one alliance and has at most one request
+waiting: joining (on approval) or founding another alliance leaves the old one, and a new request replaces the old.
+Members may leave at any time, for free. When the leader leaves or falls, the longest-standing member takes over (and
+inherits the waiting requests); when the last member leaves, the alliance dissolves and its requests lapse. Fallen
+nations are struck from their alliance on the next tick. Alliances, leaders and members are public (World tab,
+observer screen, public news); a request to join is seen only by the nation that asked, the leader and the game
+master. Alliances have no other effect yet. Rules and API:
+[frontend guide §9a](docs/frontend-implementation-guide.md#9a-alliances-world-tab).
+
 ## The UN jukebox
 
 While one song plays on the observer screen (a hidden YouTube player), the nations vote in the UN tab on which of

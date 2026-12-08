@@ -43,8 +43,23 @@ public class ActionService {
     /** {@code researchType}: the tech a TRANSFER_TECHNOLOGY shares; must be null for every other action. */
     public ActionResult submit(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity,
                                ActionType researchType, boolean falseFlag) {
+        return submit(type, actorPlayerId, targetPlayerId, quantity, researchType, falseFlag, null, null);
+    }
+
+    /**
+     * {@code allianceName}: the name a CREATE_ALLIANCE gives the new alliance; {@code allianceId}: the alliance a
+     * JOIN_ALLIANCE asks to join. Each must be null for every other action.
+     */
+    public ActionResult submit(ActionType type, UUID actorPlayerId, UUID targetPlayerId, int quantity,
+                               ActionType researchType, boolean falseFlag, String allianceName, UUID allianceId) {
         if (researchType != null && type != ActionType.TRANSFER_TECHNOLOGY) {
             throw new BadRequestException("Only " + ActionType.TRANSFER_TECHNOLOGY + " takes a research type");
+        }
+        if (allianceName != null && type != ActionType.CREATE_ALLIANCE) {
+            throw new BadRequestException("Only " + ActionType.CREATE_ALLIANCE + " takes an alliance name");
+        }
+        if (allianceId != null && type != ActionType.JOIN_ALLIANCE) {
+            throw new BadRequestException("Only " + ActionType.JOIN_ALLIANCE + " takes an alliance");
         }
         if (falseFlag && !type.supportsFalseFlag()) {
             throw new BadRequestException(type + " cannot fly a false flag");
@@ -75,6 +90,8 @@ public class ActionService {
                 .definition(definition)
                 .researchType(researchType)
                 .falseFlag(falseFlag)
+                .allianceName(allianceName)
+                .allianceId(allianceId)
                 .build();
 
         ActionHandler handler = registry.get(type);

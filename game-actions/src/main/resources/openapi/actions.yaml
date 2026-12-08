@@ -141,6 +141,8 @@ components:
         - PRAISE_LEADER
         - HOLD_ELECTION
         - HOLD_FEAST
+        - CREATE_ALLIANCE
+        - JOIN_ALLIANCE
         - ATTACK
         - SPECIAL_WEAPON_ATTACK
         - THERMONUCLEAR_STRIKE
@@ -255,6 +257,16 @@ components:
           description: >-
             Spy operations only - fly a false flag: if the spies are caught, the target is told the evidence
             points to up to four random nations (perhaps including you) instead of you. Costs more.
+        allianceName:
+          type: string
+          maxLength: 30
+          description: >-
+            CREATE_ALLIANCE only - the new alliance's name (1-30 characters after trimming, unique in the game,
+            ignoring case).
+        allianceId:
+          type: string
+          format: uuid
+          description: JOIN_ALLIANCE only - the alliance to ask to join (its leader must approve).
     ActionResult:
       type: object
       required:

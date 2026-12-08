@@ -146,6 +146,7 @@ function renderObserver() {
   if (obsChanged("board", [v.nations, obs.history.length && obs.history[0].at])) renderObsBoard();
   if (obsChanged("markers", v.nations)) renderObsMarkers();
   if (obsChanged("wars", v.wars)) renderObsWars();
+  if (obsChanged("alliances", [v.alliances, v.nations.map((n) => [n.playerId, n.nickname])])) renderObsAlliances();
   if (obsChanged("moves", v.inFlight.map((m) => m.id))) renderObsMoveLines();
   renderObsMapBanner();
   tickObserver();
@@ -225,6 +226,28 @@ function renderObsMoves() {
     row.append(el("span", `tag ${m.actionType === "ATTACK" ? "bad" : "accent"}`, OBS_MOVE_LABEL[m.actionType] || m.actionType),
       el("span", "grow", `${obsName(m.actorPlayerId)} → ${obsName(m.targetPlayerId)}`),
       el("span", "obs-count", fmtClock(obsLeft(m.landsInMillis))));
+    return row;
+  }));
+}
+
+/** Alliances are public: each one's name, its leader (★) and its members, oldest alliance first. */
+function renderObsAlliances() {
+  const list = obs.view.alliances || [];
+  $("obsAlliancesTitle").textContent = list.length ? `ALLIANCES ${list.length}` : "ALLIANCES";
+  if (!list.length) {
+    $("obsAlliances").replaceChildren(el("p", "dim", "No alliances yet."));
+    return;
+  }
+  $("obsAlliances").replaceChildren(...list.map((a) => {
+    const row = el("div", "obs-alliance");
+    const head = el("div", "obs-line");
+    head.append(el("span", "tag accent", `${a.members.length}`), el("span", "grow obs-alliance-name", a.name));
+    const members = el("div", "alliance-members");
+    for (const m of a.members) {
+      const lead = m.playerId === a.leaderPlayerId;
+      members.append(el("span", `chip${lead ? " lead" : ""}`, `${lead ? "★ " : ""}${obsName(m.playerId)}`));
+    }
+    row.append(head, members);
     return row;
   }));
 }

@@ -61,6 +61,17 @@ class ActionServiceTest {
     }
 
     @Test
+    void submit_takesAllianceDetailsOnlyForAllianceActions() {
+        assertThatThrownBy(() -> actionService.submit(ActionType.BUILD_FARM, player, null, 1, null, false,
+                "North Pole", null))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("alliance name");
+        assertThatThrownBy(() -> actionService.submit(ActionType.BUILD_FARM, player, null, 1, null, false,
+                null, UUID.randomUUID()))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("takes an alliance");
+        assertThat(state.getAssetCount(player, ActionType.BUILD_FARM)).isZero();
+    }
+
+    @Test
     void submit_refusesWhatAUnResolutionForbidsBeforeCharging() {
         ActionProperties properties = new ActionProperties();
         properties.getDefinitions().put(ActionType.BUILD_FARM, definition(10_000, 0, false));

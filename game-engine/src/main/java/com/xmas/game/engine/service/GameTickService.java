@@ -61,6 +61,7 @@ public class GameTickService {
     private final GameClockProperties clockProperties;
     private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
     private final PlayerEspionageRepository espionageRepository;
+    private final com.xmas.game.engine.alliance.AllianceService allianceService;
 
     @Transactional
     public void tick() {
@@ -72,6 +73,7 @@ public class GameTickService {
             advance(game);
             processPlayers(game);
             unService.onTick(game);
+            allianceService.onTick(game);   // fallen nations leave their alliance
         }
         resolveDueActions();
     }

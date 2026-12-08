@@ -621,6 +621,18 @@ game:
         targeted: false
         public-visibility: true
         description: "Throw a public feast: $20,000 plus 5% of your treasury, and the people cheer (+6 popularity). Once every 10 minutes."
+      create-alliance:
+        cost-cash: 10000
+        duration-millis: 0            # always at once: the name is claimed the moment you pay
+        targeted: false
+        public-visibility: true
+        description: "Found an alliance and lead it: give it a name, then approve or reject the nations that ask to join. Leaves your current alliance."
+      join-alliance:
+        cost-cash: 0
+        duration-millis: 0            # the request is filed at once; the leader decides when you join
+        targeted: false
+        public-visibility: false
+        description: "Ask to join an alliance. Its leader approves or rejects you; on approval you leave your current alliance."
       space-launch-tower:
         cost-cash: 150000
         duration-millis: 300000

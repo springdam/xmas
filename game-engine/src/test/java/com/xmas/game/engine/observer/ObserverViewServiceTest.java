@@ -41,7 +41,8 @@ class ObserverViewServiceTest {
     private final NewsService newsService = mock(NewsService.class);
     private final UnService unService = mock(UnService.class);
     private final ObserverViewService service = new ObserverViewService(gameService, palaceService,
-            mock(ScoreService.class), pending, newsService, unService, mock(WorldEventService.class));
+            mock(ScoreService.class), pending, newsService, unService, mock(WorldEventService.class),
+            mock(com.xmas.game.engine.alliance.AllianceService.class));
 
     private PlayerEntity nation(Nation nation, int popularity, long cash) {
         return PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId).accountId(UUID.randomUUID())

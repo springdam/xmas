@@ -747,6 +747,7 @@ async function enterGame(info) {
   resetNews();
   resetWorld();
   resetUn();
+  resetAlliances();
   resetJukebox();
   resetEvents();
   show("game");
@@ -913,10 +914,10 @@ async function loadCatalog() {
 }
 
 async function pollGame() {
-  let info, me, roster, feed, unOverview, worldEvents, jukeboxState;
+  let info, me, roster, feed, unOverview, worldEvents, jukeboxState, allianceOverview;
   const jukeboxVersion = jukebox.version;   // a vote during this poll makes its jukebox state stale
   try {
-    [info, me, roster, feed, unOverview, worldEvents, jukeboxState] = await Promise.all([
+    [info, me, roster, feed, unOverview, worldEvents, jukeboxState, allianceOverview] = await Promise.all([
       api("GET", `/games/${state.gameId}`),
       api("GET", `/players/${state.playerId}`),
       api("GET", `/games/${state.gameId}/players`),
@@ -924,6 +925,7 @@ async function pollGame() {
       state.isAdmin ? null : api("GET", `/games/${state.gameId}/un`),
       api("GET", `/games/${state.gameId}/world-events`).catch(() => null),
       state.isAdmin ? null : api("GET", `/games/${state.gameId}/jukebox`).catch(() => null),
+      state.isAdmin ? null : api("GET", `/games/${state.gameId}/alliances`).catch(() => null),
     ]);
   } catch (e) {
     if (e.status === 404) {
@@ -953,7 +955,9 @@ async function pollGame() {
   } else renderPlayer(me, info);
   receiveIncoming(adminView || me.player.eliminated ? [] : me.incoming, info.status === "PAUSED");
   if (feed) receiveNews(feed);
+  if (allianceOverview && !adminView) alliances.overview = allianceOverview;   // before the roster: nations show their alliance
   if (!adminView) receiveRoster(roster);
+  if (allianceOverview && !adminView) receiveAlliances(allianceOverview);
   if (unOverview && !adminView) receiveUn(unOverview);
   if (jukeboxState && !adminView && jukeboxVersion === jukebox.version) receiveJukebox(jukeboxState);
   renderBanners(info, me.player, adminView);
@@ -2899,7 +2903,8 @@ function buildActionGroups() {
       top.append(el("span", "name", actionLabel(def.actionType)), cost);
       const meta = el("span", "meta");
       btn.append(top, meta);
-      btn.addEventListener("click", () => openSheet(def.actionType, btn));
+      // Alliance actions need a name or an alliance: they are done from the World tab's alliances window.
+      btn.addEventListener("click", () => (ALLIANCE_ACTIONS.has(def.actionType) ? showAlliances() : openSheet(def.actionType, btn)));
       rows.append(btn);
       actionRows.set(def.actionType, { btn, meta, cost });
     }
@@ -4047,6 +4052,195 @@ async function fileProposal(body, buttons) {
 // ---------------------------------------------------------------------
 
 /** Shown up front on a nation card ("DIPLOMACY" = war or peace, whichever applies). */
+// ---------------------------------------------------------------------
+// Alliances (World tab): found one, ask to join, answer requests, leave.
+// Founding and asking are actions (POST /actions); the rest are /games/{id}/alliances calls.
+// ---------------------------------------------------------------------
+
+const ALLIANCE_ACTIONS = new Set(["CREATE_ALLIANCE", "JOIN_ALLIANCE"]);
+const alliances = { overview: null, signature: "" };
+
+const allianceById = (id) => alliances.overview?.alliances.find((a) => a.id === id) || null;
+const allianceOf = (playerId) => alliances.overview?.alliances.find((a) => a.members.some((m) => m.playerId === playerId)) || null;
+const myAlliance = () => allianceById(alliances.overview?.myAllianceId);
+const iLead = () => myAlliance()?.leaderPlayerId === state.playerId;
+
+function receiveAlliances(overview) {
+  alliances.overview = overview;
+  renderAlliances();
+}
+
+function resetAlliances() {
+  Object.assign(alliances, { overview: null, signature: "" });
+  $("allianceMine").replaceChildren(el("p", "dim", "Loading alliances…"));
+  $("allianceList").replaceChildren();
+  $("allianceName").value = "";
+  $("worldBadge").hidden = true;
+}
+
+/** Opens the World tab at the alliances window (the Act tab's alliance actions lead here). */
+function showAlliances() {
+  selectTab("world");
+  $("allianceWin").scrollIntoView({ block: "start" });
+}
+
+function allianceBlock() {
+  if (!iStand()) return "Fallen nations take no part in alliances.";
+  const status = game.info?.status;
+  if (status !== "RUNNING" && status !== "PAUSED") return "Alliances form while the game is under way.";
+  return null;
+}
+
+function memberChips(a) {
+  const wrap = el("div", "alliance-members");
+  for (const m of a.members) {
+    const lead = m.playerId === a.leaderPlayerId;
+    const name = m.playerId === state.playerId ? "YOU" : nationOf(m.playerId);
+    wrap.append(el("span", `chip${lead ? " lead" : ""}`, lead ? `★ ${name}` : name));
+  }
+  return wrap;
+}
+
+function allianceHead(a, tagText, tagClass) {
+  const head = el("div", "un-head");
+  head.append(el("span", "hd un-title", a.name));
+  if (tagText) head.append(el("span", `tag ${tagClass}`, tagText));
+  return head;
+}
+
+async function allianceCall(method, path, buttons, done) {
+  await busy(buttons, async () => {
+    try {
+      receiveAlliances(await api(method, `/games/${state.gameId}/alliances${path}`));
+      if (done) toast(done);
+      gamePoller.now();
+    } catch (e) { toastError(e); }
+  });
+}
+
+async function allianceAction(body, buttons, done) {
+  await busy(buttons, async () => {
+    try {
+      await api("POST", "/actions", { gameId: state.gameId, ...body });
+      toast(done);
+      receiveAlliances(await api("GET", `/games/${state.gameId}/alliances`));
+      gamePoller.now();
+    } catch (e) { toastError(e); }
+  });
+}
+
+function myAllianceCard(a, blocked) {
+  const card = el("article", "un-card");
+  card.append(allianceHead(a, iLead() ? "YOU LEAD" : "MEMBER", iLead() ? "accent" : "good"), memberChips(a));
+  card.append(el("p", "un-by dim", `Led by ${a.leaderPlayerId === state.playerId ? "you" : nationOf(a.leaderPlayerId)}. `
+    + "If the leader leaves or falls, the longest-standing member takes over."));
+  if (iLead()) {
+    card.append(a.requests.length ? el("p", "hd", `WAITING TO JOIN · ${a.requests.length}`)
+      : el("p", "dim small", "No requests to join."));
+    for (const r of a.requests) {
+      const row = el("div", "stack6");
+      row.append(el("p", "", `${nationOf(r.playerId)} asks to join.`));
+      const answer = el("div", "alliance-answer");
+      const yes = el("button", "btn pri", "APPROVE");
+      const no = el("button", "btn", "REJECT");
+      yes.type = no.type = "button";
+      yes.disabled = no.disabled = !!blocked;
+      yes.addEventListener("click", () => allianceCall("POST", `/${a.id}/requests/${r.playerId}/approve`, [yes, no],
+        `${nationOf(r.playerId)} joined ${a.name}.`));
+      no.addEventListener("click", () => allianceCall("POST", `/${a.id}/requests/${r.playerId}/reject`, [yes, no],
+        `You turned ${nationOf(r.playerId)} away.`));
+      answer.append(yes, no);
+      row.append(answer);
+      card.append(row);
+    }
+  }
+  const leave = el("button", "btn", "LEAVE ALLIANCE");
+  leave.type = "button";
+  leave.disabled = !!blocked;
+  leave.addEventListener("click", () => {
+    const others = a.members.length - 1;
+    const note = !others ? " It has no other members, so it dissolves."
+      : iLead() ? ` ${nationOf(a.members.find((m) => m.playerId !== state.playerId).playerId)} will lead it.` : "";
+    if (confirm(`Leave ${a.name}?${note}`)) allianceCall("POST", "/leave", [leave], `You left ${a.name}.`);
+  });
+  card.append(leave);
+  return card;
+}
+
+function myRequestCard(req, blocked) {
+  const a = allianceById(req.allianceId);
+  const card = el("article", "un-card");
+  card.append(allianceHead(a || { name: "?" }, "WAITING", "warn"),
+    el("p", "", `Your request to join is waiting for ${a ? nationOf(a.leaderPlayerId) : "the leader"} to answer.`));
+  const cancel = el("button", "btn", "WITHDRAW REQUEST");
+  cancel.type = "button";
+  cancel.disabled = !!blocked;
+  cancel.addEventListener("click", () => allianceCall("DELETE", "/my-request", [cancel], "Request withdrawn."));
+  card.append(cancel);
+  return card;
+}
+
+function otherAllianceCard(a, blocked) {
+  const card = el("article", "un-card");
+  const waiting = alliances.overview.myRequest?.allianceId === a.id;
+  card.append(allianceHead(a, `${a.members.length} ${a.members.length === 1 ? "NATION" : "NATIONS"}`, ""), memberChips(a));
+  const ask = el("button", "btn", waiting ? "REQUEST WAITING" : "ASK TO JOIN");
+  ask.type = "button";
+  ask.disabled = !!blocked || waiting;
+  ask.addEventListener("click", () => {
+    const leaving = myAlliance() ? ` If ${nationOf(a.leaderPlayerId)} approves, you leave ${myAlliance().name}.` : "";
+    const replacing = alliances.overview.myRequest ? " This replaces your other waiting request." : "";
+    if (!leaving && !replacing || confirm(`Ask to join ${a.name}?${leaving}${replacing}`)) {
+      allianceAction({ actionType: "JOIN_ALLIANCE", allianceId: a.id }, [ask],
+        `Request sent. ${nationOf(a.leaderPlayerId)} decides.`);
+    }
+  });
+  card.append(ask);
+  return card;
+}
+
+function renderAlliances() {
+  const ov = alliances.overview;
+  if (!ov || !game.me) return;
+  const blocked = allianceBlock();
+  const waiting = iLead() ? myAlliance().requests.length : 0;
+  $("worldBadge").hidden = waiting === 0;
+  $("worldBadge").textContent = String(waiting);
+  const others = ov.alliances.filter((a) => a.id !== ov.myAllianceId);
+  $("allianceTitle").textContent = ov.alliances.length ? `ALLIANCES ${ov.alliances.length}` : "ALLIANCES";
+
+  const def = actionDef("CREATE_ALLIANCE");
+  const priced = def ? forMe(def, game.me) : null;
+  const short = priced && game.me.player.cash < priced.costCash;
+  $("allianceCreateBtn").disabled = !!blocked || !def || short;
+  $("allianceCreateBtn").textContent = priced ? `FOUND ALLIANCE · ${costLabel(priced)}` : "FOUND ALLIANCE";
+  $("allianceCreateNote").textContent = blocked || (short ? "Not enough cash."
+    : myAlliance() ? `You will leave ${myAlliance().name}${iLead() && myAlliance().members.length > 1 ? " and hand it over" : ""}.`
+      : "Nations ask to join; you approve or reject each one.");
+  $("allianceName").maxLength = ov.maxNameLength || 30;
+
+  const signature = JSON.stringify([ov, blocked, world.roster.map((p) => [p.id, p.nickname, p.eliminated])]);
+  if (signature === alliances.signature) return;
+  alliances.signature = signature;
+  const mine = [];
+  if (myAlliance()) mine.push(myAllianceCard(myAlliance(), blocked));
+  if (ov.myRequest) mine.push(myRequestCard(ov.myRequest, blocked));
+  if (!mine.length) mine.push(el("p", "dim", "You are in no alliance. Found one, or ask to join one below."));
+  $("allianceMine").replaceChildren(...mine);
+  $("allianceList").replaceChildren(...others.map((a) => otherAllianceCard(a, blocked)));
+}
+
+function initAlliances() {
+  $("allianceForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const name = $("allianceName").value.trim().replace(/\s+/g, " ");
+    if (!name) { toast("Give your alliance a name.", "error"); return; }
+    if (myAlliance() && !confirm(`Found ${name}? You leave ${myAlliance().name}.`)) return;
+    allianceAction({ actionType: "CREATE_ALLIANCE", allianceName: name }, [$("allianceCreateBtn")],
+      `You founded ${name}.`).then(() => { if (myAlliance()?.name === name) $("allianceName").value = ""; });
+  });
+}
+
 const QUICK_ACTIONS = ["ATTACK", "GATHER_INTELLIGENCE", "DIPLOMACY", "SEND_MONEY"];
 const DETAIL_REFRESH_MS = 10000;
 
@@ -4134,6 +4328,12 @@ function nationHead(p) {
   head.append(flag, who);
 
   if (mine) head.append(el("span", "tag", "YOU"));
+  const ally = allianceOf(p.id);
+  if (ally) {
+    const tag = el("span", `tag ally${ally.id === alliances.overview.myAllianceId ? " mine" : ""}`, ally.name);
+    tag.title = `${ally.name} alliance${ally.leaderPlayerId === p.id ? " (leader)" : ""}`;
+    head.append(tag);
+  }
   if (p.score != null && !p.eliminated) {
     const score = el("span", "palace-score");
     score.title = `Score ${fmtCash(p.score)} · palace worth ${fmtCash(p.palaceValue ?? 0)}`;
@@ -4383,6 +4583,7 @@ function renderWorld() {
     nations.map((p) => [p.id, p.popularity, p.eliminated, relationWith(p.id), p.score, p.palaceValue, p.avatarUrl]),
     world.openId, state.actions.length, unInForce().map((r) => r.id),
     world.openId && latestIntel(world.openId)?.id,
+    nations.map((p) => allianceOf(p.id)?.name || ""), alliances.overview?.myAllianceId,
   ]);
   if (signature !== world.signature) {
     world.signature = signature;
@@ -4411,6 +4612,7 @@ function initGame() {
     node.addEventListener("click", () => { $("stylePicker").hidden = true; });
   }
   initNews();
+  initAlliances();
   for (const btn of document.querySelectorAll("#tabbar [data-tab]")) {
     btn.addEventListener("click", () => selectTab(btn.dataset.tab));
   }

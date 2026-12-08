@@ -36,7 +36,8 @@ public final class ObserverMapper {
                 .inFlight(snapshot.inFlight().stream().map(ObserverMapper::toMove).toList())
                 .news(snapshot.news().stream().map(ObserverMapper::toNews).toList())
                 .un(UnMapper.toOverview(snapshot.un()))
-                .worldEvents(WorldEventMapper.toOverview(snapshot.worldEvents(), label));
+                .worldEvents(WorldEventMapper.toOverview(snapshot.worldEvents(), label))
+                .alliances(snapshot.alliances().alliances().stream().map(AllianceMapper::toAlliance).toList());
     }
 
     private static ObservedNation toNation(ObserverViewService.Nation n, String username, String avatarUrl) {

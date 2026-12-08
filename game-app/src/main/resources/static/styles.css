@@ -780,6 +780,16 @@ body.tabbed #toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }   /* c
 @keyframes guru { 50% { border-color: #000; } }
 @media (prefers-reduced-motion: reduce) { .toast.error { animation: none; } }
 
+/* ---------- Alliances (World tab) ---------- */
+#allianceWin { scroll-margin-top: 40px; }   /* clear of the sticky player bar */
+.alliance-list:empty { display: none; }
+.alliance-members { display: flex; flex-wrap: wrap; gap: 4px; }
+.alliance-members .chip.lead { color: var(--accent); }
+.alliance-answer { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.alliance-form { border-top: 2px dotted var(--dim); padding-top: 10px; }
+.tag.ally { background: var(--accent); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag.ally.mine { background: var(--good); }
+
 /* ---------- UN ---------- */
 .un-list { padding: 0 10px; }
 .un-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 2px dotted var(--dim); }
@@ -1225,6 +1235,8 @@ body.observer #app { max-width: none; }
 
 .obs-list { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
 .obs-list .dim { margin: 0; }
+.obs-alliance { display: flex; flex-direction: column; gap: 4px; }
+.obs-alliance-name { font-weight: 700; overflow-wrap: anywhere; }
 .obs-line { display: flex; align-items: center; gap: 8px; font-size: 20px; }
 .obs-line .grow { flex: 1 1 auto; min-width: 0; }
 .obs-line .tag, .obs-news .tag { flex-shrink: 0; }

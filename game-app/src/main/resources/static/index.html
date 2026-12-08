@@ -246,6 +246,10 @@
           <div class="tbar"><span class="gad"></span><h2 id="obsBoardTitle" class="ttl hd">SCOREBOARD · PALACE VALUE</h2><span class="grow"></span><span class="gad"></span></div>
           <ol id="obsBoard" class="obs-board"></ol>
         </section>
+        <section class="win" aria-labelledby="obsAlliancesTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="obsAlliancesTitle" class="ttl hd">ALLIANCES</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="obsAlliances" class="win-body obs-list"><p class="dim">No alliances yet.</p></div>
+        </section>
       </aside>
     </div>
     <section class="win obs-jukebox" aria-labelledby="obsJbTitle">
@@ -342,6 +346,20 @@
       <div id="actionGroups" class="stack6"><p class="dim">Loading actions…</p></div>
     </div>
     <div id="tab-world" class="tabpanel" hidden>
+      <section id="allianceWin" class="win" aria-labelledby="allianceTitle">
+        <div class="tbar"><span class="gad"></span><h3 id="allianceTitle" class="ttl hd">ALLIANCES</h3><span class="grow"></span><span class="gad"></span></div>
+        <div class="win-body stack6">
+          <div id="allianceMine" class="stack6"><p class="dim">Loading alliances�</p></div>
+          <div id="allianceList" class="un-list alliance-list"></div>
+          <form id="allianceForm" class="stack6 alliance-form">
+            <label class="field">Found an alliance and lead it (everyone sees its name)
+              <input id="allianceName" name="allianceName" maxlength="30" autocomplete="off" placeholder="e.g. The North Pole Pact">
+            </label>
+            <button id="allianceCreateBtn" class="btn pri" type="submit">FOUND ALLIANCE</button>
+            <p id="allianceCreateNote" class="dim small"></p>
+          </form>
+        </div>
+      </section>
       <section class="win" aria-labelledby="boardTitle">
         <div class="tbar"><span class="gad"></span><h3 id="boardTitle" class="ttl hd">LEADERBOARD · PALACE VALUE</h3><span class="grow"></span><span class="gad"></span></div>
         <ol id="leaderboard" class="roster board"></ol>
@@ -458,7 +476,7 @@
       <button type="button" class="btn tab" data-tab="act">
         <svg viewBox="0 0 8 8" aria-hidden="true"><path d="M3 0h2v2H3zM3 6h2v2H3zM0 3h2v2H0zM6 3h2v2H6zM3 3h2v2H3z"/></svg>ACT</button>
       <button type="button" class="btn tab" data-tab="world">
-        <svg viewBox="0 0 8 8" aria-hidden="true"><path d="M3 0h2v1H3zM1 1h2v1H1zM5 1h2v1H5zM0 2h1v4H0zM7 2h1v4H7zM1 6h2v1H1zM5 6h2v1H5zM3 7h2v1H3zM3 1h2v6H3zM1 3h6v2H1z"/></svg>WORLD</button>
+        <svg viewBox="0 0 8 8" aria-hidden="true"><path d="M3 0h2v1H3zM1 1h2v1H1zM5 1h2v1H5zM0 2h1v4H0zM7 2h1v4H7zM1 6h2v1H1zM5 6h2v1H5zM3 7h2v1H3zM3 1h2v6H3zM1 3h6v2H1z"/></svg>WORLD<span id="worldBadge" class="tag bad badge" hidden></span></button>
       <button type="button" class="btn tab" data-tab="news">
         <svg viewBox="0 0 8 8" aria-hidden="true"><path d="M0 1h8v1H0zM0 6h8v1H0zM0 2h1v4H0zM7 2h1v4H7zM2 3h4v1H2zM2 4h3v1H2z"/></svg>NEWS<span id="newsBadge" class="tag bad badge" hidden></span></button>
       <button type="button" class="btn tab" data-tab="un">

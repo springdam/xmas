@@ -1,6 +1,7 @@
 package com.xmas.game.engine.observer;
 
 import com.xmas.game.actions.domain.ActionType;
+import com.xmas.game.engine.alliance.AllianceService;
 import com.xmas.game.engine.domain.PendingActionStatus;
 import com.xmas.game.engine.domain.RelationStatus;
 import com.xmas.game.engine.entity.GameEntity;
@@ -28,7 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The public picture of a game, for the observer screen. Everything here is something every player can already see:
- * popularity, palaces, wars, announced marches and anti-satellite launches, public news, the UN and world events.
+ * popularity, palaces, wars, announced marches and anti-satellite launches, public news, the UN, world events and
+ * alliances (their members, never the requests to join).
  * Never cash, armies, research, secret operations, or warheads in flight (nuke launches are not announced; strikes
  * show in the news when they land).
  */
@@ -47,6 +49,7 @@ public class ObserverViewService {
     private final NewsService newsService;
     private final UnService unService;
     private final WorldEventService worldEventService;
+    private final AllianceService allianceService;
 
     public record Nation(PlayerEntity player, long palaceValue, long score, int rank) {
     }
@@ -58,7 +61,8 @@ public class ObserverViewService {
     }
 
     public record Snapshot(GameEntity game, List<Nation> nations, List<War> wars, List<Move> inFlight,
-                           List<NewsEventEntity> news, UnService.Overview un, WorldEventService.Overview worldEvents) {
+                           List<NewsEventEntity> news, UnService.Overview un, WorldEventService.Overview worldEvents,
+                           AllianceService.Overview alliances) {
     }
 
     @Transactional(readOnly = true)
@@ -68,7 +72,8 @@ public class ObserverViewService {
                 .filter(p -> !p.isAdmin())
                 .toList();
         return new Snapshot(game, scoreboard(nations), wars(nations), inFlight(game), newsService.publicFeed(gameId, NEWS_SHOWN),
-                unService.overview(gameId, null), worldEventService.overview(gameId));
+                unService.overview(gameId, null), worldEventService.overview(gameId),
+                allianceService.overview(gameId, null));
     }
 
     /**

@@ -96,7 +96,8 @@ class GameTickServiceTest {
                 pendingActionRepository, incomeService, handlerRegistry,
                 definitionCatalog, researchModifierService, new PopularityProperties(), newsService,
                 militaryRepository, new UpkeepService(new UpkeepProperties()), mock(PalaceService.class), unService,
-                worldEventService, new GameClockProperties(), lastStandService, espionageRepository);
+                worldEventService, new GameClockProperties(), lastStandService, espionageRepository,
+                mock(com.xmas.game.engine.alliance.AllianceService.class));
     }
 
     @Test

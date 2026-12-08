@@ -12,6 +12,11 @@ tags:
     description: The United Nations - proposals, votes and vetoes
   - name: world-events
     description: World events the game admin starts on a running game
+  - name: alliances
+    description: >
+      Alliances of nations. Founding one (CREATE_ALLIANCE) and asking to join one (JOIN_ALLIANCE) are actions
+      (POST /actions); the leader's answers, withdrawing a request and leaving are here. Alliances, leaders and
+      members are public; a request to join is seen only by the nation that asked, the leader and the game master.
   - name: observer
     description: >
       Watching a game on the big-screen observer view. Observers take no part in the game and see only what
@@ -488,6 +493,104 @@ paths:
                 $ref: '#/components/schemas/UnProposal'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/alliances:
+    get:
+      tags:
+        - alliances
+      operationId: getAlliances
+      summary: Every alliance in the game, your own alliance and your request to join, if any
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The alliances
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllianceOverview'
+        '404':
+          $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/alliances/{allianceId}/requests/{playerId}/approve:
+    post:
+      tags:
+        - alliances
+      operationId: approveAllianceRequest
+      summary: The leader lets a nation in (it leaves its old alliance as it joins)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/AllianceId'
+        - $ref: '#/components/parameters/RequestingPlayerId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The alliances afterwards
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllianceOverview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/alliances/{allianceId}/requests/{playerId}/reject:
+    post:
+      tags:
+        - alliances
+      operationId: rejectAllianceRequest
+      summary: The leader turns a nation away
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/AllianceId'
+        - $ref: '#/components/parameters/RequestingPlayerId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The alliances afterwards
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllianceOverview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/alliances/my-request:
+    delete:
+      tags:
+        - alliances
+      operationId: cancelAllianceRequest
+      summary: Withdraw your own request to join
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The alliances afterwards
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllianceOverview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /games/{gameId}/alliances/leave:
+    post:
+      tags:
+        - alliances
+      operationId: leaveAlliance
+      summary: Leave your alliance (free; a departing leader hands over to the longest-standing member)
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The alliances afterwards
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllianceOverview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /admin/me:
     get:
       tags:
@@ -670,6 +773,21 @@ components:
       required: true
       schema:
         type: string
+    AllianceId:
+      name: allianceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RequestingPlayerId:
+      name: playerId
+      in: path
+      required: true
+      description: The nation whose request to join is answered.
+      schema:
+        type: string
+        format: uuid
   responses:
     BadRequest:
       description: Invalid request
@@ -1944,6 +2062,90 @@ components:
           type: integer
           format: int32
           description: The video's length, with STARTED.
+    Alliance:
+      type: object
+      required:
+        - id
+        - name
+        - leaderPlayerId
+        - foundedTick
+        - members
+        - requests
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        leaderPlayerId:
+          type: string
+          format: uuid
+        foundedTick:
+          type: integer
+          format: int64
+        members:
+          type: array
+          description: >-
+            Longest-standing first, the leader included: if the leader leaves or falls, the first other member
+            takes over.
+          items:
+            $ref: '#/components/schemas/AllianceMember'
+        requests:
+          type: array
+          description: >-
+            Requests to join waiting for the leader, oldest first. Only the leader (and the game master) sees them;
+            empty for everyone else.
+          items:
+            $ref: '#/components/schemas/AllianceRequest'
+    AllianceMember:
+      type: object
+      required:
+        - playerId
+        - joinedTick
+      properties:
+        playerId:
+          type: string
+          format: uuid
+        joinedTick:
+          type: integer
+          format: int64
+    AllianceRequest:
+      type: object
+      required:
+        - allianceId
+        - playerId
+        - requestedTick
+      properties:
+        allianceId:
+          type: string
+          format: uuid
+        playerId:
+          type: string
+          format: uuid
+        requestedTick:
+          type: integer
+          format: int64
+    AllianceOverview:
+      type: object
+      required:
+        - alliances
+        - maxNameLength
+      properties:
+        alliances:
+          type: array
+          description: Every alliance in the game, oldest first.
+          items:
+            $ref: '#/components/schemas/Alliance'
+        myAllianceId:
+          type: string
+          format: uuid
+          description: The alliance you are in (absent if none).
+        myRequest:
+          $ref: '#/components/schemas/AllianceRequest'
+        maxNameLength:
+          type: integer
+          format: int32
+          description: The longest alliance name allowed.
     ObserverView:
       type: object
       description: >
@@ -1957,6 +2159,7 @@ components:
         - news
         - un
         - worldEvents
+        - alliances
       properties:
         game:
           $ref: '#/components/schemas/GameResponse'
@@ -1983,6 +2186,11 @@ components:
           $ref: '#/components/schemas/UnOverview'
         worldEvents:
           $ref: '#/components/schemas/WorldEventOverview'
+        alliances:
+          type: array
+          description: Every alliance, oldest first, with its leader and members (never the requests to join).
+          items:
+            $ref: '#/components/schemas/Alliance'
     ObservedNation:
       type: object
       required:
