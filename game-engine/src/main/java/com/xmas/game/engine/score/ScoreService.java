@@ -41,7 +41,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Once a nation launches for Mars and wins, it and every other nation in its alliance also get
  * {@code game.score.mars-alliance-bonus} ($1M). Alliances are frozen once the game ends, so the alliance counts as
- * it stood at the launch.
+ * it stood at the launch. Every nation in an alliance of two or more also gets
+ * {@code game.score.alliance-member-bonus} ($500k) for as long as it stays in.
  */
 @Service
 @RequiredArgsConstructor
@@ -64,10 +65,10 @@ public class ScoreService {
 
     /** The score, part by part. */
     public record Breakdown(long palace, long research, long army, long buildings, long land, long space,
-                            long intelligence, long marsVictory) {
+                            long intelligence, long alliance, long marsVictory) {
 
         public long total() {
-            return palace + research + army + buildings + land + space + intelligence + marsVictory;
+            return palace + research + army + buildings + land + space + intelligence + alliance + marsVictory;
         }
     }
 
@@ -88,7 +89,16 @@ public class ScoreService {
                 land(economy),
                 space(spacePartRepository.findByPlayerId(playerId)),
                 intelligence(espionageRepository.findById(playerId).orElse(null)),
+                alliance(playerId),
                 marsVictory(playerId));
+    }
+
+    /** The bonus for belonging to an alliance, once it has at least one other member. */
+    private long alliance(UUID playerId) {
+        boolean allied = allianceMemberRepository.findByPlayerId(playerId)
+                .map(member -> allianceMemberRepository.findByAllianceId(member.getAllianceId()).size() > 1)
+                .orElse(false);
+        return allied ? scoreProperties.getAllianceMemberBonus() : 0;
     }
 
     /** The bonus for the Mars winner and its allies; nothing while the game is undecided. */

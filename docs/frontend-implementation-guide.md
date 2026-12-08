@@ -243,7 +243,8 @@ fission and fusion warheads, satellites), buildings (farms, factories, robot fac
 research labs beyond the first at their rising prices), land gained beyond the start (reclaimed or won) at the
 reclaiming price, the Mars rocket parts built, and spies plus counter-intelligence. Cash never counts. Once a
 nation wins by launching for Mars, it and every other nation in its alliance get $1M more
-(`game.score.mars-alliance-bonus`). Hovering a score shows the palace's own worth (`palaceValue`).
+(`game.score.mars-alliance-bonus`). Every nation in an alliance of two or more gets $500k while it stays in
+(`game.score.alliance-member-bonus`). Hovering a score shows the palace's own worth (`palaceValue`).
 
 ---
 

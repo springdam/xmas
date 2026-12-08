@@ -50,7 +50,8 @@ counts once: completed research (every level reached), the army (every unit type
 satellites included), buildings (research labs beyond the first at their rising prices), land gained beyond the start
 (reclaimed or won, at the reclaiming price), the Mars rocket parts built and spies plus counter-intelligence. Cash
 never counts. When a nation launches for Mars and wins, it and every nation in its alliance get a further $1M
-(`game.score.mars-alliance-bonus`); alliances are frozen once the game ends. `GET /games/{gameId}/players` returns
+(`game.score.mars-alliance-bonus`); alliances are frozen once the game ends. Every nation in an alliance of two or
+more gets $500k (`game.score.alliance-member-bonus`) while it stays in; a founder alone gets nothing. `GET /games/{gameId}/players` returns
 the score as `score` next to `palaceValue`.
 
 ## The UN

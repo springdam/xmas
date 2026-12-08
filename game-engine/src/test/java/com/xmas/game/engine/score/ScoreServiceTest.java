@@ -182,13 +182,13 @@ class ScoreServiceTest {
         when(members.findByPlayerId(ally)).thenReturn(Optional.of(member(ally, alliance)));
         when(members.findByPlayerId(rival)).thenReturn(Optional.of(member(rival, UUID.randomUUID())));
 
-        assertThat(service.score(winner)).as("undecided game").isZero();
+        assertThat(service.breakdown(winner).marsVictory()).as("undecided game").isZero();
 
         game.setWinnerPlayerId(winner);
         assertThat(service.breakdown(winner).marsVictory()).isEqualTo(1_000_000L);
-        assertThat(service.score(ally)).isEqualTo(1_000_000L);
-        assertThat(service.score(rival)).isZero();
-        assertThat(service.score(loner)).isZero();
+        assertThat(service.breakdown(ally).marsVictory()).isEqualTo(1_000_000L);
+        assertThat(service.breakdown(rival).marsVictory()).isZero();
+        assertThat(service.breakdown(loner).marsVictory()).isZero();
     }
 
     @Test
@@ -205,6 +205,20 @@ class ScoreServiceTest {
 
         assertThat(service.score(id)).isEqualTo(1_000_000L);
         assertThat(service.score(other)).isZero();
+    }
+
+    @Test
+    void beingInAnAllianceOfTwoOrMoreIsWorthHalfAMillion() {
+        UUID alliance = UUID.randomUUID();
+        AllianceMemberEntity me = member(id, alliance);
+        when(members.findByPlayerId(id)).thenReturn(Optional.of(me));
+        when(members.findByAllianceId(alliance)).thenReturn(List.of(me));
+
+        assertThat(service.breakdown(id).alliance()).as("a founder alone").isZero();
+
+        when(members.findByAllianceId(alliance)).thenReturn(List.of(me, member(UUID.randomUUID(), alliance)));
+        assertThat(service.breakdown(id).alliance()).isEqualTo(500_000L);
+        assertThat(service.score(id)).isEqualTo(500_000L);
     }
 
     @Test

@@ -15,4 +15,10 @@ public class ScoreProperties {
      * (as the alliance stood when the game ended).
      */
     private long marsAllianceBonus = 1_000_000;
+
+    /**
+     * Added to the score of every nation in an alliance with at least one other nation (a founder alone doesn't
+     * count, or a $10k alliance of one would be a $500k bargain).
+     */
+    private long allianceMemberBonus = 500_000;
 }
