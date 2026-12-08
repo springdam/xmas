@@ -6,6 +6,9 @@ import com.xmas.game.actions.service.ActionDefinitionCatalog;
 import com.xmas.game.common.error.BadRequestException;
 import com.xmas.game.engine.config.PalaceProperties;
 import com.xmas.game.engine.config.ResearchProperties;
+import com.xmas.game.engine.config.ScoreProperties;
+import com.xmas.game.engine.entity.AllianceMemberEntity;
+import com.xmas.game.engine.entity.GameEntity;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.entity.PlayerEspionageEntity;
 import com.xmas.game.engine.entity.PlayerMilitaryEntity;
@@ -13,13 +16,18 @@ import com.xmas.game.engine.entity.PlayerResearchEntity;
 import com.xmas.game.engine.entity.PlayerSpacePartEntity;
 import com.xmas.game.engine.entity.PlayerSpecialWeaponsEntity;
 import com.xmas.game.engine.palace.PalaceService;
+import com.xmas.game.engine.repository.AllianceMemberRepository;
+import com.xmas.game.engine.repository.GameRepository;
 import com.xmas.game.engine.repository.PlayerEconomyRepository;
 import com.xmas.game.engine.repository.PlayerEspionageRepository;
 import com.xmas.game.engine.repository.PlayerMilitaryRepository;
+import com.xmas.game.engine.repository.PlayerRepository;
 import com.xmas.game.engine.repository.PlayerResearchRepository;
 import com.xmas.game.engine.repository.PlayerSpacePartRepository;
 import com.xmas.game.engine.repository.PlayerSpecialWeaponsRepository;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,6 +38,10 @@ import org.springframework.transaction.annotation.Transactional;
  * {@code game.palace.score-weight} times its value (2.5); everything else counts once: completed research (every level
  * reached), the army (every unit type, warheads and satellites included), buildings, land gained beyond the start,
  * the parts of the Mars rocket built so far, and spies plus counter-intelligence agents. Cash never counts.
+ *
+ * <p>Once a nation launches for Mars and wins, it and every other nation in its alliance also get
+ * {@code game.score.mars-alliance-bonus} ($1M). Alliances are frozen once the game ends, so the alliance counts as
+ * it stood at the launch.
  */
 @Service
 @RequiredArgsConstructor
@@ -45,13 +57,17 @@ public class ScoreService {
     private final PlayerEspionageRepository espionageRepository;
     private final PlayerResearchRepository researchRepository;
     private final PlayerSpacePartRepository spacePartRepository;
+    private final ScoreProperties scoreProperties;
+    private final PlayerRepository playerRepository;
+    private final GameRepository gameRepository;
+    private final AllianceMemberRepository allianceMemberRepository;
 
     /** The score, part by part. */
     public record Breakdown(long palace, long research, long army, long buildings, long land, long space,
-                            long intelligence) {
+                            long intelligence, long marsVictory) {
 
         public long total() {
-            return palace + research + army + buildings + land + space + intelligence;
+            return palace + research + army + buildings + land + space + intelligence + marsVictory;
         }
     }
 
@@ -71,7 +87,27 @@ public class ScoreService {
                 buildings(economy),
                 land(economy),
                 space(spacePartRepository.findByPlayerId(playerId)),
-                intelligence(espionageRepository.findById(playerId).orElse(null)));
+                intelligence(espionageRepository.findById(playerId).orElse(null)),
+                marsVictory(playerId));
+    }
+
+    /** The bonus for the Mars winner and its allies; nothing while the game is undecided. */
+    private long marsVictory(UUID playerId) {
+        UUID winnerId = playerRepository.findById(playerId)
+                .flatMap(player -> gameRepository.findById(player.getGameId()))
+                .map(GameEntity::getWinnerPlayerId)
+                .orElse(null);
+        if (winnerId == null) {
+            return 0;
+        }
+        if (winnerId.equals(playerId)) {
+            return scoreProperties.getMarsAllianceBonus();
+        }
+        Optional<UUID> winnersAlliance = allianceMemberRepository.findByPlayerId(winnerId)
+                .map(AllianceMemberEntity::getAllianceId);
+        boolean ally = winnersAlliance.isPresent() && Objects.equals(winnersAlliance,
+                allianceMemberRepository.findByPlayerId(playerId).map(AllianceMemberEntity::getAllianceId));
+        return ally ? scoreProperties.getMarsAllianceBonus() : 0;
     }
 
     /** Each tech at the price of every level reached. */

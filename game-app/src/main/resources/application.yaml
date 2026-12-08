@@ -74,6 +74,8 @@ game:
   palace:
     popularity-per-tier: [1, 2, 3, 4]   # popularity a palace upgrade brings at once: wood, stone, marble, gold
     score-weight: 2.5                   # the palace counts 2.5x its value in the leaderboard score
+  score:
+    mars-alliance-bonus: 1000000        # the Mars winner and every nation in its alliance get +$1M on the scoreboard
   war:
     plunder-share: 0.10             # a won battle plunders this share of the loser's cash x share of their forces destroyed
     plunder-max-income-ticks: 12    # ...capped at this many ticks of the loser's income (1 minute)

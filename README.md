@@ -49,7 +49,9 @@ up, at today's catalog prices. The palace counts 2.5x its value (`game.palace.sc
 counts once: completed research (every level reached), the army (every unit type, nuclear subs, warheads and
 satellites included), buildings (research labs beyond the first at their rising prices), land gained beyond the start
 (reclaimed or won, at the reclaiming price), the Mars rocket parts built and spies plus counter-intelligence. Cash
-never counts. `GET /games/{gameId}/players` returns it as `score` next to `palaceValue`.
+never counts. When a nation launches for Mars and wins, it and every nation in its alliance get a further $1M
+(`game.score.mars-alliance-bonus`); alliances are frozen once the game ends. `GET /games/{gameId}/players` returns
+the score as `score` next to `palaceValue`.
 
 ## The UN
 

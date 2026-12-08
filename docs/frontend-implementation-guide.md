@@ -241,8 +241,9 @@ fallen nations last. The server sums, at today's catalog prices: the palace valu
 every completed research level, every unit (infantry, tanks, drones, air defense, bombers, special ops, nuclear subs,
 fission and fusion warheads, satellites), buildings (farms, factories, robot factories, banks, monuments, radars, and
 research labs beyond the first at their rising prices), land gained beyond the start (reclaimed or won) at the
-reclaiming price, the Mars rocket parts built, and spies plus counter-intelligence. Cash never counts. Hovering a
-score shows the palace's own worth (`palaceValue`).
+reclaiming price, the Mars rocket parts built, and spies plus counter-intelligence. Cash never counts. Once a
+nation wins by launching for Mars, it and every other nation in its alliance get $1M more
+(`game.score.mars-alliance-bonus`). Hovering a score shows the palace's own worth (`palaceValue`).
 
 ---
 
