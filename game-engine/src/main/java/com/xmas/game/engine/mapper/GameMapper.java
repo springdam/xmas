@@ -122,7 +122,9 @@ public final class GameMapper {
                 .popularity(player.getPopularity())
                 .eliminated(player.isEliminated())
                 .admin(player.isAdmin())
-                .nickname(player.getNickname());
+                .nickname(player.getNickname())
+                .clicks(player.getClicks())
+                .actionsTaken(player.getActionsTaken());
     }
 
     public static MilitaryResponse toMilitaryResponse(PlayerMilitaryEntity military, long upkeepPerTick) {

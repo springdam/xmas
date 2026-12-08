@@ -250,6 +250,10 @@
           <div class="tbar"><span class="gad"></span><h2 id="obsAlliancesTitle" class="ttl hd">ALLIANCES</h2><span class="grow"></span><span class="gad"></span></div>
           <div id="obsAlliances" class="win-body obs-list"><p class="dim">No alliances yet.</p></div>
         </section>
+        <section class="win" aria-labelledby="obsClicksTitle">
+          <div class="tbar"><span class="gad"></span><h2 id="obsClicksTitle" class="ttl hd">CLICK-O-METER</h2><span class="grow"></span><span class="gad"></span></div>
+          <div id="obsClicks" class="win-body obs-clicks"></div>
+        </section>
       </aside>
     </div>
     <section class="win obs-jukebox" aria-labelledby="obsJbTitle">
@@ -349,7 +353,7 @@
       <section id="allianceWin" class="win" aria-labelledby="allianceTitle">
         <div class="tbar"><span class="gad"></span><h3 id="allianceTitle" class="ttl hd">ALLIANCES</h3><span class="grow"></span><span class="gad"></span></div>
         <div class="win-body stack6">
-          <div id="allianceMine" class="stack6"><p class="dim">Loading alliances…</p></div>
+          <div id="allianceMine" class="stack6"><p class="dim">Loading alliancesâ€¦</p></div>
           <div id="allianceList" class="un-list alliance-list"></div>
           <form id="allianceForm" class="stack6 alliance-form">
             <label class="field">Found an alliance and lead it (everyone sees its name)
@@ -541,6 +545,8 @@
     </div>
     <span class="hd label">PALACE LEADERBOARD</span>
     <ol id="finalBoard" class="roster board"></ol>
+    <span class="hd label">THE CLICK AWARDS</span>
+    <div id="finalClicks" class="click-awards"></div>
     <div class="row2">
       <button type="button" class="btn" data-finale="replay">REPLAY LAUNCH</button>
       <button type="button" class="btn pri" data-finale="close">CLOSE</button>

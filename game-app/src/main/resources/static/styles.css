@@ -1413,3 +1413,14 @@ body.observer #app { max-width: none; }
 /* ---------- Change Nation name ---------- */
 .warn-text { color: var(--warn); margin: 0; }
 #renameForm p { margin: 0; }
+
+/* ---------- Party statistics: clicks and actions per minute ---------- */
+.obs-clicks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px 12px; }
+.obs-click-head { font-size: 11px; color: var(--dim); }
+.obs-click-rows { list-style: none; margin: 4px 0 0; padding: 0; }
+.obs-click-rows li { display: flex; align-items: baseline; gap: 8px; font-size: 20px; }
+.obs-click-rows li .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obs-click-rows li:first-child { color: var(--accent); }
+.click-awards { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.click-award { display: flex; flex-direction: column; gap: 2px; }
+.click-award .winner-name { display: flex; align-items: center; gap: 8px; margin: 0; }

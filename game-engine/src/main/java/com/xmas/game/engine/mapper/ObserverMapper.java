@@ -47,6 +47,8 @@ public final class ObserverMapper {
                 .username(username)
                 .nickname(n.player().getNickname())
                 .avatarUrl(avatarUrl)
+                .clicks(n.player().getClicks())
+                .actionsTaken(n.player().getActionsTaken())
                 .popularity(n.player().getPopularity())
                 .eliminated(n.player().isEliminated())
                 .palaceValue(n.palaceValue())

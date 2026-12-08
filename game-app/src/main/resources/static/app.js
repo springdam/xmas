@@ -82,6 +82,8 @@ async function api(method, path, body) {
   let data = null;
   if (text) { try { data = JSON.parse(text); } catch { /* non-JSON body */ } }
 
+  if (res.ok && method !== "GET") countAction(path);
+
   if (!res.ok) {
     // A 401 while holding a token means the session is gone: back to login.
     if (res.status === 401 && state.sessionToken) logout();
@@ -97,6 +99,52 @@ function errorMessage(status, data) {
   if (status === 403) return "You are not allowed to do that.";
   if (status === 404) return "Not found.";
   return `Server error (HTTP ${status}).`;
+}
+
+// ---------------------------------------------------------------------
+// Party statistics: clicks and actions per minute (just for fun)
+// ---------------------------------------------------------------------
+
+// Every click or tap on the game screen counts, whether it does anything or not; every request that changes
+// something (a build, a strike, a vote...) counts as an action. The counts go to the server every 5 seconds.
+const clickStats = { clicks: 0, actions: 0, sending: false };
+const ACTIVITY_REPORT_MS = 5000;
+
+const countingClicks = () => !!(state.gameId && state.playerId && !state.isAdmin && !$("game").hidden);
+
+function countAction(path) {
+  if (countingClicks() && !path.endsWith("/activity")) clickStats.actions += 1;
+}
+
+async function reportActivity() {
+  const { clicks, actions } = clickStats;
+  if (clickStats.sending || (!clicks && !actions) || !state.playerId || state.isAdmin) return;
+  clickStats.sending = true;
+  try {
+    await api("POST", `/players/${state.playerId}/activity`, { clicks, actions });
+    clickStats.clicks -= clicks;
+    clickStats.actions -= actions;
+  } catch { /* try again with the next report */ }
+  finally { clickStats.sending = false; }
+}
+
+document.addEventListener("pointerdown", () => { if (countingClicks()) clickStats.clicks += 1; }, true);
+setInterval(reportActivity, ACTIVITY_REPORT_MS);
+
+/** Clicks or actions per minute of play (ticks only pass while the game runs). */
+function perMinute(count, info) {
+  const minutes = Math.max(1, ((info?.currentTick || 0) * (info?.tickDurationMillis || 5000)) / 60000);
+  return (count || 0) / minutes;
+}
+
+/** The click awards: most clicks, and most actions per minute (nations only). */
+function clickAwards(players, info) {
+  const nations = players.filter((p) => !p.admin);
+  const by = (score) => [...nations].sort((a, b) => score(b) - score(a));
+  return {
+    clicks: by((p) => p.clicks || 0),
+    apm: by((p) => perMinute(p.actionsTaken, info)),
+  };
 }
 
 // ---------------------------------------------------------------------
@@ -4444,7 +4492,32 @@ async function showFinale(info, roster) {
     : `${formatNation(winner.nation)} reached Mars first and wins the game.`;
   $("launchCaption").textContent = `${formatNation(winner.nation)} launches its colony ship.`;
   $("finalBoard").replaceChildren(...boardRows(nations));
+  renderClickAwards(roster, info);
   openFinale("launch");
+}
+
+/** The end screen's click awards: the Golden Mouse (most clicks) and the Speed Demon (most actions a minute). */
+function renderClickAwards(roster, info) {
+  const { clicks, apm } = clickAwards(roster, info);
+  const award = (title, winner, value) => {
+    const row = el("div", "click-award");
+    row.append(el("span", "hd", title));
+    if (!winner) { row.append(el("span", "dim", "Nobody")); return row; }
+    const who = el("span", "winner-name");
+    const flag = el("span", "flag");
+    flag.dataset.nation = winner.nation || "";
+    flag.setAttribute("aria-hidden", "true");
+    who.append(flag, el("span", "", `${displayNation(winner)} · ${winner.username || "?"}`));
+    row.append(who, el("span", "dim", value));
+    return row;
+  };
+  const c = clicks[0];
+  const a = apm[0];
+  $("finalClicks").replaceChildren(
+    award("THE GOLDEN MOUSE · MOST CLICKS", c,
+      c ? `${(c.clicks || 0).toLocaleString("en-US")} clicks (${perMinute(c.clicks, info).toFixed(1)} a minute)` : ""),
+    award("THE SPEED DEMON · MOST ACTIONS PER MINUTE", a,
+      a ? `${perMinute(a.actionsTaken, info).toFixed(1)} actions a minute (${a.actionsTaken || 0} in all)` : ""));
 }
 
 function openFinale(step) {

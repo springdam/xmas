@@ -62,6 +62,7 @@ public class GameController implements GameApi {
     private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
     private final com.xmas.game.engine.nickname.NicknameService nicknameService;
     private final com.xmas.game.engine.un.UnService unService;
+    private final com.xmas.game.engine.stats.ClickStatsService clickStatsService;
 
     @Override
     public ResponseEntity<GameResponse> createGame() {
@@ -255,6 +256,17 @@ public class GameController implements GameApi {
                 .get(player.getAccountId());
         PlayerEntity renamed = nicknameService.rename(playerId, username, request.getNickname());
         return ResponseEntity.ok(GameMapper.toPlayerResponse(renamed));
+    }
+
+    @Override
+    public ResponseEntity<Void> reportActivity(UUID playerId, String xSessionToken,
+                                               com.xmas.game.engine.api.model.ActivityReport report) {
+        PlayerEntity player = gameService.getPlayer(playerId);
+        if (!sessionIdentity.requirePlayer(xSessionToken, player.getGameId()).equals(playerId)) {
+            throw new ForbiddenException("You may only report your own clicks");
+        }
+        clickStatsService.report(playerId, report.getClicks(), report.getActions());
+        return ResponseEntity.noContent().build();
     }
 
     @Override

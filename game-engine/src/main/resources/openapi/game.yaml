@@ -246,6 +246,29 @@ paths:
                 $ref: '#/components/schemas/PlayerResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /players/{playerId}/activity:
+    post:
+      tags:
+        - game
+      operationId: reportActivity
+      summary: Your screen reports the clicks and actions it counted since its last report (party statistics)
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/SessionToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityReport'
+      responses:
+        '204':
+          description: Counted
   /players/{playerId}/palace/style:
     post:
       tags:
@@ -1181,6 +1204,20 @@ components:
         nickname:
           type: string
           maxLength: 30
+    ActivityReport:
+      type: object
+      required:
+        - clicks
+        - actions
+      properties:
+        clicks:
+          type: integer
+          format: int32
+          description: Clicks or taps on the game screen since the last report (at most 200 count).
+        actions:
+          type: integer
+          format: int32
+          description: Actions taken since the last report (at most 50 count).
     GamePlayerSummary:
       type: object
       required:
@@ -1197,6 +1234,14 @@ components:
           type: string
         nation:
           $ref: '#/components/schemas/Nation'
+        clicks:
+          type: integer
+          format: int64
+          description: Every click or tap on the game screen so far (party statistics).
+        actionsTaken:
+          type: integer
+          format: int64
+          description: Every action taken so far (party statistics).
         nickname:
           type: string
           description: The name the nation goes by, if it changed it.
@@ -2209,6 +2254,14 @@ components:
           $ref: '#/components/schemas/Nation'
         username:
           type: string
+        clicks:
+          type: integer
+          format: int64
+          description: Every click or tap on the game screen so far (party statistics).
+        actionsTaken:
+          type: integer
+          format: int64
+          description: Every action taken so far (party statistics).
         nickname:
           type: string
           description: The name the nation goes by, if it changed it.

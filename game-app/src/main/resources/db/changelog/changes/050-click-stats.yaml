@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 050-click-stats
+      author: xmas
+      comment: >-
+        Party statistics, just for fun: every click or tap a player makes on the game screen (whether it does
+        anything or not), and every action they actually take. Shown on the big screen and at the end.
+      changes:
+        - addColumn:
+            tableName: player
+            columns:
+              - column: { name: clicks, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: actions_taken, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }

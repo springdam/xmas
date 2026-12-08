@@ -144,6 +144,7 @@ function renderObserver() {
   if (obsChanged("banners", [v.un, v.worldEvents, status])) renderObsBanners();
   renderObsNews();
   if (obsChanged("board", [v.nations, obs.history.length && obs.history[0].at])) renderObsBoard();
+  if (obsChanged("clicks", [v.nations.map((n) => [n.playerId, n.clicks, n.actionsTaken]), v.game.currentTick, v.game.status])) renderObsClicks();
   if (obsChanged("markers", v.nations)) renderObsMarkers();
   if (obsChanged("wars", v.wars)) renderObsWars();
   if (obsChanged("alliances", [v.alliances, v.nations.map((n) => [n.playerId, n.nickname])])) renderObsAlliances();
@@ -286,6 +287,31 @@ function noteObserverRanks(nations) {
   const now = Date.now();
   obs.history.push({ at: now, ranks: Object.fromEntries(nations.map((n) => [n.playerId, n.rank])) });
   while (obs.history.length > 2 && now - obs.history[1].at >= OBS_TREND_MS) obs.history.shift();
+}
+
+/** Party statistics: who clicks the most, and who takes the most actions a minute. At the end: the awards. */
+function renderObsClicks() {
+  const v = obs.view;
+  const { clicks, apm } = clickAwards(v.nations, v.game);
+  const over = v.game.status === "ENDED";
+  $("obsClicksTitle").textContent = over ? "THE CLICK AWARDS" : "CLICK-O-METER";
+  const list = (title, rows, value) => {
+    const box = el("div", "obs-click-list");
+    box.append(el("span", "hd obs-click-head", title));
+    const ol = el("ol", "obs-click-rows");
+    for (const n of rows.slice(0, over ? 1 : 3)) {
+      const li = el("li");
+      li.append(el("span", "grow", obsNationName(n)), el("span", "obs-count", value(n)));
+      ol.append(li);
+    }
+    box.append(ol);
+    return box;
+  };
+  $("obsClicks").replaceChildren(
+    list(over ? "GOLDEN MOUSE · MOST CLICKS" : "MOST CLICKS", clicks,
+      (n) => `${(n.clicks || 0).toLocaleString("en-US")} · ${perMinute(n.clicks, v.game).toFixed(0)}/MIN`),
+    list(over ? "SPEED DEMON · ACTIONS/MIN" : "ACTIONS PER MINUTE", apm,
+      (n) => `${perMinute(n.actionsTaken, v.game).toFixed(1)} APM`));
 }
 
 function renderObsBoard() {
