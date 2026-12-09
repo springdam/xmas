@@ -533,6 +533,9 @@ strong { font-weight: normal; color: var(--accent); }
 .group > summary .gicon { width: 18px; height: 18px; }
 .group + .group { margin-top: 4px; }
 .group-rows { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 4px 10px; }
+/* A section heading inside a group (Research: economy, offense...). */
+.group-sub { font-size: 11px; color: var(--dim); letter-spacing: 1px; margin-top: 6px; border-bottom: 1px dotted var(--dim); padding-bottom: 2px; }
+.group-sub:first-child { margin-top: 0; }
 /* Other panels that open from a group bar (the palace, UN resolutions). */
 .group-body { padding-top: 6px; }
 .group > summary + .targets { margin-top: 6px; }

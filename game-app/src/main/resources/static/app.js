@@ -2784,6 +2784,30 @@ const GROUPS = [
 ];
 const GROUPS_KEY = "xmas.groups";
 
+/**
+ * The Research group in sections, each tech after any it needs. A tech missing here (a new one) lands under OTHER.
+ */
+const RESEARCH_SECTIONS = [
+  ["ECONOMY", ["RESEARCH_ADVANCED_FARMING", "RESEARCH_INDUSTRIAL_AUTOMATION", "RESEARCH_CENTRAL_BANKING",
+    "RESEARCH_WAR_ECONOMY"]],
+  ["OFFENSE", ["RESEARCH_ADVANCED_WEAPONRY", "RESEARCH_NUCLEAR_PROGRAM", "RESEARCH_THERMONUCLEAR_PROGRAM",
+    "RESEARCH_MIRV", "RESEARCH_NUCLEAR_SUBMARINES"]],
+  ["DEFENSE", ["RESEARCH_FORTIFICATIONS", "RESEARCH_PRAETORIAN_GUARD"]],
+  ["INTELLIGENCE", ["RESEARCH_CRYPTOGRAPHY", "RESEARCH_COUNTER_INTELLIGENCE_DOCTRINE", "RESEARCH_SATELLITE_NETWORK",
+    "RESEARCH_ASAT_PROGRAM"]],
+  ["POPULARITY", ["RESEARCH_MASS_MEDIA", "RESEARCH_PROPAGANDA_MINISTRY", "RESEARCH_IMPERIAL_CULT"]],
+];
+
+/** A group's actions as [section title or null, defs] pairs: Research in its sections, the rest as one run. */
+function groupSections(key, defs) {
+  if (key !== "RESEARCH") return [[null, defs]];
+  const placed = new Set(RESEARCH_SECTIONS.flatMap(([, types]) => types));
+  const sections = RESEARCH_SECTIONS.map(([title, types]) =>
+    [title, types.map((type) => defs.find((d) => d.actionType === type)).filter(Boolean)]);
+  sections.push(["OTHER", defs.filter((d) => !placed.has(d.actionType))]);
+  return sections.filter(([, list]) => list.length);
+}
+
 /** The open/close chevron on group bars (Act tab categories, the palace, UN resolutions). */
 const CHEVRON_SVG = '<svg class="chev" viewBox="0 0 8 8" aria-hidden="true"><path d="M2 1h1v1H2zM3 2h1v1H3zM4 3h1v2H4zM3 5h1v1H3zM2 6h1v1H2z"/></svg>';
 
@@ -3110,18 +3134,21 @@ function buildActionGroups() {
     summary.append(el("span", "grow", title));
     const rows = el("div", "group-rows");
     if (key === "SPACE") rows.append(el("div", "space-preview"));
-    for (const def of defs) {
-      const btn = el("button", "action");
-      btn.type = "button";
-      const top = el("span", "top");
-      const cost = el("span", "cost", costLabel(def));
-      top.append(el("span", "name", actionLabel(def.actionType)), cost);
-      const meta = el("span", "meta");
-      btn.append(top, meta);
-      // Alliance actions need a name or an alliance: they are done from the World tab's alliances window.
-      btn.addEventListener("click", () => (ALLIANCE_ACTIONS.has(def.actionType) ? showAlliances() : openSheet(def.actionType, btn)));
-      rows.append(btn);
-      actionRows.set(def.actionType, { btn, meta, cost });
+    for (const [section, sectionDefs] of groupSections(key, defs)) {
+      if (section) rows.append(el("div", "group-sub hd", section));
+      for (const def of sectionDefs) {
+        const btn = el("button", "action");
+        btn.type = "button";
+        const top = el("span", "top");
+        const cost = el("span", "cost", costLabel(def));
+        top.append(el("span", "name", actionLabel(def.actionType)), cost);
+        const meta = el("span", "meta");
+        btn.append(top, meta);
+        // Alliance actions need a name or an alliance: they are done from the World tab's alliances window.
+        btn.addEventListener("click", () => (ALLIANCE_ACTIONS.has(def.actionType) ? showAlliances() : openSheet(def.actionType, btn)));
+        rows.append(btn);
+        actionRows.set(def.actionType, { btn, meta, cost });
+      }
     }
     details.append(summary, rows);
     return details;
