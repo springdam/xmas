@@ -404,8 +404,8 @@ function avatarEl(p, cls = "avatar") {
 /** Your own portrait in the menu (cache-busted, so a new one shows at once). */
 function showMyAvatar() {
   const img = $("myAvatar");
-  img.onload = () => { img.hidden = false; $("myAvatarNone").hidden = true; };
-  img.onerror = () => { img.hidden = true; $("myAvatarNone").hidden = false; };
+  img.onload = () => { img.hidden = false; $("myAvatarNone").hidden = true; $("sharePortrait").hidden = false; };
+  img.onerror = () => { img.hidden = true; $("myAvatarNone").hidden = false; $("sharePortrait").hidden = true; };
   if (state.accountId) img.src = `${state.baseUrl}/account/${state.accountId}/avatar?v=${Date.now()}`;
 }
 
@@ -486,7 +486,66 @@ async function savePortrait() {
   });
 }
 
+/**
+ * A 1080x1080 share card in the current theme: the pixel portrait blown up crisp, the game's name and the player's.
+ */
+async function portraitCard() {
+  const css = getComputedStyle(document.documentElement);
+  const color = (name) => css.getPropertyValue(name).trim();
+  await document.fonts.load("64px Silkscreen").catch(() => null);
+  const size = 1080, pic = 704, x = (size - pic) / 2, y = 150;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext("2d");
+  g.fillStyle = color("--bg");
+  g.fillRect(0, 0, size, size);
+  g.fillStyle = color("--lo");
+  g.fillRect(x - 16, y - 16, pic + 32, pic + 32);   // a chunky frame, like the game's windows
+  g.fillStyle = color("--hi");
+  g.fillRect(x - 8, y - 8, pic + 16, pic + 16);
+  g.imageSmoothingEnabled = false;                  // keep the pixels square
+  g.drawImage($("myAvatar"), x, y, pic, pic);
+  g.textAlign = "center";
+  g.fillStyle = color("--accent");
+  g.font = "bold 72px Silkscreen, monospace";
+  g.fillText("XMAS-GAME", size / 2, 100);
+  g.fillStyle = color("--ink");
+  g.font = "56px Silkscreen, monospace";
+  g.fillText((state.username || "").toUpperCase(), size / 2, y + pic + 100);
+  g.fillStyle = color("--dim");
+  g.font = "32px Silkscreen, monospace";
+  g.fillText("Diplomacy. War. Nukes.", size / 2, y + pic + 160);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not draw the card"))), "image/png"));
+}
+
+/** Shares the card through the device's share sheet (phones: Instagram, Facebook...), or downloads it. */
+async function sharePortrait() {
+  await busy([$("sharePortrait")], async () => {
+    try {
+      const name = `xmas-game-${(state.username || "portrait").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+      const file = new File([await portraitCard()], name, { type: "image/png" });
+      const share = { files: [file], title: "My XMAS-GAME portrait", text: "My leader portrait in XMAS-GAME. Diplomacy. War. Nukes." };
+      if (navigator.canShare?.(share)) {
+        try {
+          await navigator.share(share);
+        } catch (e) {
+          if (e.name !== "AbortError") throw e;   // closing the share sheet is fine
+        }
+        return;
+      }
+      const link = el("a");
+      link.href = URL.createObjectURL(file);
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      toast("Portrait card saved: post it wherever you like.");
+    } catch (e) { toastError(e); }
+  });
+}
+
 function initPortrait() {
+  $("sharePortrait").addEventListener("click", sharePortrait);
   for (const id of ["selfieInput", "photoInput"]) {
     $(id).addEventListener("change", (e) => { loadPortraitFile(e.target.files[0]); e.target.value = ""; });
   }
