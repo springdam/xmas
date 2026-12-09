@@ -652,7 +652,7 @@ game:
         requires-built: SPACE_LAUNCH_TOWER
         description: "Develop the rocket engines that will lift the ship off Earth."
       space-first-stage:
-        cost-cash: 250000
+        cost-cash: 1000000
         duration-millis: 480000
         targeted: false
         public-visibility: false
@@ -673,7 +673,7 @@ game:
         requires-built: SPACE_SECOND_STAGE
         description: "Build the third stage that pushes the ship toward Mars."
       space-primary-boosters:
-        cost-cash: 200000
+        cost-cash: 1000000
         duration-millis: 480000
         targeted: false
         public-visibility: false
@@ -687,14 +687,14 @@ game:
         requires-built: SPACE_PRIMARY_BOOSTERS
         description: "Add a second pair of boosters for a heavier payload."
       space-command-module:
-        cost-cash: 400000
+        cost-cash: 1200000
         duration-millis: 720000
         targeted: false
         public-visibility: false
         requires-built: SPACE_THIRD_STAGE
         description: "Build the command module where the crew flies the ship."
       space-landing-module:
-        cost-cash: 350000
+        cost-cash: 700000
         duration-millis: 720000
         targeted: false
         public-visibility: false
