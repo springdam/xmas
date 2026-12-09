@@ -519,13 +519,16 @@ async function portraitCard() {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not draw the card"))), "image/png"));
 }
 
-/** Shares the card through the device's share sheet (phones: Instagram, Facebook...), or downloads it. */
-async function sharePortrait() {
-  await busy([$("sharePortrait")], async () => {
+/**
+ * Shares a drawn card through the device's share sheet (on a phone: Instagram, Facebook, Messenger...), or, where
+ * there is none, downloads it as a PNG.
+ */
+async function shareCard(button, makeCard, fileName, title, text) {
+  await busy([button], async () => {
     try {
-      const name = `xmas-game-${(state.username || "portrait").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
-      const file = new File([await portraitCard()], name, { type: "image/png" });
-      const share = { files: [file], title: "My XMAS-GAME portrait", text: "My leader portrait in XMAS-GAME. Diplomacy. War. Nukes." };
+      const name = `${fileName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+      const file = new File([await makeCard()], name, { type: "image/png" });
+      const share = { files: [file], title, text };
       if (navigator.canShare?.(share)) {
         try {
           await navigator.share(share);
@@ -539,9 +542,114 @@ async function sharePortrait() {
       link.download = name;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-      toast("Portrait card saved: post it wherever you like.");
+      toast("Card saved: post it wherever you like.");
     } catch (e) { toastError(e); }
   });
+}
+
+function sharePortrait() {
+  return shareCard($("sharePortrait"), portraitCard, `xmas-game-${state.username || "portrait"}`,
+    "My XMAS-GAME portrait", "My leader portrait in XMAS-GAME. Diplomacy. War. Nukes.");
+}
+
+/** A same-origin image drawn on a card, or null if it won't load. */
+async function cardImage(url) {
+  if (!url) return null;
+  const img = new Image();
+  img.src = state.baseUrl + url;
+  try { await img.decode(); return img; } catch { return null; }
+}
+
+/** Shortens {@code text} with an ellipsis until it fits {@code width} in the context's current font. */
+function fitText(g, text, width) {
+  if (g.measureText(text).width <= width) return text;
+  while (text.length > 1 && g.measureText(text + "…").width > width) text = text.slice(0, -1);
+  return text + "…";
+}
+
+/**
+ * A 1080x1350 leaderboard card in the current theme: the living ranked by score, the fallen last, the Mars winner
+ * marked. {@code final} says whether these are the final standings or a snapshot mid-game.
+ */
+async function leaderboardCard(roster, info, final) {
+  const nations = roster.filter((p) => !p.admin)
+    .sort((a, b) => Number(a.eliminated) - Number(b.eliminated) || (b.score ?? 0) - (a.score ?? 0));
+  const css = getComputedStyle(document.documentElement);
+  const color = (name) => css.getPropertyValue(name).trim();
+  await document.fonts.load("64px Silkscreen").catch(() => null);
+  const faces = await Promise.all(nations.map((p) => cardImage(p.avatarUrl)));
+
+  const W = 1080, H = 1350, pad = 60, top = 230, bottom = 110;
+  const row = Math.min(110, Math.floor((H - top - bottom) / Math.max(1, nations.length)));
+  const first = top + Math.max(0, (H - top - bottom - row * nations.length) / 2);   // a short list sits centred
+  const face = Math.round(row * 0.72);
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext("2d");
+  g.fillStyle = color("--bg");
+  g.fillRect(0, 0, W, H);
+  g.textBaseline = "middle";
+  g.textAlign = "center";
+  g.fillStyle = color("--accent");
+  g.font = "bold 72px Silkscreen, monospace";
+  g.fillText("XMAS-GAME", W / 2, 90);
+  g.fillStyle = color("--ink");
+  g.font = "40px Silkscreen, monospace";
+  const minutes = Math.round(((info?.currentTick ?? 0) * (info?.tickDurationMillis ?? info?.normalTickMillis ?? 5000)) / 60000);
+  g.fillText(final ? "FINAL STANDINGS" : `STANDINGS · ${minutes} MIN IN`, W / 2, 165);
+
+  nations.forEach((p, i) => {
+    const y = first + i * row, mid = y + row / 2;
+    if (i % 2 === 0) {                             // zebra rows, like the game's tables
+      g.fillStyle = color("--field");
+      g.fillRect(pad - 20, y, W - 2 * (pad - 20), row);
+    }
+    const ink = p.eliminated ? color("--dim") : color("--ink");
+    g.textAlign = "left";
+    g.fillStyle = i === 0 && !p.eliminated ? color("--accent") : ink;
+    g.font = `bold ${Math.round(row * 0.4)}px Silkscreen, monospace`;
+    g.fillText(String(i + 1), pad, mid);
+    const fx = pad + 80;
+    if (faces[i]) {
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = color("--lo");
+      g.fillRect(fx - 4, mid - face / 2 - 4, face + 8, face + 8);
+      g.drawImage(faces[i], fx, mid - face / 2, face, face);
+    }
+    const tx = fx + face + 24, scoreX = W - pad;
+    g.font = `bold ${Math.round(row * 0.34)}px Silkscreen, monospace`;
+    const score = p.eliminated ? "FALLEN" : fmtCash(p.score ?? 0);
+    const scoreWidth = g.measureText(score).width;
+    g.textAlign = "right";
+    g.fillStyle = p.eliminated ? color("--bad") : ink;
+    g.fillText(score, scoreX, mid);
+    g.textAlign = "left";
+    const nameWidth = scoreX - scoreWidth - 30 - tx;
+    const won = info?.winnerPlayerId === p.id;
+    g.fillStyle = ink;
+    g.font = `${Math.round(row * 0.3)}px Silkscreen, monospace`;
+    g.fillText(fitText(g, (won ? "★ " : "") + displayNation(p), nameWidth), tx, mid - row * 0.16);
+    g.fillStyle = color("--dim");
+    g.font = `${Math.round(row * 0.22)}px Silkscreen, monospace`;
+    g.fillText(fitText(g, won ? `${p.username} · reached Mars` : p.username || "", nameWidth), tx, mid + row * 0.2);
+  });
+
+  g.textAlign = "center";
+  g.fillStyle = color("--dim");
+  g.font = "32px Silkscreen, monospace";
+  g.fillText("Diplomacy. War. Nukes.", W / 2, H - 55);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not draw the card"))), "image/png"));
+}
+
+function shareLeaderboard(button, final) {
+  const info = final ? finaleInfo : game.info;
+  const roster = final ? finaleRoster : world.roster;
+  return shareCard(button, () => leaderboardCard(roster, info, final),
+    final ? "xmas-game-final-standings" : "xmas-game-standings",
+    final ? "XMAS-GAME: the final standings" : "XMAS-GAME: the standings",
+    final ? "The final standings of our XMAS-GAME. Diplomacy. War. Nukes." : "How the world stands in our XMAS-GAME right now.");
 }
 
 function initPortrait() {
@@ -4528,11 +4636,15 @@ function renderLeaderboard(nations) {
 // ---------------------------------------------------------------------
 
 let finaleFor = null;      // game id the finale was set up for
+let finaleInfo = null;     // ...and the game and roster it showed, for sharing the final standings
+let finaleRoster = [];
 const finaleTimers = [];
 
 async function showFinale(info, roster) {
   if (finaleFor === info.id) return;
   finaleFor = info.id;
+  finaleInfo = info;
+  finaleRoster = roster;
   const nations = roster.filter((p) => !p.admin);
   const winner = roster.find((p) => p.id === info.winnerPlayerId) || {};
   let palace = null;
@@ -4599,6 +4711,8 @@ function playLaunch() {
 }
 
 function initFinale() {
+  $("shareFinalBoard").addEventListener("click", () => shareLeaderboard($("shareFinalBoard"), true));
+  $("shareBoard").addEventListener("click", () => shareLeaderboard($("shareBoard"), false));
   for (const btn of document.querySelectorAll("[data-finale]")) {
     btn.addEventListener("click", () => {
       const go = btn.dataset.finale;
