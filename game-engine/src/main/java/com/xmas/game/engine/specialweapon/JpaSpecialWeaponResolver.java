@@ -144,6 +144,9 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
             player.setPopularity(com.xmas.game.engine.domain.Popularity.lose(before, player.popularityLoss(effectiveDrop)));
             if (player.getId().equals(defenderId)) {
                 defenderLost = before - player.getPopularity();
+                if (struck) {
+                    player.markAttackedBy(attackerId, currentTick(player));
+                }
             }
             playerRepository.save(player);
         }
@@ -226,6 +229,11 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
 
     private int reduce(int units, double fraction) {
         return units - Math.min(units, (int) Math.round(units * fraction));
+    }
+
+    /** The game's tick now (0 if the game can't be found), for marking who struck whom and when. */
+    private long currentTick(PlayerEntity player) {
+        return gameRepository.findById(player.getGameId()).map(GameEntity::getCurrentTick).orElse(0L);
     }
 
     private Instant gameTime(PlayerEntity player) {

@@ -28,6 +28,9 @@ class LeaderKillServiceTest {
     private final UUID targetId = UUID.randomUUID();
     private PlayerEntity attacker;
     private PlayerEntity target;
+    private final com.xmas.game.engine.score.DefeatCreditService defeatCreditService =
+            mock(com.xmas.game.engine.score.DefeatCreditService.class);
+    private final com.xmas.game.engine.entity.GameEntity game = new com.xmas.game.engine.entity.GameEntity();
 
     @BeforeEach
     void setUp() {
@@ -36,9 +39,12 @@ class LeaderKillServiceTest {
         GameRepository gameRepository = mock(GameRepository.class);
         NewsService newsService = mock(NewsService.class);
         service = new LeaderKillService(playerRepository, protectionRepository, gameRepository, newsService,
-                mock(PalaceService.class), mock(com.xmas.game.engine.specialweapon.LastStandService.class));
-        attacker = PlayerEntity.builder().id(attackerId).gameId(UUID.randomUUID()).nation(Nation.USA).build();
-        target = PlayerEntity.builder().id(targetId).gameId(UUID.randomUUID()).nation(Nation.RUSSIA)
+                mock(PalaceService.class), mock(com.xmas.game.engine.specialweapon.LastStandService.class),
+                defeatCreditService);
+        UUID gameId = UUID.randomUUID();
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
+        attacker = PlayerEntity.builder().id(attackerId).gameId(gameId).nation(Nation.USA).build();
+        target = PlayerEntity.builder().id(targetId).gameId(gameId).nation(Nation.RUSSIA)
                 .eliminated(false).build();
     }
 
@@ -53,6 +59,7 @@ class LeaderKillServiceTest {
         assertThat(killed).isFalse();
         assertThat(protection.getDoublegangers()).isEqualTo(1);
         assertThat(target.isEliminated()).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(defeatCreditService);
     }
 
     @Test
@@ -65,5 +72,7 @@ class LeaderKillServiceTest {
 
         assertThat(killed).isTrue();
         assertThat(target.isEliminated()).isTrue();
+        // The assassin brought the nation down: theirs is the defeat bonus.
+        org.mockito.Mockito.verify(defeatCreditService).credit(game, target, attackerId);
     }
 }

@@ -66,6 +66,20 @@ public class PlayerEntity {
     @Column(name = "last_praise_tick")
     private Long lastPraiseTick;
 
+    /**
+     * The rival that last dealt this nation a damaging blow (won a battle, landed a warhead, pulled off a damaging spy
+     * operation), and the tick it did. If the people topple the leader soon after, that rival gets the credit.
+     */
+    @Column(name = "last_attacker_id")
+    private UUID lastAttackerId;
+
+    @Column(name = "last_attacked_tick")
+    private Long lastAttackedTick;
+
+    /** Nations this one brought down: each is worth game.score.defeat-bonus on the leaderboard. */
+    @Column(name = "defeats", nullable = false)
+    private int defeats;
+
     /** Parades held since the last election; at the limit the next one needs an election first. */
     @Column(name = "parades_since_election", nullable = false)
     private int paradesSinceElection;
@@ -101,6 +115,12 @@ public class PlayerEntity {
 
     /** Losses hurt this much more while the nation is still getting used to a new name. */
     public static final double NICKNAME_STRAIN_FACTOR = 1.15;
+
+    /** Notes a rival's damaging blow at {@code tick}: the nation that falls soon after credits that rival. */
+    public void markAttackedBy(UUID attackerId, long tick) {
+        lastAttackerId = attackerId;
+        lastAttackedTick = tick;
+    }
 
     /** A popularity loss of {@code amount}, made bigger while the nation is under nickname strain. */
     public int popularityLoss(int amount) {

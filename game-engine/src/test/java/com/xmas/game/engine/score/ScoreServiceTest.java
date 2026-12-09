@@ -222,6 +222,16 @@ class ScoreServiceTest {
     }
 
     @Test
+    void everyNationBroughtDownIsWorthAMillion() {
+        UUID gameId = UUID.randomUUID();
+        when(players.findById(id)).thenReturn(Optional.of(PlayerEntity.builder().id(id).gameId(gameId).defeats(2).build()));
+        when(games.findById(gameId)).thenReturn(Optional.of(GameEntity.builder().id(gameId).build()));
+
+        assertThat(service.breakdown(id).defeats()).isEqualTo(2_000_000L);
+        assertThat(service.score(id)).isEqualTo(2_000_000L);
+    }
+
+    @Test
     void anAssetWhoseActionIsMissingFromTheCatalogAddsNothing() {
         when(military.findById(id)).thenReturn(Optional.of(PlayerMilitaryEntity.builder()
                 .playerId(id).stealthBombers(3).build()));

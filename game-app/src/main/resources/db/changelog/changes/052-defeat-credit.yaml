@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 052-defeat-credit
+      author: xmas
+      comment: >-
+        Bringing down another nation is worth $1M on the leaderboard: the assassin, or the last rival to deal a
+        damaging blow within 10 minutes of the people toppling their leader, gets the credit.
+      changes:
+        - addColumn:
+            tableName: player
+            columns:
+              - column: { name: last_attacker_id, type: UUID }
+              - column: { name: last_attacked_tick, type: BIGINT }
+              - column: { name: defeats, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }

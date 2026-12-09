@@ -79,6 +79,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         long stolen = Math.min(Math.round(target.getCash() * properties.getHeistCashFraction()), incomeCap);
         target.setCash(target.getCash() - stolen);
         target.setPopularity(Popularity.lose(target.getPopularity(), victimPenalty(target, popularityProperties.getHeistVictimPenalty())));
+        target.markAttackedBy(actorId, currentTick(target));
         actor.setCash(actor.getCash() + stolen);
         playerRepository.save(actor);
         playerRepository.save(target);
@@ -103,6 +104,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         military.setTanks(military.getTanks() - tanksLost);
         militaryRepository.save(military);
         target.setPopularity(Popularity.lose(target.getPopularity(), victimPenalty(target, popularityProperties.getSabotageVictimPenalty())));
+        target.markAttackedBy(actorId, currentTick(target));
         playerRepository.save(target);
         palaceService.onSabotaged(targetId);
         record(actor, target, "%s sabotaged %s's forces, destroying %d infantry and %s.".formatted(
@@ -119,6 +121,8 @@ public class JpaEspionageResolver implements EspionageResolver {
             recordFailure(actor, target, "palace vandalism", attempt.getSpiesCaught(), order.falseFlag());
             return;
         }
+        target.markAttackedBy(actorId, currentTick(target));
+        playerRepository.save(target);
         palaceService.onVandalized(targetId);
         record(actor, target, "%s's agents vandalized %s's palace.".formatted(actor.getNation(), target.getNation()));
     }
@@ -144,6 +148,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         int before = target.getPopularity();
         target.setPopularity(Popularity.lose(before,
                 victimPenalty(target, popularityProperties.getMonumentToppledPenalty())));
+        target.markAttackedBy(actorId, currentTick(target));
         playerRepository.save(target);
         record(actor, target, "%s's agents toppled a monument in %s (-%d popularity, %d left standing).".formatted(
                 actor.getNation(), target.getNation(), before - target.getPopularity(), economy.getMonuments()));
@@ -163,6 +168,7 @@ public class JpaEspionageResolver implements EspionageResolver {
         BuildingDamageService.Losses losses = buildingDamageService.strike(economy, properties.getCyberFraction());
         economyRepository.save(economy);
         target.setPopularity(Popularity.lose(target.getPopularity(), victimPenalty(target, popularityProperties.getCyberVictimPenalty())));
+        target.markAttackedBy(actorId, currentTick(target));
         playerRepository.save(target);
         record(actor, target, "%s's cyber attack crippled %s's economy, destroying %s."
                 .formatted(actor.getNation(), target.getNation(), BuildingDamageService.describe(losses)));
@@ -316,6 +322,8 @@ public class JpaEspionageResolver implements EspionageResolver {
         int policeKilled = Math.min(police, (int) Math.round(police * k * spyShare * (0.5 + random.nextDouble())));
         int spiesLost = Math.min(spies, (int) Math.round(spies * k * (1 - spyShare) * (0.5 + random.nextDouble())));
         targetEsp.setCounterIntel(police - policeKilled);
+        target.markAttackedBy(actorId, currentTick(target));
+        playerRepository.save(target);
         actorEsp.setSpies(actorEsp.getSpies() - spiesLost);
         espionageRepository.save(targetEsp);
         espionageRepository.save(actorEsp);
@@ -441,6 +449,11 @@ public class JpaEspionageResolver implements EspionageResolver {
     private int victimPenalty(PlayerEntity target, int basePenalty) {
         return target.popularityLoss(
                 (int) Math.round(basePenalty * researchModifierService.popularityDamageMultiplier(target.getId())));
+    }
+
+    /** The game's tick now (0 if the game can't be found), for marking who struck whom and when. */
+    private long currentTick(PlayerEntity player) {
+        return gameRepository.findById(player.getGameId()).map(GameEntity::getCurrentTick).orElse(0L);
     }
 
     private Instant gameTime(PlayerEntity player) {

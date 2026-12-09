@@ -21,4 +21,13 @@ public class ScoreProperties {
      * count, or a $10k alliance of one would be a $500k bargain).
      */
     private long allianceMemberBonus = 500_000;
+
+    /** Added to a nation's score for every rival it brought down (by assassination, or as its last attacker). */
+    private long defeatBonus = 1_000_000;
+
+    /**
+     * When the people topple a leader, the rival that dealt the last damaging blow within this many ticks gets the
+     * credit (120 ticks = 10 minutes). Past that, nobody does: the leader's fall was their own doing.
+     */
+    private long defeatCreditTicks = 120;
 }

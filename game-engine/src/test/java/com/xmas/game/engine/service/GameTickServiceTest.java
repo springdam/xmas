@@ -60,6 +60,8 @@ class GameTickServiceTest {
     private ResearchModifierService researchModifierService;
     private NewsService newsService;
     private PlayerMilitaryRepository militaryRepository;
+    private final com.xmas.game.engine.score.DefeatCreditService defeatCreditService =
+            mock(com.xmas.game.engine.score.DefeatCreditService.class);
     private final com.xmas.game.engine.repository.PlayerEspionageRepository espionageRepository =
             mock(com.xmas.game.engine.repository.PlayerEspionageRepository.class);
     private final com.xmas.game.engine.specialweapon.LastStandService lastStandService =
@@ -97,7 +99,7 @@ class GameTickServiceTest {
                 definitionCatalog, researchModifierService, new PopularityProperties(), newsService,
                 militaryRepository, new UpkeepService(new UpkeepProperties()), mock(PalaceService.class), unService,
                 worldEventService, new GameClockProperties(), lastStandService, espionageRepository,
-                mock(com.xmas.game.engine.alliance.AllianceService.class));
+                mock(com.xmas.game.engine.alliance.AllianceService.class), defeatCreditService);
     }
 
     @Test
@@ -252,6 +254,8 @@ class GameTickServiceTest {
                 eq("IRAN's people rose up and toppled their leader: popularity hit zero."), any());
         // A nuclear submarine at sea gets its chance as the government falls.
         verify(lastStandService).onDefeat(game, player);
+        // Whoever dealt the last blow, if recently, gets the credit.
+        verify(defeatCreditService).credit(game, player, null);
     }
 
     @Test

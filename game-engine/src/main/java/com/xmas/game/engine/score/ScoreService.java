@@ -9,6 +9,7 @@ import com.xmas.game.engine.config.ResearchProperties;
 import com.xmas.game.engine.config.ScoreProperties;
 import com.xmas.game.engine.entity.AllianceMemberEntity;
 import com.xmas.game.engine.entity.GameEntity;
+import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.entity.PlayerEconomyEntity;
 import com.xmas.game.engine.entity.PlayerEspionageEntity;
 import com.xmas.game.engine.entity.PlayerMilitaryEntity;
@@ -42,7 +43,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Once a nation launches for Mars and wins, it and every other nation in its alliance also get
  * {@code game.score.mars-alliance-bonus} ($1M). Alliances are frozen once the game ends, so the alliance counts as
  * it stood at the launch. Every nation in an alliance of two or more also gets
- * {@code game.score.alliance-member-bonus} ($500k) for as long as it stays in.
+ * {@code game.score.alliance-member-bonus} ($500k) for as long as it stays in, and every nation it brought down is
+ * worth {@code game.score.defeat-bonus} ($1M; see {@link DefeatCreditService}).
  */
 @Service
 @RequiredArgsConstructor
@@ -65,10 +67,11 @@ public class ScoreService {
 
     /** The score, part by part. */
     public record Breakdown(long palace, long research, long army, long buildings, long land, long space,
-                            long intelligence, long alliance, long marsVictory) {
+                            long intelligence, long alliance, long defeats, long marsVictory) {
 
         public long total() {
-            return palace + research + army + buildings + land + space + intelligence + alliance + marsVictory;
+            return palace + research + army + buildings + land + space + intelligence + alliance + defeats
+                    + marsVictory;
         }
     }
 
@@ -80,6 +83,7 @@ public class ScoreService {
     @Transactional(readOnly = true)
     public Breakdown breakdown(UUID playerId) {
         PlayerEconomyEntity economy = economyRepository.findById(playerId).orElse(null);
+        PlayerEntity player = playerRepository.findById(playerId).orElse(null);
         return new Breakdown(
                 Math.round(palaceService.value(playerId) * palaceProperties.getScoreWeight()),
                 research(researchRepository.findByPlayerId(playerId)),
@@ -90,7 +94,8 @@ public class ScoreService {
                 space(spacePartRepository.findByPlayerId(playerId)),
                 intelligence(espionageRepository.findById(playerId).orElse(null)),
                 alliance(playerId),
-                marsVictory(playerId));
+                player == null ? 0 : player.getDefeats() * scoreProperties.getDefeatBonus(),
+                marsVictory(player));
     }
 
     /** The bonus for belonging to an alliance, once it has at least one other member. */
@@ -102,9 +107,12 @@ public class ScoreService {
     }
 
     /** The bonus for the Mars winner and its allies; nothing while the game is undecided. */
-    private long marsVictory(UUID playerId) {
-        UUID winnerId = playerRepository.findById(playerId)
-                .flatMap(player -> gameRepository.findById(player.getGameId()))
+    private long marsVictory(PlayerEntity player) {
+        if (player == null) {
+            return 0;
+        }
+        UUID playerId = player.getId();
+        UUID winnerId = gameRepository.findById(player.getGameId())
                 .map(GameEntity::getWinnerPlayerId)
                 .orElse(null);
         if (winnerId == null) {

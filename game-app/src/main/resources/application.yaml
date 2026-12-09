@@ -77,6 +77,8 @@ game:
   score:
     mars-alliance-bonus: 1000000        # the Mars winner and every nation in its alliance get +$1M on the scoreboard
     alliance-member-bonus: 500000       # every nation in an alliance of two or more gets +$500k on the scoreboard
+    defeat-bonus: 1000000               # +$1M on the scoreboard for each nation brought down
+    defeat-credit-ticks: 120            # a toppled leader's fall is credited to the last attacker within 10 minutes
   war:
     plunder-share: 0.10             # a won battle plunders this share of the loser's cash x share of their forces destroyed
     plunder-max-income-ticks: 12    # ...capped at this many ticks of the loser's income (1 minute)

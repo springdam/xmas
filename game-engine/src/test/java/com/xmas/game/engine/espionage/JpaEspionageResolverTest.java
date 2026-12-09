@@ -316,6 +316,15 @@ class JpaEspionageResolverTest {
     }
 
     @Test
+    void aDamagingSpyOperationMarksTheVictimsLastAttacker() {
+        when(incomeService.perTick(eq(targetId), any(), eq(50))).thenReturn(10_000L);
+        resolver(0.0).performHeist(actorId, targetId, SpyOrder.everySpy(false));
+
+        assertThat(target.getLastAttackerId()).isEqualTo(actorId);
+        assertThat(target.getLastAttackedTick()).isNotNull();
+    }
+
+    @Test
     void heistOnAHoardIsCappedAtTwoMinutesOfIncome() {
         targetCash = 1_000_000;
         when(incomeService.perTick(eq(targetId), any(), eq(50))).thenReturn(5_000L);

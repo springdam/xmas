@@ -103,3 +103,5 @@ databaseChangeLog:
       file: db/changelog/changes/051-alliances.yaml
   - include:
       file: db/changelog/changes/050-click-stats.yaml
+  - include:
+      file: db/changelog/changes/052-defeat-credit.yaml

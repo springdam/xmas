@@ -102,6 +102,7 @@ public class JpaCombatResolver implements CombatResolver {
                     decayed * researchModifierService.popularityDamageMultiplier(defenderPlayerId)))));
             popularityLost = before - defender.getPopularity();
             defender.setWarStrain(defender.getWarStrain() + 1);
+            defender.markAttackedBy(attackerPlayerId, currentTick(defender));
             palaceService.recordAttackVictory(attackerPlayerId);
             palaceService.onBattleLost(defenderPlayerId, outcome.getDefenderLossFraction(), attacker.getNation());
             spoils = takeSpoils(attacker, defender, economy, defenderMil, outcome.getDefenderLossFraction());
@@ -234,6 +235,11 @@ public class JpaCombatResolver implements CombatResolver {
                 .specialOps(mil.getSpecialOps())
                 .missileBatteries(mil.getMissileBatteries())
                 .build();
+    }
+
+    /** The game's tick now (0 if the game can't be found), for marking who struck whom and when. */
+    private long currentTick(PlayerEntity player) {
+        return gameRepository.findById(player.getGameId()).map(GameEntity::getCurrentTick).orElse(0L);
     }
 
     private Instant gameTime(PlayerEntity player) {

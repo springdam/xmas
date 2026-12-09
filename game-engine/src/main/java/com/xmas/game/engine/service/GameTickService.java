@@ -62,6 +62,7 @@ public class GameTickService {
     private final com.xmas.game.engine.specialweapon.LastStandService lastStandService;
     private final PlayerEspionageRepository espionageRepository;
     private final com.xmas.game.engine.alliance.AllianceService allianceService;
+    private final com.xmas.game.engine.score.DefeatCreditService defeatCreditService;
 
     @Transactional
     public void tick() {
@@ -212,6 +213,7 @@ public class GameTickService {
         playerRepository.save(player);
         newsService.record(game.getId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, player.getId(), null,
                 headline.formatted(player.getNation()), game.getGameTime());
+        defeatCreditService.credit(game, player, null);   // to whoever dealt the last blow, if recent
         log.info("Player {} ({}) overthrown at popularity {}",
                 player.getId(), player.getNation(), player.getPopularity());
     }

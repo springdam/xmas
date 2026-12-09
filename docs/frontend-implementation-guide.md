@@ -244,7 +244,9 @@ research labs beyond the first at their rising prices), land gained beyond the s
 reclaiming price, the Mars rocket parts built, and spies plus counter-intelligence. Cash never counts. Once a
 nation wins by launching for Mars, it and every other nation in its alliance get $1M more
 (`game.score.mars-alliance-bonus`). Every nation in an alliance of two or more gets $500k while it stays in
-(`game.score.alliance-member-bonus`). Hovering a score shows the palace's own worth (`palaceValue`).
+(`game.score.alliance-member-bonus`). Each nation a player brought down adds $1M (`game.score.defeat-bonus`): the
+assassin's, or, when the people topple a leader, the last rival to deal a damaging blow within 10 minutes (the world
+news then says who gets the credit). Hovering a score shows the palace's own worth (`palaceValue`).
 
 ---
 

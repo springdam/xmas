@@ -51,7 +51,11 @@ satellites included), buildings (research labs beyond the first at their rising 
 (reclaimed or won, at the reclaiming price), the Mars rocket parts built and spies plus counter-intelligence. Cash
 never counts. When a nation launches for Mars and wins, it and every nation in its alliance get a further $1M
 (`game.score.mars-alliance-bonus`); alliances are frozen once the game ends. Every nation in an alliance of two or
-more gets $500k (`game.score.alliance-member-bonus`) while it stays in; a founder alone gets nothing. `GET /games/{gameId}/players` returns
+more gets $500k (`game.score.alliance-member-bonus`) while it stays in; a founder alone gets nothing. Every nation a
+player brings down is worth $1M more (`game.score.defeat-bonus`): an assassin gets the credit outright, and when the
+people topple a leader it goes to the rival that dealt the last damaging blow (a won battle, a warhead that landed, a
+heist, sabotage, a cyber attack, vandalism, a toppled monument or an insurgency) within the previous 10 minutes
+(`game.score.defeat-credit-ticks`). If nobody struck in that time, the leader fell on their own and nobody gets it. `GET /games/{gameId}/players` returns
 the score as `score` next to `palaceValue`.
 
 ## The UN
