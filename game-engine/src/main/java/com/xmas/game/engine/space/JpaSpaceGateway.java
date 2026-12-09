@@ -18,12 +18,17 @@ import com.xmas.game.newsfeed.service.NewsService;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The Mars mission's built parts. Kept secret: only the builder ever hears about them. */
+/**
+ * The Mars mission's built parts. Mostly secret: only the builder hears about them, except the four milestones in
+ * {@link #ANNOUNCED}, which the whole world hears about as an anonymous "SPACE RACE:" headline: that a nation got
+ * there, never which (the players' screens put it up on a full-screen card).
+ */
 @Component
 @RequiredArgsConstructor
 public class JpaSpaceGateway implements SpaceGateway {
@@ -32,6 +37,10 @@ public class JpaSpaceGateway implements SpaceGateway {
     private final PlayerRepository playerRepository;
     private final GameRepository gameRepository;
     private final NewsService newsService;
+
+    /** Parts too big to hide: completing one is world news. */
+    static final Set<ActionType> ANNOUNCED = Set.of(ActionType.SPACE_FIRST_STAGE, ActionType.SPACE_PRIMARY_BOOSTERS,
+            ActionType.SPACE_COMMAND_MODULE, ActionType.SPACE_LANDING_MODULE);
 
     @Override
     @Transactional(readOnly = true)
@@ -43,11 +52,18 @@ public class JpaSpaceGateway implements SpaceGateway {
     @Transactional
     public void addPart(UUID playerId, ActionType part) {
         repository.save(PlayerSpacePartEntity.builder().id(UUID.randomUUID()).playerId(playerId).part(part).build());
-        playerRepository.findById(playerId).ifPresent(player -> newsService.record(player.getGameId(),
-                NewsType.DIPLOMACY, NewsVisibility.ACTOR_ONLY, playerId, null,
-                "Your engineers completed the %s for the Mars mission.".formatted(
-                        part.name().replace("SPACE_", "").replace('_', ' ').toLowerCase()),
-                gameTime(player)));
+        String name = part.name().replace("SPACE_", "").replace('_', ' ').toLowerCase();
+        playerRepository.findById(playerId).ifPresent(player -> {
+            newsService.record(player.getGameId(), NewsType.DIPLOMACY, NewsVisibility.ACTOR_ONLY, playerId, null,
+                    "Your engineers completed the %s for the Mars mission.".formatted(name), gameTime(player));
+            if (ANNOUNCED.contains(part)) {
+                // No actor on it: the world learns that a nation got this far, not which one.
+                newsService.record(player.getGameId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, null, null,
+                        "SPACE RACE: A nation has completed the %s of its Mars ship. %d of %d parts built.".formatted(
+                                name, repository.findByPlayerId(playerId).size(), partCount()),
+                        gameTime(player));
+            }
+        });
     }
 
     @Override
@@ -75,6 +91,13 @@ public class JpaSpaceGateway implements SpaceGateway {
         newsService.record(game.getId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, playerId, null,
                 "%s launched its colony ship to Mars and wins the game!".formatted(player.getNation()),
                 game.getGameTime());
+    }
+
+    /** How many parts a ship has (the launch is not one). */
+    static long partCount() {
+        return Arrays.stream(ActionType.values())
+                .filter(type -> type.getCategory() == ActionCategory.SPACE && type != ActionType.SPACE_LAUNCH)
+                .count();
     }
 
     /** The parts a player has built, for their own eyes only. */

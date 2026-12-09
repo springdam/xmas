@@ -114,7 +114,9 @@ The news poll must use **your own** `playerId` with your token; requesting anoth
 
 The game admin (GM) is the exception for player state: `GET /players/{id}` gives the GM every nation in full, Mars program (`spaceProgram`) included, which the GM overview polls for each nation alongside `GET /games/{gameId}/news`.
 
-**Spying on a Mars programme.** `spaceProgram` is never on a rival's state, not even through satellites. Rivals learn about it two ways:
+**Spying on a Mars programme.** `spaceProgram` is never on a rival's state, not even through satellites. Rivals learn about it three ways:
+
+- **The Space Race.** Four parts are too big to hide: the first stage, primary boosters, command module and landing module. Completing one records an anonymous `PUBLIC` DIPLOMACY news item, with no actor or target: `SPACE RACE: A nation has completed the first stage of its Mars ship. 3 of 10 parts built.` Every player's screen shows it on a blue full-screen card with a chime; the builder, who gets their own `ACTOR_ONLY` "Your engineers completed the first stage..." line in the same poll, sees MARS PROGRAM MILESTONE instead. The other parts stay secret.
 
 - **From orbit.** A rival's state seen through satellite intel (Satellite Network research plus a satellite pointed at that rival, see below) carries `spaceSighting`: `NONE` (no launch tower), `LAUNCH_TOWER`, `EARLY` (2-4 of 10 parts), `HALFWAY` (5-7), `NEARLY_DONE` (8-9) or `READY` (complete, can launch at any moment).
 - **From spies.** `INFILTRATE_SPACE_PROGRAM` is a targeted spy operation ($10k, 1 min). On success only the actor gets an `ACTOR_ONLY` ESPIONAGE news item:

@@ -1575,6 +1575,11 @@ function alarmSound(kind) {
       g.gain.value = 0.4;
       n.connect(f).connect(g).connect(out);
       n.start(t);
+    } else if (kind === "chime") {   // a bright, spacey arpeggio: someone's rocket grew
+      [392, 523, 659, 784, 1047].forEach((freq, i) => {
+        const o = voice("sine", 0.08, t + i * 0.11, t + i * 0.11 + (i === 4 ? 1.2 : 0.4));
+        o.frequency.value = freq;
+      });
     } else if (kind === "fanfare") { // a short rising call: you held
       [523, 659, 784, 1047].forEach((freq, i) => {
         const o = voice("square", 0.06, t + i * 0.14, t + i * 0.14 + (i === 3 ? 0.5 : 0.13));
@@ -1663,6 +1668,27 @@ function impactOf(ev) {
   return null;
 }
 
+/**
+ * A Space Race milestone (a big Mars part, built by someone): a blue full-screen card for every player. The news never
+ * says who; the builder knows it was them from their own "Your engineers completed..." line in the same batch.
+ */
+function spaceRaceOf(ev, batch) {
+  const m = tidy(ev.headline).match(/^SPACE RACE:\s*A nation has completed the (.+?) of its Mars ship\.\s*(.*)$/s);
+  if (!m) return null;
+  const part = m[1];
+  const mine = batch.some((own) => own.actorPlayerId === state.playerId
+    && tidy(own.headline).includes(`completed the ${part} for the Mars mission`));
+  return {
+    kind: "space",
+    title: mine ? "MARS PROGRAM MILESTONE" : "SPACE RACE",
+    sub: mine ? `Your ${part} is complete. The world knows a nation got this far, but not which.`
+      : `A nation has completed the ${part} of its Mars ship. Who? Nobody is saying.`,
+    body: m[2],
+    sound: "chime",
+    shake: "none",
+  };
+}
+
 function showImpact(hit) {
   impacts.push(hit);
   if (impacts.length === 1) playImpact();
@@ -1687,7 +1713,7 @@ function playImpact() {
   box.hidden = false;
   alarmSound(hit.sound);
   buzz(hit.shake === "hard" ? [900, 200, 600] : [120, 80, 120]);
-  if (!calm()) {
+  if (!calm() && hit.shake !== "none") {
     const screen = $("game");
     screen.classList.remove("shake-hard", "shake-soft");
     void screen.offsetWidth;   // restart the shake
@@ -3770,8 +3796,12 @@ function receiveNews(feed) {
       }
     }
   }
-  // Hits on you land with a full-screen card, whatever tab you are on.
+  // Hits on you land with a full-screen card, whatever tab you are on; so does every Space Race milestone.
   if (news.loaded) {
+    for (const ev of fresh) {
+      const race = spaceRaceOf(ev, fresh);
+      if (race) showImpact(race);
+    }
     for (const ev of fresh) {
       if (ev.targetPlayerId !== state.playerId || ev.actorPlayerId === state.playerId) continue;
       const hit = impactOf(ev);

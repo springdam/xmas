@@ -1139,6 +1139,7 @@ body.under-attack .red-alert {
 .impact[hidden] { display: none; }
 .impact.held { background: rgba(0, 24, 40, .92); }
 .impact.nuke { background: rgba(40, 20, 0, .94); animation: impact-flash 1.4s ease-out; }
+.impact.space { background: rgba(0, 18, 60, .93); animation: impact-starlight 1.2s ease-out; }
 .impact.defeat { animation: impact-static .35s steps(2) 4; }
 .impact-card {
   width: min(460px, 100%); padding: 20px 18px; text-align: center; color: #fff;
@@ -1146,15 +1147,18 @@ body.under-attack .red-alert {
 }
 .impact.held .impact-card { border-color: var(--good); }
 .impact.nuke .impact-card { border-color: var(--warn); }
+.impact.space .impact-card { border-color: #4FA8FF; background: #000c24; }
 .impact-title { font-family: 'Silkscreen', ui-monospace, monospace; font-size: 26px; font-weight: 700; line-height: 1.1; color: var(--bad); }
 .impact.held .impact-title { color: var(--good); }
 .impact.nuke .impact-title { color: var(--warn); }
+.impact.space .impact-title { color: #7CC4FF; }
 .impact-sub { margin-top: 10px; font-size: 22px; }
 .impact-body { margin-top: 10px; font-size: 18px; opacity: .8; }
 .impact-body + .impact-body { margin-top: 4px; }
 .impact-tap { margin-top: 16px; font-family: 'Silkscreen', ui-monospace, monospace; font-size: 10px; opacity: .7; animation: blink 1s steps(1) infinite; }
 @keyframes impact-flash { 0% { background: #fff; } 25% { background: #ffe9a8; } 100% { background: rgba(40, 20, 0, .94); } }
 @keyframes impact-static { 50% { background: rgba(120, 0, 0, .95); } }
+@keyframes impact-starlight { 0% { background: #bfe0ff; } 30% { background: rgba(40, 90, 180, .95); } 100% { background: rgba(0, 18, 60, .93); } }
 
 .shake-hard { animation: shake-hard .7s steps(1); }
 .shake-soft { animation: shake-soft .4s steps(1); }
