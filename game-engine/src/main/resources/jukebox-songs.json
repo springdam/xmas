@@ -546,8 +546,8 @@
     "youtubeId": "ZnqcDtYax5k"
   },
   {
-    "category": "DANISH",
-    "categoryLabel": "Danish",
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
     "artist": "Kim Larsen",
     "title": "Midt om natten",
     "youtubeId": "_rBeni3L7Gg"
@@ -875,8 +875,8 @@
     "youtubeId": "9bZkp7q19f0"
   },
   {
-    "category": "PARTY",
-    "categoryLabel": "Pitbull & party bangers",
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
     "artist": "Village People",
     "title": "Y.M.C.A.",
     "youtubeId": "CS9OO0S5w2k"
@@ -931,8 +931,8 @@
     "youtubeId": "vybVNgSxyTM"
   },
   {
-    "category": "MARCHES",
-    "categoryLabel": "Marches, big beat & war",
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
     "artist": "Nena",
     "title": "99 Luftballons",
     "youtubeId": "Fpu5a0Bl8eY"
@@ -971,5 +971,68 @@
     "artist": "National anthem of Germany",
     "title": "Deutschlandlied (Einigkeit und Recht und Freiheit)",
     "youtubeId": "Xsu9cwwIiuw"
+  },
+  {
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
+    "artist": "Rick Astley",
+    "title": "Never Gonna Give You Up",
+    "youtubeId": "dQw4w9WgXcQ"
+  },
+  {
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
+    "artist": "ABBA",
+    "title": "The Winner Takes It All",
+    "youtubeId": "92cwKCU8Z5c"
+  },
+  {
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
+    "artist": "Salt-N-Pepa",
+    "title": "Push It",
+    "youtubeId": "vCadcBR95oU"
+  },
+  {
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
+    "artist": "Kim Larsen",
+    "title": "Jutlandia",
+    "youtubeId": "Kf621PhpikI"
+  },
+  {
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
+    "artist": "The Bangles",
+    "title": "Walk Like an Egyptian",
+    "youtubeId": "Cv6tuzHUuuk"
+  },
+  {
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
+    "artist": "Men Without Hats",
+    "title": "The Safety Dance",
+    "youtubeId": "0QDKLglEP5Y"
+  },
+  {
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
+    "artist": "Dodo & The Dodos",
+    "title": "Sømand af verden",
+    "youtubeId": "gJfww5aKOxg"
+  },
+  {
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
+    "artist": "Steve Winwood",
+    "title": "Valerie",
+    "youtubeId": "cbKNICg-REA"
+  },
+  {
+    "category": "EIGHTIES",
+    "categoryLabel": "80s hits",
+    "artist": "Blondie",
+    "title": "Rapture",
+    "youtubeId": "pHCdS7O248g"
   }
 ]
