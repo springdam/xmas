@@ -31,6 +31,7 @@ const jb = {
   reported: new Set(),// "songId:EVENT" already sent, so a report goes once
   watchdog: null,
   needsClick: false,  // the browser blocked sound until someone taps the screen
+  volume: 100,        // 0-100; the stadium announcer fades it down while it speaks
   sig: "",
 };
 
@@ -170,7 +171,7 @@ function checkJukeboxPlayer() {
     if (ours && playerState === PLAYER_STATE.PLAYING && moving && time > 0.3) {
       jb.started = true;
       p.unMute();
-      p.setVolume(100);
+      p.setVolume(jb.volume);
       jukeboxReport("STARTED", jb.songId, null, Math.round(p.getDuration() || 0) || null);
       // A browser that blocks sound pauses or re-mutes the video: ask for one tap.
       setTimeout(() => {

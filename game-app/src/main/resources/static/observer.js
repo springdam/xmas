@@ -822,12 +822,24 @@ function crowdRoar(ctx, t, seconds, out) {
   src.start(t);
 }
 
-/** Turns the jukebox down while the announcer speaks. */
+/** Fades the jukebox down while the announcer speaks, and back up as the echo dies away. */
 function duckJukebox(seconds) {
-  try {
-    jb.player?.setVolume(20);
-    setTimeout(() => { try { jb.player?.setVolume(100); } catch { /* gone */ } }, seconds * 1000);
-  } catch { /* no player */ }
+  fadeJukebox(20, 1200);
+  clearTimeout(ann.unduck);
+  ann.unduck = setTimeout(() => fadeJukebox(100, 2500), Math.max(0, seconds * 1000 - 1500));
+}
+
+/** Moves the jukebox's volume to a level (0-100) over the given time, in small steps. */
+function fadeJukebox(target, ms) {
+  clearInterval(ann.fade);
+  const from = jb.volume;
+  const started = Date.now();
+  ann.fade = setInterval(() => {
+    const k = Math.min(1, (Date.now() - started) / ms);
+    jb.volume = Math.round(from + (target - from) * k);
+    try { jb.player?.setVolume(jb.volume); } catch { /* no player */ }
+    if (k >= 1) clearInterval(ann.fade);
+  }, 50);
 }
 
 function initObserver() {
