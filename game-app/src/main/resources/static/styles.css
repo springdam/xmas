@@ -65,6 +65,31 @@
 }
 
 /* ---------- Base ---------- */
+.start-count {
+  position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
+  background: #000; color: #fff; transition: opacity .6s ease-out;
+}
+.start-count.fade { opacity: 0; }
+.start-count span {
+  font-family: 'Silkscreen', ui-monospace, monospace; font-weight: 700; line-height: 1;
+  font-size: min(60vw, 60vh); text-shadow: 0 0 60px rgba(255, 255, 255, .45);
+}
+.start-count span.go { font-size: min(32vw, 40vh); color: var(--good); text-shadow: 0 0 80px var(--good); }
+.start-count span.ready { font-size: min(11vw, 18vh); letter-spacing: .06em; white-space: nowrap; text-align: center; }
+.start-count span.ready.slam { animation-name: start-ready; }
+@keyframes start-ready { 0% { opacity: 0; } 25%, 75% { opacity: 1; } 100% { opacity: .2; } }
+.start-count span.slam { animation: start-slam 1s ease-out both; }
+@keyframes start-slam {
+  0% { opacity: 0; transform: scale(2.4); }
+  18% { opacity: 1; transform: scale(1); }
+  80% { opacity: 1; transform: scale(.92); }
+  100% { opacity: .15; transform: scale(.85); }
+}
+.start-count span.go.slam { animation-name: start-go; }
+@keyframes start-go { 0% { opacity: 0; transform: scale(3); } 20%, 100% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .start-count span.slam { animation: none; } }
+.start-song-player { position: fixed; right: 0; bottom: 0; width: 200px; height: 200px; opacity: 0; pointer-events: none; z-index: -1; }
+
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }

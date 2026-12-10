@@ -204,6 +204,15 @@ async function login(username, password) {
 - Identity is **per game**: an account can be in several games, so every call resolves your player within a game (the path's game, the viewed player's game, or `gameId` in the action body).
 - Poll `GET /games/{gameId}` to watch for `status === "RUNNING"`, then `show("game")`.
 - Admin gets **Start** (`POST /games/{id}/start`). After that, Pause/Resume live on the game screen.
+- **Start countdown**: the moment a screen sees the game go from the lobby to `RUNNING` (the admin's Start click, or
+  a player's lobby poll), it turns black for 14 seconds of music: "Let's get ready to rumble" (YouTube `nendMLrpI-s`,
+  0:03 to 0:17, fading out over the last 2 s), cued in a hidden player while the screen waits in the lobby. The steps
+  follow the song's own clock: GET READY, then 5, 4, 3, 2, 1 every two seconds, a green GO! at 12 s (phones buzz if
+  the player has touched the page), and a fade onto the game, which loads underneath meanwhile. `START_SONG` and
+  `START_STEPS` in app.js hold the clip and the timings. If the music has not started within 2.5 s (the browser
+  blocks sound on an untouched page, an advert, no YouTube), the countdown runs silently on its own clock. It is
+  client-side only: players' polls are up to 2 s apart, so screens are not in exact step. Opening a game that is
+  already running skips it.
 
 ### Observer
 

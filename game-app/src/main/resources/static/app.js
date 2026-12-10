@@ -729,20 +729,26 @@ function openMenu() {
   checkSiteAdmin();
 }
 
+/** Whether this screen has seen the game in the lobby: only then does its start get the countdown. */
+let lobbySeen = false;
+
 function openRoom() {
   gameListPoller.stop();
   $("adminStart").hidden = !state.isAdmin;
   $("waitHint").hidden = state.isAdmin;
   $("roster").replaceChildren();
+  lobbySeen = false;
   $("lobbyMenu").hidden = true;
   $("lobbyRoom").hidden = false;
   show("lobby");
+  prepareStartSong();
   lobbyPoller.start();
 }
 
 function leaveGame() {
   Object.assign(state, { gameId: null, playerId: null, isAdmin: false, actions: [] });
   persist();
+  dropStartSong();
   openMenu();
 }
 
@@ -783,8 +789,11 @@ async function pollLobby() {
     }
     throw e;
   }
+  if (game.status === "LOBBY") lobbySeen = true;
   if (game.status !== "LOBBY") {
     lobbyPoller.stop();
+    if (lobbySeen && game.status === "RUNNING") startCountdown();
+    else dropStartSong();
     enterGame(game);
     return;
   }
@@ -882,6 +891,7 @@ function initLobby() {
     try {
       const game = await api("POST", `/games/${state.gameId}/start`);
       lobbyPoller.stop();
+      startCountdown();
       enterGame(game);
     } catch (e) { toastError(e); }
   }));
@@ -950,6 +960,111 @@ function strikeSelfDestructs(me, type) {
   return inFlight
     ? `Too unpopular: with strikes in the air, this would cost you up to ${cost}%`
     : `Too unpopular: this would cost you up to ${cost}%`;
+}
+
+// ---------- Start countdown: the screen goes black and counts down to the music ----------
+
+/** The song under the countdown: this stretch of a YouTube video, fading out at the end. */
+const START_SONG = { videoId: "nendMLrpI-s", from: 3, to: 17, fadeSeconds: 2 };
+/** What the screen shows from each second of the song (0 = the "from" mark) on. */
+const START_STEPS = [
+  { at: 0, text: "GET READY", kind: "ready" },
+  { at: 2, text: "5" }, { at: 4, text: "4" }, { at: 6, text: "3" }, { at: 8, text: "2" }, { at: 10, text: "1" },
+  { at: 12, text: "GO!", kind: "go" },
+];
+const START_MUSIC_WAIT_MS = 2500;   // no music by then (sound blocked, an advert): count down in silence
+
+const startSong = { player: null, ready: false, timer: null };
+
+/** Loads the song, cued, into a hidden player while the screen waits in the lobby, so it plays at once on start. */
+async function prepareStartSong() {
+  if (startSong.player) return;
+  try {
+    await loadYouTubeApi();
+  } catch { return; }                // no YouTube: the countdown still runs, in silence
+  if (startSong.player || $("lobby").hidden) return;
+  const spot = el("div");
+  $("startSongPlayer").replaceChildren(spot);
+  startSong.player = new YT.Player(spot, {
+    width: 200, height: 200,
+    playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3 },
+    events: {
+      onReady: (e) => {
+        startSong.ready = true;
+        e.target.cueVideoById({ videoId: START_SONG.videoId, startSeconds: START_SONG.from, endSeconds: START_SONG.to });
+      },
+    },
+  });
+}
+
+function dropStartSong() {
+  clearInterval(startSong.timer);
+  try { startSong.player?.destroy(); } catch { /* already gone */ }
+  Object.assign(startSong, { player: null, ready: false, timer: null });
+  $("startSongPlayer").replaceChildren();
+}
+
+/** The song's clock, in seconds past the "from" mark, or null while it is not really playing (loading, an advert). */
+function startSongTime() {
+  const p = startSong.player;
+  if (!startSong.ready || p.getPlayerState?.() !== YT.PlayerState.PLAYING) return null;
+  const t = p.getCurrentTime() - START_SONG.from;
+  return t >= -0.5 && t < START_SONG.to - START_SONG.from + 1 ? Math.max(0, t) : null;
+}
+
+/** The screen goes black and counts down to GO! in time with the song, while the game loads underneath. */
+function startCountdown() {
+  const box = $("startCount");
+  const num = $("startCountNum");
+  const length = START_SONG.to - START_SONG.from;
+  const p = startSong.ready ? startSong.player : null;
+  if (p) {
+    p.seekTo(START_SONG.from, true);
+    p.unMute();
+    p.setVolume(100);
+    p.playVideo();
+  }
+  num.textContent = "";
+  num.className = "";
+  box.hidden = false;
+  box.classList.remove("fade");
+  const askedAt = performance.now();
+  let clockFrom = null;              // performance.now() at song time 0, once we go by our own clock
+  let last = 0;                      // the song time last seen
+  let shown = -1;
+  clearInterval(startSong.timer);
+  startSong.timer = setInterval(() => {
+    let t = clockFrom === null ? startSongTime() : null;
+    if (t === null) {
+      if (p && clockFrom === null && last === 0 && performance.now() - askedAt < START_MUSIC_WAIT_MS) return;   // on its way
+      if (clockFrom === null) {      // no music after all, or it stopped (its end mark, an advert): go on by our own clock
+        clockFrom = performance.now() - last * 1000;
+        try { p?.stopVideo(); } catch { /* ignore */ }
+      }
+      t = (performance.now() - clockFrom) / 1000;
+    }
+    last = t;
+    const step = START_STEPS.findLastIndex((s) => s.at <= t);
+    if (step !== shown && step >= 0) {
+      shown = step;
+      const s = START_STEPS[step];
+      const next = START_STEPS[step + 1]?.at ?? length;
+      num.textContent = s.text;
+      num.className = s.kind || "";
+      num.style.animationDuration = `${next - s.at}s`;
+      void num.offsetWidth;          // restart the slam animation for every step
+      num.classList.add("slam");
+      if (s.kind === "go" && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(300);
+    }
+    const fadeFrom = length - START_SONG.fadeSeconds;
+    if (p && clockFrom === null && t > fadeFrom) p.setVolume(Math.round(100 * Math.max(0, (length - t) / START_SONG.fadeSeconds)));
+    if (t >= length - 0.6) box.classList.add("fade");
+    if (t >= length) {
+      clearInterval(startSong.timer);
+      startSong.timer = null;
+      setTimeout(() => { box.hidden = true; box.classList.remove("fade"); dropStartSong(); }, 600);
+    }
+  }, 40);
 }
 
 async function enterGame(info) {
