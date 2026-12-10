@@ -82,7 +82,7 @@ class NicknameServiceTest {
 
     @Test
     void steffanRenamingToGermanyGetsTheGermanPerk() {
-        PlayerEntity renamed = service.rename(usa.getId(), "Steffan", "Germany");
+        PlayerEntity renamed = service.rename(usa.getId(), "Steffanium", "Germany");
 
         assertThat(renamed.isGermanPerk()).isTrue();
         assertThat(renamed.getPopularity()).isEqualTo(55);
@@ -92,16 +92,17 @@ class NicknameServiceTest {
 
     @Test
     void theGermanNamesCountWithoutCaseOrSpaces() {
-        assertThat(SteffansGermanPerk.applies("Steffan", "TYSKLAND")).isTrue();
-        assertThat(SteffansGermanPerk.applies("steffan", " Deutsch-land ")).isTrue();
-        assertThat(SteffansGermanPerk.applies("Steffan", "Germany")).isTrue();
-        assertThat(SteffansGermanPerk.applies("Steffan", "Hyggeland")).isFalse();
+        assertThat(SteffansGermanPerk.applies("Steffanium", "TYSKLAND")).isTrue();
+        assertThat(SteffansGermanPerk.applies("steffanium", " Deutsch-land ")).isTrue();
+        assertThat(SteffansGermanPerk.applies("Steffanium", "Germany")).isTrue();
+        assertThat(SteffansGermanPerk.applies("Steffanium", "Hyggeland")).isFalse();
     }
 
     @Test
     void nobodyElseGetsThePerkWhateverTheyCallTheirNation() {
         assertThat(SteffansGermanPerk.applies("Mathias", "Germany")).isFalse();
-        assertThat(SteffansGermanPerk.applies("Steffan2", "Germany")).isFalse();
+        assertThat(SteffansGermanPerk.applies("Steffanium2", "Germany")).isFalse();
+        assertThat(SteffansGermanPerk.applies("Steffan", "Germany")).isFalse();   // the old name no longer counts
         assertThat(SteffansGermanPerk.applies(null, "Germany")).isFalse();
 
         PlayerEntity renamed = service.rename(usa.getId(), "Mathias", "Germany");
