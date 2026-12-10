@@ -43,6 +43,7 @@ public class SpecialWeaponAttackHandler extends AbstractTargetedActionHandler {
     public void begin(ActionContext ctx) {
         super.begin(ctx);
         state.addAsset(ctx.getActorPlayerId(), ActionType.BUILD_NUKE, -ctx.getQuantity());
+        specialWeaponResolver.onLaunch(ctx.getActorPlayerId(), ctx.getTargetPlayerId());
     }
 
     @Override

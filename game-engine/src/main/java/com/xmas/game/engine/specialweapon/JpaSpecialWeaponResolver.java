@@ -48,6 +48,22 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
     private final com.xmas.game.engine.repository.PlayerEspionageRepository espionageRepository;
     private final com.xmas.game.engine.repository.PlayerRelationRepository relationRepository;
 
+    /** Both sides of a nuclear launch go to DEFCON 1 the moment the warheads fly (free, and told to the world). */
+    @Override
+    @Transactional
+    public void onLaunch(UUID actorId, UUID targetId) {
+        for (PlayerEntity player : List.of(player(actorId), player(targetId))) {
+            if (player.getDefcon() == 1) {
+                continue;
+            }
+            player.setDefcon(1);
+            playerRepository.save(player);
+            newsService.record(player.getGameId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, player.getId(), null,
+                    "%s goes to DEFCON 1 as nuclear warheads fly: nuclear war is imminent.".formatted(player.getNation()),
+                    gameTime(player));
+        }
+    }
+
     @Override
     @Transactional
     public void launch(UUID actorId, UUID targetId, int warheads, boolean fusion) {

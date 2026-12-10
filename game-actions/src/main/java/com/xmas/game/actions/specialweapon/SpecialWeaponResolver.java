@@ -10,4 +10,8 @@ import java.util.UUID;
 public interface SpecialWeaponResolver {
 
     void launch(UUID actorPlayerId, UUID targetPlayerId, int warheads, boolean fusion);
+
+    /** The moment warheads leave the silo: launcher and target both go to DEFCON 1 at once, free of charge. */
+    default void onLaunch(UUID actorPlayerId, UUID targetPlayerId) {
+    }
 }

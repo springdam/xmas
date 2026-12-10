@@ -400,6 +400,36 @@ class JpaSpecialWeaponResolverTest {
         }
     }
 
+    @Test
+    void aLaunchSendsBothSidesToDefconOneAtOnce() {
+        PlayerRepository players = mock(PlayerRepository.class);
+        UUID gameId = UUID.randomUUID();
+        PlayerEntity attacker = PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId).defcon(4).build();
+        PlayerEntity target = PlayerEntity.builder().id(UUID.randomUUID()).gameId(gameId).build();
+        when(players.findById(attacker.getId())).thenReturn(java.util.Optional.of(attacker));
+        when(players.findById(target.getId())).thenReturn(java.util.Optional.of(target));
+        GameRepository games = mock(GameRepository.class);
+        when(games.findById(gameId)).thenReturn(java.util.Optional.of(
+                com.xmas.game.engine.entity.GameEntity.builder().id(gameId).build()));
+        NewsService news = mock(NewsService.class);
+        JpaSpecialWeaponResolver resolver = new JpaSpecialWeaponResolver(players, mock(PlayerMilitaryRepository.class),
+                mock(PlayerEconomyRepository.class), games, () -> 0.5,
+                new SpecialWeaponProperties(), new PopularityProperties(),
+                mock(com.xmas.game.engine.research.ResearchModifierService.class), news,
+                new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
+                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class),
+                mock(com.xmas.game.engine.repository.PlayerRelationRepository.class));
+
+        resolver.onLaunch(attacker.getId(), target.getId());
+
+        assertThat(attacker.getDefcon()).isEqualTo(1);
+        assertThat(target.getDefcon()).isEqualTo(1);
+        org.mockito.Mockito.verify(news, org.mockito.Mockito.times(2)).record(any(), any(), any(), any(), any(), any(), any());
+
+        resolver.onLaunch(attacker.getId(), target.getId());   // already at DEFCON 1: no more headlines
+        org.mockito.Mockito.verify(news, org.mockito.Mockito.times(2)).record(any(), any(), any(), any(), any(), any(), any());
+    }
+
     /** A resolver for launcherWorstCase alone: only the settings and the Propaganda Ministry multiplier matter. */
     private JpaSpecialWeaponResolver worstCaseResolver(PopularityProperties settings, double propaganda) {
         com.xmas.game.engine.research.ResearchModifierService modifiers =

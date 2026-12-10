@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.xmas.game.actions.domain.ActionCategory;
@@ -46,7 +45,8 @@ class StrikeHandlersTest {
         handler.begin(strike(ActionType.SPECIAL_WEAPON_ATTACK, 2));
 
         verify(state).addAsset(attacker, ActionType.BUILD_NUKE, -2);
-        verifyNoInteractions(resolver);   // nothing lands until the flight time is up
+        verify(resolver).onLaunch(attacker, target);   // both sides go to DEFCON 1 at once...
+        org.mockito.Mockito.verifyNoMoreInteractions(resolver);   // ...but nothing lands until the flight time is up
     }
 
     @Test

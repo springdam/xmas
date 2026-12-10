@@ -44,6 +44,7 @@ public class ThermonuclearStrikeHandler extends AbstractTargetedActionHandler {
     public void begin(ActionContext ctx) {
         super.begin(ctx);
         state.addAsset(ctx.getActorPlayerId(), ActionType.BUILD_FUSION_NUKE, -ctx.getQuantity());
+        specialWeaponResolver.onLaunch(ctx.getActorPlayerId(), ctx.getTargetPlayerId());
     }
 
     @Override
