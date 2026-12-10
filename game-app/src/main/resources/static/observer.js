@@ -48,6 +48,7 @@ function openObserver() {
     obs.mapBuilt = true;
   }
   ann.known = null;   // the players already in the lobby are not announced again
+  obs.lobbySeen = false;
   $("obsMarkers").replaceChildren();
   $("obsWars").replaceChildren();
   $("obsMoveLines").replaceChildren();
@@ -65,6 +66,7 @@ function openObserver() {
 }
 
 function closeObserver() {
+  dropStartSong();
   obs.poller?.stop();
   obs.ticker?.stop();
   closeJukeboxScreen();
@@ -143,6 +145,7 @@ function renderObserver() {
   $("obsTick").textContent = `TICK ${v.game.currentTick}`;
   noteObserverRanks(v.nations);
   noteLobbyJoins(v);
+  noteObserverStart(status);
   if (obsChanged("banners", [v.un, v.worldEvents, status])) renderObsBanners();
   renderObsNews();
   if (obsChanged("board", [v.nations, obs.history.length && obs.history[0].at])) renderObsBoard();
@@ -929,6 +932,25 @@ function fadeJukebox(target, ms) {
     try { jb.player?.setVolume(jb.volume); } catch { /* no player */ }
     if (k >= 1) clearInterval(ann.fade);
   }, 50);
+}
+
+/**
+ * The big screen counts down to the start with the players: it loads the countdown song while the game waits in the
+ * lobby, and when the game master starts it, the jukebox fades away under the countdown and comes back after it.
+ * A screen with the music off here counts down in silence; one opened on a game already under way does not count down.
+ */
+function noteObserverStart(status) {
+  if (status === "LOBBY") {
+    obs.lobbySeen = true;
+    if (jukeboxHere()) prepareStartSong(() => !$("observer").hidden && obs.view?.game.status === "LOBBY");
+    else dropStartSong();
+    return;
+  }
+  if (!obs.lobbySeen) return;
+  obs.lobbySeen = false;
+  if (status !== "RUNNING") { dropStartSong(); return; }
+  fadeJukebox(0, 800);
+  startCountdown(() => fadeJukebox(100, 2500));
 }
 
 function initObserver() {

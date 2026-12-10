@@ -212,7 +212,9 @@ async function login(username, password) {
   `START_STEPS` in app.js hold the clip and the timings. If the music has not started within 2.5 s (the browser
   blocks sound on an untouched page, an advert, no YouTube), the countdown runs silently on its own clock. It is
   client-side only: players' polls are up to 2 s apart, so screens are not in exact step. Opening a game that is
-  already running skips it.
+  already running skips it. The observer screen counts down too (when its music is on, it also loads the song while
+  watching the lobby); its jukebox fades out under the countdown and back up after it. YouTube refuses embeds on a
+  bare IP address (error 150), so open the game by host name (`localhost`, not `127.0.0.1`) to hear the music.
 
 ### Observer
 

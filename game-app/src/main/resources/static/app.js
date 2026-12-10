@@ -976,13 +976,13 @@ const START_MUSIC_WAIT_MS = 2500;   // no music by then (sound blocked, an adver
 
 const startSong = { player: null, ready: false, timer: null };
 
-/** Loads the song, cued, into a hidden player while the screen waits in the lobby, so it plays at once on start. */
-async function prepareStartSong() {
+/** Loads the song, cued, into a hidden player while the screen waits for the start, so it plays at once then. */
+async function prepareStartSong(stillWaiting = () => !$("lobby").hidden) {
   if (startSong.player) return;
   try {
     await loadYouTubeApi();
   } catch { return; }                // no YouTube: the countdown still runs, in silence
-  if (startSong.player || $("lobby").hidden) return;
+  if (startSong.player || !stillWaiting()) return;
   const spot = el("div");
   $("startSongPlayer").replaceChildren(spot);
   startSong.player = new YT.Player(spot, {
@@ -1013,7 +1013,7 @@ function startSongTime() {
 }
 
 /** The screen goes black and counts down to GO! in time with the song, while the game loads underneath. */
-function startCountdown() {
+function startCountdown(onDone) {
   const box = $("startCount");
   const num = $("startCountNum");
   const length = START_SONG.to - START_SONG.from;
@@ -1062,7 +1062,7 @@ function startCountdown() {
     if (t >= length) {
       clearInterval(startSong.timer);
       startSong.timer = null;
-      setTimeout(() => { box.hidden = true; box.classList.remove("fade"); dropStartSong(); }, 600);
+      setTimeout(() => { box.hidden = true; box.classList.remove("fade"); dropStartSong(); onDone?.(); }, 600);
     }
   }, 40);
 }
