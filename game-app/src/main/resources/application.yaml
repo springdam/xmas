@@ -463,7 +463,7 @@ game:
         duration-millis: 300000
         targeted: false
         public-visibility: false
-        description: "Permanently boost income from your economy."
+        description: "Permanently boost income from your whole economy."
       research-advanced-weaponry:
         cost-cash: 100000
         max-level: 3

@@ -923,8 +923,9 @@ const speedScale = () => (game.info?.normalTickMillis && game.info?.tickDuration
   ? game.info.tickDurationMillis / game.info.normalTickMillis : 1);
 const realMs = (ms) => Math.round((ms || 0) * speedScale());
 const popLevel = (p) => (p >= 50 ? "good" : p >= VULNERABLE_BELOW ? "warn" : "bad");
-/** "RESEARCH_ADVANCED_FARMING" → "ADVANCED FARMING" */
+/** "RESEARCH_CENTRAL_BANKING" → "CENTRAL BANKING"; a few techs show a name other than their type's. */
 const researchName = (type) => (type === "RESEARCH_NUCLEAR_PROGRAM" ? "FISSION PROGRAM"
+  : type === "RESEARCH_ADVANCED_FARMING" ? "NEOCAPITALISTIC REFORMS"
   : type === "RESEARCH_COUNTER_INTELLIGENCE_DOCTRINE" ? "SECRET POLICE DOCTRINE"
   : type.replace(/^RESEARCH_/, "").replaceAll("_", " "));
 /** Nuclear strikes and the stockpile field each one launches from. */
