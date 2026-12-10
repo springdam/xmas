@@ -141,6 +141,7 @@ components:
         - PRAISE_LEADER
         - HOLD_ELECTION
         - HOLD_FEAST
+        - SET_DEFCON
         - CREATE_ALLIANCE
         - JOIN_ALLIANCE
         - ATTACK

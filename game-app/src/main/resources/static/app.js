@@ -2957,6 +2957,8 @@ const WARNINGS = {
   HOLD_PARADE: "Each parade adds less than the last; crowds slowly recover over time. One parade every 3 minutes.",
   HOLD_FEAST: "Costs the minimum plus 5% of your treasury, so it stings rich and poor alike. One feast every 10 minutes.",
   PRAISE_LEADER: "You can praise one leader every 10 minutes, whoever it is.",
+  SET_DEFCON: "Pure posture: the whole world sees your new level, here and on the big screen, but nothing else changes. "
+    + "5 is peacetime; 1 means nuclear war is imminent.",
   BUILD_BANK: "Each bank also earns 0.05% interest a minute on the cash in your treasury: "
     + "with 10 banks, $500,000 saved earns $2,500 a minute. Interest pays at most $25,000 a minute. "
     + "Central Banking boosts the income, not the interest.",
@@ -3018,9 +3020,20 @@ const uiGroup = (def) =>
 const isMilitary = (def) =>
   def.category === "ARMY" || def.actionType === "ATTACK" || isStrike(def.actionType);
 const takesQuantity = (def) => def.actionType !== "BUILD_RESEARCH_LAB"   // labs: one at a time, each dearer
-  && (def.actionType in OWNED || def.actionType === "SEND_MONEY" || isStrike(def.actionType) || sendsForces(def.actionType));
-/** Whether the price is per unit of quantity (builds, warheads) rather than once (spies or an army sent). */
-const pricedPerUnit = (def) => takesQuantity(def) && !sendsForces(def.actionType);
+  && (def.actionType in OWNED || def.actionType === "SEND_MONEY" || def.actionType === "SET_DEFCON"
+    || isStrike(def.actionType) || sendsForces(def.actionType));
+/** Whether the price is per unit of quantity (builds, warheads) rather than once (spies, an army sent, a DEFCON level). */
+const pricedPerUnit = (def) => takesQuantity(def) && !sendsForces(def.actionType) && def.actionType !== "SET_DEFCON";
+
+/** A nation's DEFCON badge: 5 (peacetime, blue) to 1 (war is imminent, flashing). */
+function defconBadge(level) {
+  const n = level ?? 5;
+  const badge = el("span", `defcon d${n}`, `DEFCON ${n}`);
+  badge.title = DEFCON_MEANING[n] || "";
+  return badge;
+}
+const DEFCON_MEANING = { 1: "Nuclear war is imminent", 2: "Armed forces ready to deploy", 3: "Air force ready to mobilise",
+  4: "Intelligence watch stepped up", 5: "Peacetime readiness" };
 /** What a project really takes: the game's speed, and for research (and sharing tech) the labs' speed-up. */
 const actionMs = (def) => realMs(def.durationMillis) * eventTimeFactor(def)
   * (def.category === "RESEARCH" || def.actionType === "TRANSFER_TECHNOLOGY"
@@ -3381,7 +3394,9 @@ function openSheet(type, opener, targetId = null) {
   const tech = transfer ? (sharableTechs(me)[0]?.actionType ?? null) : null;
   const def = transfer ? transferFor(base, me, tech) : forMe(base, me);
   // Spy operations send every free spy unless told otherwise.
-  const qty = type === "SEND_MONEY" ? 10000 : COVERT.has(type) ? Math.max(1, freeSpies(me))
+  const defcon = me.player.defcon ?? 5;
+  const qty = type === "SEND_MONEY" ? 10000 : type === "SET_DEFCON" ? (defcon === 1 ? 2 : defcon - 1)
+    : COVERT.has(type) ? Math.max(1, freeSpies(me))
     : type === "ATTACK" ? Math.max(1, freeArmy(me)) : 1;
   Object.assign(sheet, { def, qty, targetId, roster: [], opener, tech, falseFlag: false });
 
@@ -3423,15 +3438,18 @@ function openSheet(type, opener, targetId = null) {
 
   // Quantity / amount
   $("qtyBlock").hidden = !takesQuantity(def);
-  $("qtyLabel").textContent = type === "SEND_MONEY" ? "AMOUNT ($)" : isStrike(type) ? "WARHEADS TO LAUNCH"
+  $("qtyLabel").textContent = type === "SEND_MONEY" ? "AMOUNT ($)" : type === "SET_DEFCON" ? "DEFCON LEVEL"
+    : isStrike(type) ? "WARHEADS TO LAUNCH"
     : COVERT.has(type) ? "SPIES TO SEND" : type === "ATTACK" ? "ARMY TO SEND (%)" : "QUANTITY";
   const presets = type === "SEND_MONEY"
     ? [["$10K", 10000], ["$50K", 50000], ["$100K", 100000], ["$150K", SEND_MONEY_MAX]]
+    : type === "SET_DEFCON" ? [5, 4, 3, 2, 1].map((n) => [String(n), n])
     : COVERT.has(type)   // a share of your free spies
       ? [["25%", "25%"], ["50%", "50%"], ["75%", "75%"], ["100%", "100%"]]
       : type === "ATTACK"   // a share of the whole army, as far as it is free
         ? [["25%", 25], ["50%", 50], ["75%", 75], ["100%", 100]]
         : [["1", 1], ["5", 5], ["10", 10], ["MAX", "max"]];
+  $("qtyPresets").classList.toggle("five", presets.length === 5);   // DEFCON's five levels on one row
   $("qtyPresets").replaceChildren(...presets.map(([label, value]) => {
     const b = el("button", "btn", label);
     b.type = "button";
@@ -3478,6 +3496,7 @@ function maxQty() {
   const me = game.me;
   const cash = me.player.cash;
   if (def.actionType === "SEND_MONEY") return Math.max(0, Math.min(cash, SEND_MONEY_MAX));
+  if (def.actionType === "SET_DEFCON") return 5;
   if (COVERT.has(def.actionType)) return freeSpies(me);
   if (def.actionType === "ATTACK") return freeArmy(me);
   let max = def.costCash > 0 ? Math.floor(cash / def.costCash) : 999;
@@ -3518,6 +3537,7 @@ function updateSheet() {
 
   let go;
   if (def.actionType === "SEND_MONEY") go = `SEND ${fmtCash(sheet.qty)}`;
+  else if (def.actionType === "SET_DEFCON") go = sheet.qty === (game.me.player.defcon ?? 5) ? "ALREADY THERE" : `GO TO DEFCON ${sheet.qty}`;
   else if (COVERT.has(def.actionType)) go = `SEND ${sheet.qty} SP${sheet.qty === 1 ? "Y" : "IES"}`;
   else if (def.actionType === "ATTACK") go = `ATTACK WITH ${sheet.qty}%`;
   else if (quantity) go = `${actionLabel(def.actionType).split(" ")[0]} ×${sheet.qty}`;
@@ -3541,7 +3561,8 @@ function updateSheet() {
     $("sheetLeft").textContent = `At most ${fmtCash(SEND_MONEY_MAX)} at a time`;
     $("sheetLeft").classList.add("bad");
   }
-  $("sheetGo").disabled = left < 0 || overCap || busyTarget || noTech || !!selfDestruct
+  const sameDefcon = def.actionType === "SET_DEFCON" && sheet.qty === (game.me.player.defcon ?? 5);
+  $("sheetGo").disabled = left < 0 || overCap || busyTarget || noTech || !!selfDestruct || sameDefcon
     || (def.targeted && !sheet.targetId);
 }
 
@@ -4689,15 +4710,16 @@ function boardRows(nations) {
       flag.setAttribute("aria-hidden", "true");
       const face = avatarEl(p);
       if (face) li.append(face);
-      li.append(flag, el("span", "name", `${displayNation(p)} · ${p.username}`),
-        el("span", "value", fmtCash(p.score ?? 0)));
+      li.append(flag, el("span", "name", `${displayNation(p)} · ${p.username}`));
+      if (!p.eliminated && (p.defcon ?? 5) < 5) li.append(defconBadge(p.defcon));   // only a raised alert
+      li.append(el("span", "value", fmtCash(p.score ?? 0)));
       li.title = `${p.eliminated ? "Fallen · " : ""}Score ${fmtCash(p.score ?? 0)} · palace worth ${fmtCash(p.palaceValue ?? 0)}`;
       return li;
     });
 }
 
 function renderLeaderboard(nations) {
-  const sig = JSON.stringify(nations.map((p) => [p.id, p.score, p.palaceValue, p.eliminated, p.avatarUrl]));
+  const sig = JSON.stringify(nations.map((p) => [p.id, p.score, p.palaceValue, p.eliminated, p.avatarUrl, p.defcon]));
   if (sig === boardSig) return;
   boardSig = sig;
   $("leaderboard").replaceChildren(...boardRows(nations));

@@ -213,6 +213,17 @@ class JpaDiplomacyResolverTest {
     }
 
     @Test
+    void defconIsPostureOnly() {
+        assertThat(resolver.defcon(actorId)).isEqualTo(5);
+
+        resolver.setDefcon(actorId, 2);
+
+        assertThat(resolver.defcon(actorId)).isEqualTo(2);
+        assertThat(actor.getPopularity()).isEqualTo(50);
+        assertThat(actor.getCash()).isEqualTo(1_000_000);   // the fee is the handler's; the level itself costs nothing
+    }
+
+    @Test
     void peaceAfterAWarNeverFoughtEarnsNothing() {
         relationInMemory();
 

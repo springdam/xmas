@@ -109,3 +109,5 @@ databaseChangeLog:
       file: db/changelog/changes/053-send-money-cooldown.yaml
   - include:
       file: db/changelog/changes/054-war-fought.yaml
+  - include:
+      file: db/changelog/changes/055-defcon.yaml

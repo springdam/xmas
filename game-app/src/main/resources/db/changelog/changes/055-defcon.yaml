@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 055-defcon
+      author: xmas
+      comment: A nation's declared DEFCON level, 5 (peacetime) to 1 (war is imminent). Posture only.
+      changes:
+        - addColumn:
+            tableName: player
+            columns:
+              - column:
+                  name: defcon
+                  type: INT
+                  defaultValueNumeric: 5
+                  constraints: { nullable: false }

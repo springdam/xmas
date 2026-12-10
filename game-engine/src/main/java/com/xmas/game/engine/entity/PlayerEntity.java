@@ -70,6 +70,11 @@ public class PlayerEntity {
     @Column(name = "last_send_money_tick")
     private Long lastSendMoneyTick;
 
+    /** The nation's declared readiness, 5 (peacetime) to 1 (war is imminent). Posture only: it changes nothing. */
+    @Builder.Default
+    @Column(name = "defcon", nullable = false)
+    private int defcon = 5;
+
     /**
      * The rival that last dealt this nation a damaging blow (won a battle, landed a warhead, pulled off a damaging spy
      * operation), and the tick it did. If the people topple the leader soon after, that rival gets the credit.

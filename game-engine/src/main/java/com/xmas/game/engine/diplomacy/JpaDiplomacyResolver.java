@@ -107,6 +107,30 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
                 "%s sent $%d in aid to %s.".formatted(actor.getNation(), amount, target.getNation()));
     }
 
+    /** What each DEFCON level means, for the world's news: index 1 to 5. */
+    private static final String[] DEFCON_MEANING = {null,
+            "nuclear war is imminent", "armed forces ready to deploy", "air force ready to mobilise",
+            "intelligence watch stepped up", "peacetime readiness"};
+
+    @Override
+    @Transactional(readOnly = true)
+    public int defcon(UUID playerId) {
+        return player(playerId).getDefcon();
+    }
+
+    @Override
+    @Transactional
+    public void setDefcon(UUID actorId, int level) {
+        PlayerEntity actor = player(actorId);
+        int before = actor.getDefcon();
+        actor.setDefcon(level);
+        playerRepository.save(actor);
+        String move = level < before ? "raises its alert to" : "stands down to";
+        newsService.record(actor.getGameId(), NewsType.DIPLOMACY, NewsVisibility.PUBLIC, actorId, null,
+                "%s %s DEFCON %d: %s.".formatted(actor.getNation(), move, level, DEFCON_MEANING[level]),
+                gameTime(actor));
+    }
+
     @Override
     @Transactional(readOnly = true)
     public void assertCanSendMoney(UUID actorId, long amount) {

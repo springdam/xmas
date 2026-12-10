@@ -50,6 +50,7 @@ public final class ObserverMapper {
                 .clicks(n.player().getClicks())
                 .actionsTaken(n.player().getActionsTaken())
                 .popularity(n.player().getPopularity())
+                .defcon(n.player().getDefcon())
                 .eliminated(n.player().isEliminated())
                 .palaceValue(n.palaceValue())
                 .score(n.score())

@@ -632,6 +632,12 @@ game:
         targeted: false
         public-visibility: true
         description: "Throw a public feast: $20,000 plus 5% of your treasury, and the people cheer (+6 popularity). Once every 10 minutes."
+      set-defcon:
+        cost-cash: 1000
+        duration-millis: 0
+        targeted: false
+        public-visibility: true
+        description: "Set your DEFCON level, from 5 (peacetime) to 1 (war is imminent), and tell the world. Posture only: it changes nothing."
       create-alliance:
         cost-cash: 10000
         duration-millis: 0            # always at once: the name is claimed the moment you pay

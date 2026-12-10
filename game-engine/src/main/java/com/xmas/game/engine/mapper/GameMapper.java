@@ -94,6 +94,7 @@ public final class GameMapper {
                 .eliminated(player.isEliminated())
                 .popularityBoostCount(player.getPopularityBoostCount())
                 .frozenUntilTick(player.getFrozenUntilTick())
+                .defcon(player.getDefcon())
                 .nickname(player.getNickname())
                 .nicknameStrainUntil(player.getNicknameStrainUntil() == null ? null
                         : player.getNicknameStrainUntil().atOffset(ZoneOffset.UTC));
@@ -122,6 +123,7 @@ public final class GameMapper {
                 .popularity(player.getPopularity())
                 .eliminated(player.isEliminated())
                 .admin(player.isAdmin())
+                .defcon(player.getDefcon())
                 .nickname(player.getNickname())
                 .clicks(player.getClicks())
                 .actionsTaken(player.getActionsTaken());

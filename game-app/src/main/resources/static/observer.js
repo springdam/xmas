@@ -326,6 +326,7 @@ function renderObsBoard() {
     if (face) li.append(face);
     const who = el("span", "obs-who");
     who.append(el("span", "obs-nation", obsNationName(n)), el("span", "obs-user dim", n.username || ""));
+    if (!n.eliminated) who.append(defconBadge(n.defcon));   // under the name, so it never squeezes it
     li.append(flag, who);
     const before = then[n.playerId];
     if (!n.eliminated && before && before !== n.rank) {
@@ -370,9 +371,11 @@ function renderObsMarkers() {
     flag.dataset.nation = n.nation;
     const tag = el("span", "obs-tag pos-s");
     tag.append(flag, el("span", "obs-marker-name", NATION_CODES[n.nation] || formatNation(n.nation)));
+    // A raised alert shows on the map too: a number beside the nation's code.
+    if (!n.eliminated && (n.defcon ?? 5) < 5) tag.append(el("span", `defcon d${n.defcon}`, `D${n.defcon}`));
     m.append(el("span", "obs-dot"), tag);
     m.title = `#${n.rank} ${obsNationName(n)}${n.username ? ` · ${n.username}` : ""}`
-      + (n.eliminated ? " · fallen" : ` · ${n.popularity}%`);
+      + (n.eliminated ? " · fallen" : ` · ${n.popularity}% · DEFCON ${n.defcon ?? 5}`);
     return m;
   }));
   layoutObsMarkers();

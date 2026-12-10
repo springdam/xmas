@@ -1168,6 +1168,10 @@ components:
         frozenUntilTick:
           type: integer
           format: int64
+        defcon:
+          type: integer
+          format: int32
+          description: The nation's declared DEFCON level, 5 (peacetime) to 1 (war is imminent). Posture only.
         nextParadeGain:
           type: integer
           format: int32
@@ -1248,6 +1252,10 @@ components:
         popularity:
           type: integer
           format: int32
+        defcon:
+          type: integer
+          format: int32
+          description: The nation's declared DEFCON level, 5 (peacetime) to 1 (war is imminent). Posture only.
         eliminated:
           type: boolean
         admin:
@@ -2270,6 +2278,10 @@ components:
         popularity:
           type: integer
           format: int32
+        defcon:
+          type: integer
+          format: int32
+          description: The nation's declared DEFCON level, 5 (peacetime) to 1 (war is imminent). Posture only.
         eliminated:
           type: boolean
         palaceValue:

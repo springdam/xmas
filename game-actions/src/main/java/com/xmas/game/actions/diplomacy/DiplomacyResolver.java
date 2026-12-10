@@ -32,6 +32,15 @@ public interface DiplomacyResolver {
 
     void praiseLeader(UUID actorPlayerId, UUID targetPlayerId);
 
+    /** The nation's DEFCON level, 5 (peacetime) to 1 (war is imminent). */
+    default int defcon(UUID playerId) {
+        return 5;
+    }
+
+    /** Sets the nation's DEFCON level and tells the world. Purely a posture: it changes nothing else. */
+    default void setDefcon(UUID actorPlayerId, int level) {
+    }
+
     /** Throws unless the actor may send this much money now (at most the cap, and the cooldown over). */
     default void assertCanSendMoney(UUID actorPlayerId, long amount) {
     }

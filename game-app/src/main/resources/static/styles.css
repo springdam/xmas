@@ -601,6 +601,7 @@ body.sheet-open { overflow: hidden; }
 }
 .stepper input:focus-visible { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.presets.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .presets .btn { padding: 0 4px; font-size: 11px; }
 .presets .btn.on { background: var(--accent); color: var(--accentInk); border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
 
@@ -1169,7 +1170,7 @@ body.under-attack .red-alert {
 @keyframes shake-soft { 0% { transform: translate(3px, -2px); } 30% { transform: translate(-3px, 2px); } 60% { transform: translate(2px, 1px); } 90% { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .incoming, .impact, .impact-tap, body.under-attack .red-alert { animation: none; }
+  .incoming, .impact, .impact-tap, body.under-attack .red-alert, .defcon.d1 { animation: none; }
   body.under-attack .red-alert { opacity: .6; }
 }
 
@@ -1356,6 +1357,19 @@ body.observer #app { max-width: none; }
 .obs-pop > span.warn { background: var(--warn); }
 .obs-pop > span.bad { background: var(--bad); }
 .obs-pct { font-family: 'Silkscreen', ui-monospace, monospace; font-size: 10px; }
+
+/* DEFCON: a nation's declared posture, 5 (peacetime, blue) to 1 (war is imminent, flashing white on red) */
+.defcon {
+  flex-shrink: 0; padding: 1px 5px; font-family: 'Silkscreen', ui-monospace, monospace; font-size: 10px; font-weight: 700;
+  white-space: nowrap; border: 2px solid currentColor; background: #000;
+}
+.defcon.d5 { color: #4FA8FF; }
+.defcon.d4 { color: var(--good); }
+.defcon.d3 { color: var(--warn); }
+.defcon.d2 { color: var(--bad); }
+.defcon.d1 { color: #fff; background: var(--bad); border-color: #fff; animation: blink 1s steps(1) infinite; }
+.obs-board .defcon { align-self: flex-start; margin-top: 3px; font-size: 11px; }
+.obs-tag .defcon { margin-left: 4px; padding: 0 3px; font-size: 9px; border-width: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
   .war-line, .obs-news li.new, .obs-marker.bad .obs-dot { animation: none; }
