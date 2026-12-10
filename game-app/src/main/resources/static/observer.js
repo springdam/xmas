@@ -547,14 +547,15 @@ function flashForNews(n) {
 //
 // The server has ElevenLabs speak "Give a hand to player NAME, who just joined the game!!!" (once per name); here the
 // clip is made bigger: five semitones deeper at nearly the same speed (time-squeezed, then played slower), bass up,
-// highs softened, a long stadium reverb, an air horn first and a crowd roaring underneath. The jukebox ducks while the
+// highs softened, PA echoes off the far stands, a long stadium reverb, an air horn first and a crowd roaring underneath. The jukebox ducks while the
 // announcer speaks. Sound follows "Play music on this screen"; the card shows either way.
 
 const ANN = {
   pitch: 0.75,       // the voice plays at 0.75x: five semitones down...
   tempo: 0.93,       // ...and ends up at 93% of its speed (squeezed first, so it does not drag)
   reverbSeconds: 3.2,
-  wet: 0.45,         // reverb level against the dry voice
+  wet: 0.35,         // reverb level against the dry voice
+  echoes: [[0.08, 0.45], [0.17, 0.35], [0.30, 0.25], [0.48, 0.15], [0.70, 0.08]],   // PA slaps: [seconds, level]
   hornLead: 0.9,     // seconds of air horn before the voice
   minCardMs: 5000,
 };
@@ -655,14 +656,25 @@ async function playAnnouncement(mp3) {
   const ctx = ann.ctx;
   const t = ctx.currentTime + 0.05;
   const out = ctx.createDynamicsCompressor();
-  out.threshold.value = -14;
-  out.ratio.value = 4;
+  out.threshold.value = -8;
+  out.ratio.value = 3;
   out.connect(ctx.destination);
   const reverb = ctx.createConvolver();
   reverb.buffer = ann.reverb || (ann.reverb = stadiumImpulse(ctx, ANN.reverbSeconds));
   const wet = ctx.createGain();
   wet.gain.value = ANN.wet;
   reverb.connect(wet).connect(out);
+  // The PA's echoes off the far stands: distinct slaps that also feed the hall.
+  const echoes = ctx.createGain();
+  for (const [seconds, level] of ANN.echoes) {
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = seconds;
+    const gain = ctx.createGain();
+    gain.gain.value = level;
+    echoes.connect(delay).connect(gain);
+    gain.connect(out);
+    gain.connect(reverb);
+  }
 
   airHorn(ctx, t, out, reverb);
   let voiceSeconds = 0;
@@ -676,12 +688,13 @@ async function playAnnouncement(mp3) {
     lowpass.frequency.value = 7000;
     const bass = ctx.createBiquadFilter();
     bass.type = "lowshelf";
-    bass.frequency.value = 110;
-    bass.gain.value = 8;
+    bass.frequency.value = 100;
+    bass.gain.value = 10;
     const dry = ctx.createGain();
-    dry.gain.value = 1.1;
+    dry.gain.value = 0.9;
     src.connect(lowpass).connect(bass);
     bass.connect(dry).connect(out);
+    bass.connect(echoes);
     bass.connect(reverb);
     src.start(t + ANN.hornLead);
     voiceSeconds = src.buffer.duration / ANN.pitch;

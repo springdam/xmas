@@ -242,7 +242,7 @@ player NAME, who just joined the game!!!", "Make some noise for NAME!!!", ...), 
 the same twice running, its words in the `X-Announcement-Text` header (URL-encoded) for the card. An ElevenLabs voice
 speaks it ("Clyde"; `game.announcer.join-lines` in
 `application.yaml`, key from the `ELEVENLABS_API_KEY` environment variable). The server makes each clip once and keeps
-it in memory. The screen deepens it (five semitones down, bass up), adds a stadium reverb, an air horn and a cheering
+it in memory. The screen deepens it (five semitones down, bass up), adds PA echoes and a stadium reverb, an air horn and a cheering
 crowd, and turns the jukebox down meanwhile. Players already there when the screen opens are not announced; several
 joins queue up. Sound follows PLAY MUSIC ON THIS SCREEN; without a key, or before anyone has tapped a screen that
 blocks sound, only the card shows. TEST ANNOUNCER (next to the music checkbox) welcomes the last nation again.
