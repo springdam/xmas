@@ -377,8 +377,8 @@ paths:
       description: >
         One of the welcomes in game.announcer.join-lines ("Give a hand to player NAME, who just joined the
         game!!!", "Make some noise for NAME!!!", ...), picked at random and never the same twice running, as an MP3
-        from ElevenLabs; each line is made once per name and cached. 404 when the server has no announcer voice (no
-        API key) or the voice failed.
+        from ElevenLabs; each line is made once per name and cached. 204 when there is nothing to play: the server
+        has no announcer voice (no API key) or the voice failed. The screen then skips the announcement.
       parameters:
         - $ref: '#/components/parameters/GameId'
         - name: playerId
@@ -401,10 +401,12 @@ paths:
               schema:
                 type: string
                 format: binary
+        '204':
+          description: No announcer voice (no API key) or the voice failed; skip the announcement
         '403':
           description: Not watching this game
         '404':
-          description: No such player in the game, or no announcer voice
+          description: No such player in the game
   /games/{gameId}/jukebox:
     get:
       tags:

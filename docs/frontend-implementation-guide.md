@@ -244,8 +244,9 @@ speaks it ("Clyde"; `game.announcer.join-lines` in
 `application.yaml`, key from the `ELEVENLABS_API_KEY` environment variable). The server makes each clip once and keeps
 it in memory. The screen deepens it (five semitones down, bass up), adds PA echoes and a stadium reverb, an electric teleport arrival and a cheering
 crowd, and turns the jukebox down meanwhile. Players already there when the screen opens are not announced; several
-joins queue up. Sound follows PLAY MUSIC ON THIS SCREEN; without a key, or before anyone has tapped a screen that
-blocks sound, only the card shows. TEST ANNOUNCER (next to the music checkbox) welcomes the last nation again.
+joins queue up. Sound follows PLAY MUSIC ON THIS SCREEN; before anyone has tapped a screen that blocks sound, only the
+card shows. Without a voice (no key, or ElevenLabs failed) the endpoint answers 204 and the screen skips the
+announcement altogether. TEST ANNOUNCER (next to the music checkbox) welcomes the last nation again.
 
 ### The score
 

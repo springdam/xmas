@@ -1,22 +1,25 @@
 package com.xmas.game.engine.rest;
 
 import com.xmas.game.common.account.AccountDirectory;
+import com.xmas.game.common.error.NotFoundException;
 import com.xmas.game.common.security.SessionIdentity;
+import com.xmas.game.engine.announcer.AnnouncerService;
 import com.xmas.game.engine.api.ObserverApi;
 import com.xmas.game.engine.api.model.ObserverView;
 import com.xmas.game.engine.config.GameClockProperties;
+import com.xmas.game.engine.entity.PlayerEntity;
 import com.xmas.game.engine.mapper.ObserverMapper;
 import com.xmas.game.engine.observer.ObserverService;
 import com.xmas.game.engine.observer.ObserverViewService;
-import com.xmas.game.engine.worldevent.WorldEventService;
-import com.xmas.game.engine.announcer.AnnouncerService;
 import com.xmas.game.engine.service.GameService;
+import com.xmas.game.engine.worldevent.WorldEventService;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;
@@ -68,16 +71,20 @@ public class ObserverController implements ObserverApi {
     @Override
     public ResponseEntity<Resource> getJoinAnnouncement(UUID gameId, UUID playerId, String xSessionToken) {
         observerService.requireObserver(gameId, sessionIdentity.requireAccountId(xSessionToken));
-        return gameService.getPlayers(gameId).stream()
+        PlayerEntity player = gameService.getPlayers(gameId).stream()
                 .filter(p -> p.getId().equals(playerId) && !p.isAdmin())
                 .findFirst()
-                .map(p -> accountDirectory.usernames(List.of(p.getAccountId())).get(p.getAccountId()))
+                .orElseThrow(() -> new NotFoundException("No such player in this game"));
+        if (!announcerService.enabled()) {
+            return ResponseEntity.noContent().build();   // no key: the screen skips the announcement
+        }
+        return Optional.ofNullable(accountDirectory.usernames(List.of(player.getAccountId())).get(player.getAccountId()))
                 .flatMap(announcerService::joinAnnouncement)
                 .map(a -> ResponseEntity.ok()
                         .contentType(MediaType.parseMediaType("audio/mpeg"))
                         .cacheControl(CacheControl.noStore())   // a different welcome each time
                         .header("X-Announcement-Text", URLEncoder.encode(a.text(), StandardCharsets.UTF_8))
                         .body((Resource) new ByteArrayResource(a.mp3())))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseGet(() -> ResponseEntity.noContent().build());   // the voice failed: skipped too
     }
 }

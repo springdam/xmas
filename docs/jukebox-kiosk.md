@@ -73,7 +73,8 @@ stadig hvad der spiller og afstemningen.
 Når en spiller melder sig til i lobbyen, fylder navnet hele TV'et, et lufthorn og et publikum brøler, og en dyb
 stadion-stemme byder velkommen, med en af 13 forskellige indledninger ("Give a hand to player NAVN...", "Make some
 noise for NAVN!!!" osv.), aldrig den samme to gange i træk. Stemmen kommer fra ElevenLabs og kræver
-at serveren er startet med miljøvariablen `ELEVENLABS_API_KEY`. Uden nøgle vises kortet stadig, bare uden stemme.
+at serveren er startet med miljøvariablen `ELEVENLABS_API_KEY`. Uden nøgle (eller hvis ElevenLabs fejler) springes
+velkomsten helt over.
 Lyden følger **PLAY MUSIC ON THIS SCREEN**. Knappen **TEST ANNOUNCER** byder den seneste spiller velkommen igen, så man
 kan prøve lyden af inden festen.
 

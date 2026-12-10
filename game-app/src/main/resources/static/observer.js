@@ -547,8 +547,9 @@ function flashForNews(n) {
 //
 // The server has ElevenLabs speak "Give a hand to player NAME, who just joined the game!!!" (once per name); here the
 // clip is made bigger: five semitones deeper at nearly the same speed (time-squeezed, then played slower), bass up,
-// highs softened, PA echoes off the far stands, a long stadium reverb, an electric teleport arrival first and a crowd roaring underneath. The jukebox ducks while the
-// announcer speaks. Sound follows "Play music on this screen"; the card shows either way.
+// highs softened, PA echoes off the far stands, a long stadium reverb, an electric teleport arrival first and a crowd
+// roaring underneath. The jukebox ducks while the announcer speaks. Sound follows "Play music on this screen"; the card
+// shows either way. Without a voice (no API key on the server, or ElevenLabs failed) the announcement is skipped.
 
 const ANN = {
   pitch: 0.75,       // the voice plays at 0.75x: five semitones down...
@@ -610,8 +611,12 @@ async function nextAnnouncement() {
   }
   ann.busy = true;
   const name = n.username || "A NEW PLAYER";
-  // The clip first, so the card can show the words the announcer says.
+  // The clip first, so the card can show the words the announcer says. No clip (no key, or the voice failed): skip.
   const clip = await announcementClip(n);
+  if (!clip) {
+    nextAnnouncement();
+    return;
+  }
   const [kicker, sub] = announcementWords(clip?.text, name);
   $("obsAnnKicker").textContent = kicker;
   $("obsAnnSub").textContent = sub;
@@ -632,12 +637,12 @@ async function nextAnnouncement() {
   nextAnnouncement();
 }
 
-/** The spoken welcome ({text, mp3}), or null when the server has no voice. */
+/** The spoken welcome ({text, mp3}), or null when there is none to play (no voice, or it failed). */
 async function announcementClip(n) {
   try {
     const res = await fetch(`${state.baseUrl}/games/${state.observeGameId}/players/${n.playerId}/join-announcement`,
       { headers: { "X-Session-Token": state.sessionToken } });
-    if (!res.ok) return null;
+    if (res.status !== 200) return null;   // 204: the server has no announcer voice
     const text = decodeURIComponent((res.headers.get("X-Announcement-Text") || "").replace(/\+/g, " "));
     return { text, mp3: await res.arrayBuffer() };
   } catch { return null; }
