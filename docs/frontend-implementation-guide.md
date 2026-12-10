@@ -336,7 +336,7 @@ async function submit(actionType, def) {
 ```
 
 Notes that make the UI feel right:
-- **Quantity** — most build/recruit actions accept `quantity` (default 1). `SEND_MONEY` uses `quantity` as the **dollar amount**.
+- **Quantity** — most build/recruit actions accept `quantity` (default 1). `SEND_MONEY` uses `quantity` as the **dollar amount**. One gift is at most $150,000 (`game.popularity.send-money-max-amount`), and a nation may send money once every 10 minutes (`send-money-cooldown-ticks`, to anyone); both are refused with a 400 whose message says the cap or the time left.
 - **Timed vs immediate** — if `completedImmediately` is false, the effect appears later (watch the news feed / your next poll). Optionally show a local "pending" chip until then.
 - **Disable/annotate** actions the player can't do yet: `requiredResearch` set and not in `me.research` → show "needs {research}". `maxTotal` reached → disable. Insufficient `cash` → dim. (The server enforces all of this too and returns a `message`; the client hints are just UX.)
 - **Don't let a leader nuke themselves out of office** — a strike costs its launcher up to `specialWeapons.fissionStrikeSelfCost` / `fusionStrikeSelfCost` popularity when it lands (once per strike, whatever the warhead count). The server works these out from its settings and the player's Propaganda Ministry, ignoring bunkers. Add the cost of your own strikes still in the air and block the launch unless at least 1% would be left. Read the values from the state; never hardcode them.

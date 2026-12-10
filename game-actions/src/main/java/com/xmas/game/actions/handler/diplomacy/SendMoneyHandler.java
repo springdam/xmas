@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 /**
  * Transfers cash between players. The action's {@code quantity} is the dollar
  * amount; with cost-cash configured to 1 the base handler charges exactly that
- * amount on begin, and the resolver credits the target on completion.
+ * amount on begin, and the resolver credits the target on completion. One gift is capped
+ * (game.popularity.send-money-max-amount) and a nation waits between gifts (send-money-cooldown-ticks).
  */
 @Component
 public class SendMoneyHandler extends AbstractTargetedActionHandler {
@@ -25,6 +26,12 @@ public class SendMoneyHandler extends AbstractTargetedActionHandler {
     @Override
     public ActionType type() {
         return ActionType.SEND_MONEY;
+    }
+
+    @Override
+    public void validate(ActionContext ctx) {
+        super.validate(ctx);
+        diplomacyResolver.assertCanSendMoney(ctx.getActorPlayerId(), ctx.getQuantity());
     }
 
     @Override

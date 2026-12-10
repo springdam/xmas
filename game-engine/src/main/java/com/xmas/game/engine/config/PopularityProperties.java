@@ -17,6 +17,9 @@ public class PopularityProperties {
     /** Aid earns the sender sendMoneyBonus (diminishing like parades) only from this amount up. */
     private int sendMoneyBonus = 3;
     private long sendMoneyBonusMinAmount = 10_000;
+    /** The most one gift may be, and the ticks a nation must wait between two gifts (to anyone). */
+    private long sendMoneyMaxAmount = 150_000;
+    private long sendMoneyCooldownTicks = 120;
     private int paradeBonus = 8;
     private int praiseBonus = 4;
     /** Each successive parade/praise on a player is multiplied by decay^boostCount until they hold an election. */

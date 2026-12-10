@@ -7,6 +7,7 @@ game:
     election-freeze-ticks: 2
     war-strain-recovery-ticks: 2
     parade-cooldown-ticks: 2
+    send-money-cooldown-ticks: 2
     boost-recovery-ticks: 4
     monument-recovery-ticks: 8      # monuments lift popularity every 40 s (one) to 8 s (five)
   world-events:

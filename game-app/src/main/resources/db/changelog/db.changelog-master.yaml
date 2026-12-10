@@ -105,3 +105,5 @@ databaseChangeLog:
       file: db/changelog/changes/050-click-stats.yaml
   - include:
       file: db/changelog/changes/052-defeat-credit.yaml
+  - include:
+      file: db/changelog/changes/053-send-money-cooldown.yaml

@@ -151,6 +151,22 @@ class JpaDiplomacyResolverTest {
     }
 
     @Test
+    void aNationMaySendAtMost150kOnceEveryTenMinutes() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolver.assertCanSendMoney(actorId, 150_001))
+                .hasMessage("You can send at most $150,000 at a time");
+        resolver.assertCanSendMoney(actorId, 150_000);   // never sent anything
+
+        resolver.sendMoney(actorId, targetId, 150_000);
+
+        assertThat(actor.getLastSendMoneyTick()).isEqualTo(100);
+        game.setCurrentTick(219);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolver.assertCanSendMoney(actorId, 10_000))
+                .hasMessageContaining("send money again in 0m 05s");
+        game.setCurrentTick(220);
+        resolver.assertCanSendMoney(actorId, 10_000);   // 10 minutes later
+    }
+
+    @Test
     void transferTechnology_raisesTheTargetOneLevelAndTheGiverKeepsIt() {
         research.advanceResearch(actorId, ActionType.RESEARCH_CRYPTOGRAPHY);
         research.advanceResearch(actorId, ActionType.RESEARCH_CRYPTOGRAPHY);

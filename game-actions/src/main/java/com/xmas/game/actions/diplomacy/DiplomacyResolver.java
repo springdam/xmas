@@ -32,6 +32,10 @@ public interface DiplomacyResolver {
 
     void praiseLeader(UUID actorPlayerId, UUID targetPlayerId);
 
+    /** Throws unless the actor may send this much money now (at most the cap, and the cooldown over). */
+    default void assertCanSendMoney(UUID actorPlayerId, long amount) {
+    }
+
     /** Throws unless the actor may praise a leader now (cooldown over). */
     default void assertCanPraise(UUID actorPlayerId) {
     }

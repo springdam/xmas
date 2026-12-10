@@ -66,6 +66,10 @@ public class PlayerEntity {
     @Column(name = "last_praise_tick")
     private Long lastPraiseTick;
 
+    /** Tick the player last sent money, or null if they never did (gifts have a cooldown). */
+    @Column(name = "last_send_money_tick")
+    private Long lastSendMoneyTick;
+
     /**
      * The rival that last dealt this nation a damaging blow (won a battle, landed a warhead, pulled off a damaging spy
      * operation), and the tick it did. If the people topple the leader soon after, that rival gets the credit.

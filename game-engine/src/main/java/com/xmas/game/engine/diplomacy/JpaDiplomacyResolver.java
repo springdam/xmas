@@ -19,6 +19,7 @@ import com.xmas.game.newsfeed.domain.NewsType;
 import com.xmas.game.newsfeed.domain.NewsVisibility;
 import com.xmas.game.newsfeed.service.NewsService;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -86,6 +87,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
         target.setCash(target.getCash() + amount);
+        actor.setLastSendMoneyTick(currentTick(actor));
         // Only a real gift wins favour at home, and it wears off like parades do.
         if (amount >= properties.getSendMoneyBonusMinAmount()) {
             int gain = boosts.gain(properties.getSendMoneyBonus(), actor.getPopularityBoostCount(), actorId);
@@ -96,6 +98,26 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
         playerRepository.save(actor);
         record(actor, target, NewsVisibility.INVOLVED_ONLY,
                 "%s sent $%d in aid to %s.".formatted(actor.getNation(), amount, target.getNation()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void assertCanSendMoney(UUID actorId, long amount) {
+        if (amount > properties.getSendMoneyMaxAmount()) {
+            throw new BadRequestException(String.format(Locale.ROOT, "You can send at most $%,d at a time",
+                    properties.getSendMoneyMaxAmount()));
+        }
+        PlayerEntity actor = player(actorId);
+        if (actor.getLastSendMoneyTick() == null) {
+            return;
+        }
+        GameEntity game = gameRepository.findById(actor.getGameId())
+                .orElseThrow(() -> new NotFoundException("Game not found: " + actor.getGameId()));
+        long ticksLeft = actor.getLastSendMoneyTick() + properties.getSendMoneyCooldownTicks() - game.getCurrentTick();
+        if (ticksLeft > 0) {
+            long seconds = ticksLeft * game.getTickDurationMillis() / 1000;
+            throw new BadRequestException("You can send money again in %dm %02ds".formatted(seconds / 60, seconds % 60));
+        }
     }
 
     @Override

@@ -2945,7 +2945,8 @@ const WARNINGS = {
     + "still marching hold their share, so you can attack several nations at once. Everyone sees it coming: the attack lands after a delay (30 seconds more per early warning radar the target has). One attack per nation at a time.",
   DECLARE_WAR: "Declaring war costs you popularity.",
   DECLARE_PEACE: "Only possible with a nation you are at war with. Making peace raises your popularity.",
-  SEND_MONEY: "Gifts of $10,000 or more raise your popularity, less each time (like parades).",
+  SEND_MONEY: "Up to $150,000 at a time, and one gift every 10 minutes, whoever gets it. "
+    + "Gifts of $10,000 or more raise your popularity, less each time (like parades).",
   TRANSFER_TECHNOLOGY: "The target gains one level, if it is still behind you when your scientists arrive. "
     + "Costs 40% of what your level cost to research and takes half its time. Not with a nation you are at war with. "
     + "Nuclear techs make world news.",
@@ -3063,9 +3064,12 @@ function transferFor(def, me, tech) {
   };
 }
 
-/** "$15,000", "Free", or "any sum" for sending money. */
+/** The most one gift may be (game.popularity.send-money-max-amount). */
+const SEND_MONEY_MAX = 150000;
+
+/** "$15,000", "Free", or "up to $150K" for sending money. */
 const costLabel = (def) =>
-  def.actionType === "SEND_MONEY" ? "any sum"
+  def.actionType === "SEND_MONEY" ? "up to $150K"
     // Priced from the tech shared (and not by world events, which price by category).
     : def.actionType === "TRANSFER_TECHNOLOGY" ? (def.tech ? fmtCash(def.costCash) : "By tech")
     : def.actionType === "HOLD_FEAST" ? `${fmtCash(def.costCash)} + 5%`   // plus a share of the treasury
@@ -3416,7 +3420,7 @@ function openSheet(type, opener, targetId = null) {
   $("qtyLabel").textContent = type === "SEND_MONEY" ? "AMOUNT ($)" : isStrike(type) ? "WARHEADS TO LAUNCH"
     : COVERT.has(type) ? "SPIES TO SEND" : type === "ATTACK" ? "ARMY TO SEND (%)" : "QUANTITY";
   const presets = type === "SEND_MONEY"
-    ? [["$10K", 10000], ["$50K", 50000], ["$100K", 100000], ["$250K", 250000]]
+    ? [["$10K", 10000], ["$50K", 50000], ["$100K", 100000], ["$150K", SEND_MONEY_MAX]]
     : COVERT.has(type)   // a share of your free spies
       ? [["25%", "25%"], ["50%", "50%"], ["75%", "75%"], ["100%", "100%"]]
       : type === "ATTACK"   // a share of the whole army, as far as it is free
@@ -3467,7 +3471,7 @@ function maxQty() {
   const { def } = sheet;
   const me = game.me;
   const cash = me.player.cash;
-  if (def.actionType === "SEND_MONEY") return Math.max(0, cash);
+  if (def.actionType === "SEND_MONEY") return Math.max(0, Math.min(cash, SEND_MONEY_MAX));
   if (COVERT.has(def.actionType)) return freeSpies(me);
   if (def.actionType === "ATTACK") return freeArmy(me);
   let max = def.costCash > 0 ? Math.floor(cash / def.costCash) : 999;
@@ -3525,7 +3529,12 @@ function updateSheet() {
     $("sheetLeft").classList.add("bad");
   }
 
-  const overCap = quantity && def.actionType !== "SEND_MONEY" && sheet.qty > maxQty();
+  // A gift is checked against the cap only: the cash check (left < 0) covers the rest.
+  const overCap = quantity && (def.actionType === "SEND_MONEY" ? sheet.qty > SEND_MONEY_MAX : sheet.qty > maxQty());
+  if (overCap && def.actionType === "SEND_MONEY") {
+    $("sheetLeft").textContent = `At most ${fmtCash(SEND_MONEY_MAX)} at a time`;
+    $("sheetLeft").classList.add("bad");
+  }
   $("sheetGo").disabled = left < 0 || overCap || busyTarget || noTech || !!selfDestruct
     || (def.targeted && !sheet.targetId);
 }

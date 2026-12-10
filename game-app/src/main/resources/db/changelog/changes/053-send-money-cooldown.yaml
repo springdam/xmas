@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 053-send-money-cooldown
+      author: xmas
+      comment: A nation may send money at most once every 10 minutes.
+      changes:
+        - addColumn:
+            tableName: player
+            columns:
+              - column: { name: last_send_money_tick, type: BIGINT }
