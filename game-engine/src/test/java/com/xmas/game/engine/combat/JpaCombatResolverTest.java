@@ -102,7 +102,7 @@ class JpaCombatResolverTest {
                 new PopularityProperties(),
                 newsService, economyRepository,
                 new BuildingDamageService(new EconomyProperties(), () -> buildingRoll), new EconomyProperties(),
-                mock(PalaceService.class), income, new NationProperties(), new WarProperties());
+                mock(PalaceService.class), income, new NationProperties(), new WarProperties(), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class));
     }
 
     @Test

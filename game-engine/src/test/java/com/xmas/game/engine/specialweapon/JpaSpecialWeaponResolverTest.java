@@ -82,7 +82,7 @@ class JpaSpecialWeaponResolverTest {
                 playerRepository, militaryRepo, economyRepo, gameRepo,
                 random, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService, newsService,
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
-                mock(PlayerProtectionRepository.class), espionageRepo);
+                mock(PlayerProtectionRepository.class), espionageRepo, mock(com.xmas.game.engine.repository.PlayerRelationRepository.class));
 
         resolver.launch(attackerId, defenderId, 2, false);
 
@@ -148,7 +148,7 @@ class JpaSpecialWeaponResolverTest {
                 () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService, newsService,
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService,
                 mock(PlayerProtectionRepository.class),
-                mock(PlayerEspionageRepository.class));
+                mock(PlayerEspionageRepository.class), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class));
 
         resolver.launch(attackerId, defenderId, 1, true);
 
@@ -213,7 +213,7 @@ class JpaSpecialWeaponResolverTest {
                 () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(), researchModifierService,
                 mock(NewsService.class), new BuildingDamageService(new EconomyProperties(), () -> 0.5),
                 mock(PalaceService.class), protectionRepo,
-                mock(PlayerEspionageRepository.class))
+                mock(PlayerEspionageRepository.class), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class))
                 .launch(attackerId, defenderId, 1, true);
 
         // Victim: (25 + 5) x (1 - 2 x 20%) = 18 instead of 30.
@@ -257,7 +257,7 @@ class JpaSpecialWeaponResolverTest {
         new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
                 () -> 0.5, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, mock(NewsService.class),
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
-                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class))
+                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class))
                 .launch(attackerId, defenderId, 1, false);
 
         assertThat(defender.getPopularity()).isEqualTo(50);
@@ -326,7 +326,7 @@ class JpaSpecialWeaponResolverTest {
         new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
                 () -> 0.99, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, news,
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
-                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class))
+                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class))
                 .launch(attackerId, defenderId, 1, fusion);
         return new Strike(attacker, defender, defenderMilitary, news);
     }
@@ -409,7 +409,7 @@ class JpaSpecialWeaponResolverTest {
                 mock(PlayerEconomyRepository.class), mock(GameRepository.class), () -> 0.5,
                 new SpecialWeaponProperties(), settings, modifiers, mock(NewsService.class),
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
-                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class));
+                mock(PlayerProtectionRepository.class), mock(PlayerEspionageRepository.class), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class));
     }
 
     /** Popularity a launcher at 90% loses to one strike of one warhead (stopped by 20 batteries when it must not land). */
@@ -442,7 +442,7 @@ class JpaSpecialWeaponResolverTest {
         new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
                 () -> lands ? 0.99 : 0.5, new SpecialWeaponProperties(), settings, modifiers, mock(NewsService.class),
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class),
-                protectionRepo, mock(PlayerEspionageRepository.class))
+                protectionRepo, mock(PlayerEspionageRepository.class), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class))
                 .launch(attackerId, defenderId, 1, fusion);
         return 90 - attacker.getPopularity();
     }
@@ -485,7 +485,7 @@ class JpaSpecialWeaponResolverTest {
         new JpaSpecialWeaponResolver(playerRepository, militaryRepo, economyRepo, gameRepo,
                 () -> roll, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, mock(NewsService.class),
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), mock(PalaceService.class), protectionRepo,
-                mock(PlayerEspionageRepository.class))
+                mock(PlayerEspionageRepository.class), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class))
                 .launch(attackerId, defenderId, 1, false);
         return shelter.getBunkers();
     }
@@ -529,7 +529,7 @@ class JpaSpecialWeaponResolverTest {
                 () -> roll, new SpecialWeaponProperties(), new PopularityProperties(), modifiers, mock(NewsService.class),
                 new BuildingDamageService(new EconomyProperties(), () -> 0.5), palaceService,
                 mock(PlayerProtectionRepository.class),
-                mock(PlayerEspionageRepository.class))
+                mock(PlayerEspionageRepository.class), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class))
                 .launch(attackerId, defenderId, 1, false);
         org.mockito.ArgumentCaptor<Integer> landed = org.mockito.ArgumentCaptor.forClass(Integer.class);
         org.mockito.Mockito.verify(palaceService, org.mockito.Mockito.atMost(1)).onNuked(any(), landed.capture(), any());

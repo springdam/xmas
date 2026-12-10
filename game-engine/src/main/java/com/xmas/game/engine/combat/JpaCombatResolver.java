@@ -52,6 +52,7 @@ public class JpaCombatResolver implements CombatResolver {
     private final IncomeService incomeService;
     private final NationProperties nationProperties;
     private final WarProperties warProperties;
+    private final com.xmas.game.engine.repository.PlayerRelationRepository relationRepository;
 
     @Override
     @Transactional
@@ -78,6 +79,7 @@ public class JpaCombatResolver implements CombatResolver {
         double share = Math.max(0, Math.min(100, armyShare)) / 100.0;
         CombatOutcome outcome = combatCalculator.resolve(
                 attackingForce(attackerMil, share), force(defenderMil), attackerMultiplier, defenderMultiplier);
+        relationRepository.recordBattle(attackerPlayerId, defenderPlayerId);
 
         applyLosses(attackerMil, outcome, true);
         applyLosses(defenderMil, outcome, false);

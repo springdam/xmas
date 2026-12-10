@@ -2945,7 +2945,9 @@ const WARNINGS = {
   ATTACK: "Choose how much of your army to send: only that share fights and can be lost, the rest stays home, and armies "
     + "still marching hold their share, so you can attack several nations at once. Everyone sees it coming: the attack lands after a delay (30 seconds more per early warning radar the target has). One attack per nation at a time.",
   DECLARE_WAR: "Declaring war costs you popularity.",
-  DECLARE_PEACE: "Only possible with a nation you are at war with. Making peace raises your popularity.",
+  DECLARE_PEACE: "Only possible with a nation you are at war with. If the two of you fought (a battle or a nuclear "
+    + "strike) since war was declared, making peace raises your popularity a little, and ending a war of 10 minutes "
+    + "or more earns a palace improvement. A war never fought earns nothing.",
   SEND_MONEY: "Up to $150,000 at a time, and one gift every 10 minutes, whoever gets it. "
     + "Gifts of $10,000 or more raise your popularity, less each time (like parades).",
   TRANSFER_TECHNOLOGY: "The target gains one level, if it is still behind you when your scientists arrive. "

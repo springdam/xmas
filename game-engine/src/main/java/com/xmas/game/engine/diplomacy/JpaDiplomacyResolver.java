@@ -20,6 +20,7 @@ import com.xmas.game.newsfeed.domain.NewsVisibility;
 import com.xmas.game.newsfeed.service.NewsService;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,15 +69,21 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
     public void declarePeace(UUID actorId, UUID targetId) {
         PlayerEntity actor = player(actorId);
         PlayerEntity target = player(targetId);
-        boolean endedLongWar = relationRepository.findByPlayerLowAndPlayerHigh(low(actorId, targetId), high(actorId, targetId))
-                .filter(r -> r.getStatus() == RelationStatus.WAR && palaceService.longWar(r.getUpdatedAt(), actor.getGameId()))
-                .isPresent();
+        // Only a war that was fought earns the peacemaker anything: declaring war on a friend and making peace at once
+        // (or after waiting out the clock) would otherwise pump popularity and farm palace improvements.
+        Optional<PlayerRelationEntity> foughtWar = relationRepository
+                .findByPlayerLowAndPlayerHigh(low(actorId, targetId), high(actorId, targetId))
+                .filter(r -> r.getStatus() == RelationStatus.WAR && r.isBattleFought());
+        boolean endedLongWar = foughtWar.filter(r -> palaceService.longWar(r.getUpdatedAt(), actor.getGameId())).isPresent();
         setRelation(actorId, targetId, RelationStatus.PEACE);
         if (endedLongWar) {
             palaceService.award(actorId, "ending the war with %s".formatted(target.getNation()));
         }
-        actor.setPopularity(Popularity.change(actor.getPopularity(), properties.getDeclarePeaceBonus(), researchModifiers.popularityCapBonus(actorId)));
-        playerRepository.save(actor);
+        if (foughtWar.isPresent()) {
+            actor.setPopularity(Popularity.change(actor.getPopularity(), properties.getDeclarePeaceBonus(),
+                    researchModifiers.popularityCapBonus(actorId)));
+            playerRepository.save(actor);
+        }
         record(actor, target, NewsVisibility.PUBLIC,
                 "%s made peace with %s.".formatted(actor.getNation(), target.getNation()));
     }
@@ -274,6 +281,7 @@ public class JpaDiplomacyResolver implements DiplomacyResolver {
                         .build());
         relation.setStatus(status);
         relation.setUpdatedAt(Instant.now());
+        relation.setBattleFought(false);   // a new war (or peace) starts unfought
         relationRepository.save(relation);
     }
 

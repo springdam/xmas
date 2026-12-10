@@ -12,6 +12,17 @@ public interface PlayerRelationRepository extends JpaRepository<PlayerRelationEn
 
     Optional<PlayerRelationEntity> findByPlayerLowAndPlayerHigh(UUID playerLow, UUID playerHigh);
 
+    /** Marks the war between the two as fought, if they are at war (a battle or strike without a war changes nothing). */
+    default void recordBattle(UUID a, UUID b) {
+        boolean aLow = a.compareTo(b) <= 0;
+        findByPlayerLowAndPlayerHigh(aLow ? a : b, aLow ? b : a)
+                .filter(r -> r.getStatus() == com.xmas.game.engine.domain.RelationStatus.WAR && !r.isBattleFought())
+                .ifPresent(r -> {
+                    r.setBattleFought(true);
+                    save(r);
+                });
+    }
+
     List<PlayerRelationEntity> findByPlayerLowOrPlayerHigh(UUID playerLow, UUID playerHigh);
 
     /** At war with at least one nation that is still standing (a fallen enemy no longer counts). */

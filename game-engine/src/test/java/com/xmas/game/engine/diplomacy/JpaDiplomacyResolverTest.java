@@ -45,6 +45,7 @@ class JpaDiplomacyResolverTest {
     private final PlayerRepository playerRepository = mock(PlayerRepository.class);
     private final PlayerRelationRepository relationRepository = mock(PlayerRelationRepository.class);
     private final ResearchModifierService modifiers = mock(ResearchModifierService.class);
+    private final PalaceService palace = mock(PalaceService.class);
 
     private PlayerEntity actor;
     private PlayerEntity target;
@@ -93,7 +94,7 @@ class JpaDiplomacyResolverTest {
         ActionDefinitionCatalog catalog = new ActionDefinitionCatalog(actions);
         catalog.reload();
         resolver = new JpaDiplomacyResolver(playerRepository, relationRepository, gameRepository,
-                properties, mock(NewsService.class), new PopularityBoostService(properties, modifiers, unService, worldEventService), mock(PalaceService.class),
+                properties, mock(NewsService.class), new PopularityBoostService(properties, modifiers, unService, worldEventService), palace,
                 research, catalog, modifiers);
     }
 
@@ -198,6 +199,45 @@ class JpaDiplomacyResolverTest {
         resolver.transferTechnology(actorId, targetId, ActionType.RESEARCH_CRYPTOGRAPHY, false);
 
         assertThat(research.level(targetId, ActionType.RESEARCH_CRYPTOGRAPHY)).isEqualTo(2);
+    }
+
+    /** The two nations' relation, kept in memory by the mocked repository. */
+    private PlayerRelationEntity relationInMemory() {
+        UUID low = actorId.compareTo(targetId) <= 0 ? actorId : targetId;
+        UUID high = low == actorId ? targetId : actorId;
+        PlayerRelationEntity relation = PlayerRelationEntity.builder().id(UUID.randomUUID())
+                .playerLow(low).playerHigh(high).status(RelationStatus.PEACE).updatedAt(Instant.now()).build();
+        when(relationRepository.findByPlayerLowAndPlayerHigh(low, high)).thenReturn(Optional.of(relation));
+        when(palace.longWar(any(), any())).thenReturn(true);   // as if the war had lasted 10 minutes
+        return relation;
+    }
+
+    @Test
+    void peaceAfterAWarNeverFoughtEarnsNothing() {
+        relationInMemory();
+
+        resolver.declareWar(actorId, targetId);
+        resolver.declarePeace(targetId, actorId);
+
+        assertThat(actor.getPopularity()).isEqualTo(47);    // war costs the declarer 3
+        assertThat(target.getPopularity()).isEqualTo(50);   // no dividend: nobody fought
+        org.mockito.Mockito.verify(palace, org.mockito.Mockito.never()).award(any(), any());
+    }
+
+    @Test
+    void peaceAfterAFoughtWarPaysTheDividendAndThePalaceAward() {
+        PlayerRelationEntity relation = relationInMemory();
+
+        resolver.declareWar(actorId, targetId);
+        relation.setBattleFought(true);   // what a battle or strike between them records
+        resolver.declarePeace(targetId, actorId);
+
+        assertThat(target.getPopularity()).isEqualTo(51);
+        org.mockito.Mockito.verify(palace).award(org.mockito.ArgumentMatchers.eq(targetId), any());
+
+        // A new war starts unfought: the next peace earns nothing until they fight again.
+        resolver.declareWar(actorId, targetId);
+        assertThat(relation.isBattleFought()).isFalse();
     }
 
     @Test

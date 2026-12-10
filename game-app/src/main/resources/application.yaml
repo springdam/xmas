@@ -111,6 +111,8 @@ game:
     sabotage-victim-penalty: 6
     cyber-victim-penalty: 6
     heist-victim-penalty: 3
+    declare-war-penalty: 3          # popularity the declarer loses
+    declare-peace-bonus: 1          # popularity the peacemaker gains, only if the war was fought (a battle or strike)
     send-money-bonus-min-amount: 10000
     send-money-max-amount: 150000   # the most one gift may be
     send-money-cooldown-ticks: 120  # 10 minutes between gifts (to anyone)
@@ -593,7 +595,7 @@ game:
         duration-millis: 0
         targeted: true
         public-visibility: true
-        description: "Make peace with a nation you are at war with."
+        description: "Make peace with a nation you are at war with. A war you fought pays a small peace dividend."
       send-money:
         cost-cash: 1
         duration-millis: 0

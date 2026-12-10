@@ -42,4 +42,12 @@ public class PlayerRelationEntity {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    /**
+     * Whether the two nations have fought (a battle or a nuclear strike between them) since the current war was
+     * declared. Only a war that was fought earns the peacemaker anything.
+     */
+    @Builder.Default
+    @Column(name = "battle_fought", nullable = false)
+    private boolean battleFought = false;
 }

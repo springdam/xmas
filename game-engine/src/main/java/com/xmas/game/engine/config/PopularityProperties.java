@@ -12,8 +12,9 @@ public class PopularityProperties {
     /** Popularity runs 0..100 (0 topples the government); players begin here. */
     private int startingPopularity = 50;
 
-    private int declareWarPenalty = 10;
-    private int declarePeaceBonus = 8;
+    private int declareWarPenalty = 3;
+    /** Only when the war was fought: at least one battle or strike between the two since it was declared. */
+    private int declarePeaceBonus = 1;
     /** Aid earns the sender sendMoneyBonus (diminishing like parades) only from this amount up. */
     private int sendMoneyBonus = 3;
     private long sendMoneyBonusMinAmount = 10_000;

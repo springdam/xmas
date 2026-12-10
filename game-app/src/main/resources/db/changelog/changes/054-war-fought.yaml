@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 054-war-fought
+      author: xmas
+      comment: Only a war that was fought (a battle or strike between the two) earns the peacemaker anything.
+      changes:
+        - addColumn:
+            tableName: player_relation
+            columns:
+              - column:
+                  name: battle_fought
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints: { nullable: false }

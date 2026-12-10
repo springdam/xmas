@@ -46,6 +46,7 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
     private final PalaceService palaceService;
     private final com.xmas.game.engine.repository.PlayerProtectionRepository protectionRepository;
     private final com.xmas.game.engine.repository.PlayerEspionageRepository espionageRepository;
+    private final com.xmas.game.engine.repository.PlayerRelationRepository relationRepository;
 
     @Override
     @Transactional
@@ -96,6 +97,7 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         if (bunkerLost) {
             report.append(" One of %s's bunkers was destroyed.".formatted(target.getNation()));
         }
+        relationRepository.recordBattle(actorId, targetId);
         newsService.record(actor.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC, actorId, targetId,
                 "%s launched %d %swarhead(s) (%d incoming) at %s: %d intercepted, %d struck home.%s".formatted(
                         actor.getNation(), warheads, fusion ? "thermonuclear " : "", effectiveWarheads,
