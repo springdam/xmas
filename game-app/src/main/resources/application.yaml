@@ -51,6 +51,8 @@ game:
     factory-yield: 190
     robot-factory-yield: 500
     bank-yield: 310
+    interest-per-bank-per-minute: 0.0005   # each bank: 0.05% of the treasury a minute (40 banks: 2%)
+    max-interest-per-minute: 25000         # interest never pays more than $25,000 a minute
     industry-per-farm: 3
     unfed-industry-factor: 0.5
     # A beaten defender loses buildings: strength = share of their forces destroyed x this.
@@ -196,7 +198,7 @@ game:
         duration-millis: 0
         targeted: false
         public-visibility: false
-        description: "Build a bank. Increases passive income each tick."
+        description: "Build a bank. Earns income each tick, and 0.05% interest a minute on your treasury."
       build-research-lab:
         cost-cash: 75000              # shown in the catalog; the real price is game.research.research-lab-prices for the next lab
         duration-millis: 120000
@@ -512,12 +514,12 @@ game:
         public-visibility: false
         description: "Factories and robot factories generate significantly more income."
       research-central-banking:
-        cost-cash: 110000
+        cost-cash: 70000
         max-level: 3
         duration-millis: 420000
         targeted: false
         public-visibility: false
-        description: "Banks generate significantly more income."
+        description: "Banks earn +20% / +40% / +70% income."
       research-war-economy:
         cost-cash: 100000
         max-level: 3

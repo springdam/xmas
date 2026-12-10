@@ -135,6 +135,43 @@ class GameTickServiceTest {
     }
 
     @Test
+    void tick_paysInterestOnTheTreasuryForEveryBank() {
+        UUID gameId = UUID.randomUUID();
+        UUID playerId = UUID.randomUUID();
+        GameEntity game = GameEntity.builder()
+                .id(gameId).status(GameStatus.RUNNING)
+                .currentTick(4).gameTime(Instant.parse("2026-01-01T00:00:00Z"))
+                .tickDurationMillis(5000).createdAt(Instant.now())
+                .build();
+        PlayerEntity player = PlayerEntity.builder()
+                .id(playerId).gameId(gameId).accountId(UUID.randomUUID())
+                .cash(300_000).popularity(50).admin(false).joinedAt(Instant.now())
+                .build();
+        PlayerEconomyEntity economy = PlayerEconomyEntity.builder()
+                .playerId(playerId).farms(2).factories(1).robotFactories(0).banks(10)
+                .build();
+
+        when(gameRepository.findByStatus(GameStatus.RUNNING)).thenReturn(List.of(game));
+        when(playerRepository.findByGameId(gameId)).thenReturn(List.of(player));
+        when(economyRepository.findById(playerId)).thenReturn(Optional.of(economy));
+        when(pendingActionRepository
+                .findByStatusAndCompletesAtLessThanEqualOrderByCompletesAt(eq(PendingActionStatus.PENDING), any()))
+                .thenReturn(List.of());
+
+        tickService.tick();
+
+        // 10 banks: 0.5% a minute on $300,000 is $1,500 a minute, $125 per 5-second tick;
+        // income: base 125 + farms 2*60 + factory 190 + banks 10*310 = 3,535
+        assertThat(player.getCash()).isEqualTo(300_000 + 125 + 3_535);
+
+        // 20 banks on $5,000,000 would earn $50,000 a minute: capped at $25,000 ($2,083 a tick)
+        economy.setBanks(20);
+        player.setCash(5_000_000);
+        tickService.tick();
+        assertThat(player.getCash()).isEqualTo(5_000_000 + 2_083 + 6_635);
+    }
+
+    @Test
     void tick_cutsSanctionedIncomeAndClosesDueUnVotes() {
         UUID gameId = UUID.randomUUID();
         UUID playerId = UUID.randomUUID();

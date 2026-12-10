@@ -14,6 +14,10 @@ public class EconomyProperties {
     private long factoryYield = 190;
     private long robotFactoryYield = 500;
     private long bankYield = 310;
+    /** Each bank earns the treasury this share of itself in interest every minute (40 banks: 2% a minute). */
+    private double interestPerBankPerMinute = 0.0005;
+    /** Interest never pays more than this a minute, however many banks and however much cash. */
+    private long maxInterestPerMinute = 25_000;
 
     /**
      * Food: each farm feeds this many factories/robot factories (robot factories first).

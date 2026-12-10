@@ -53,6 +53,19 @@ public class IncomeService {
         return Math.round(total);
     }
 
+    /**
+     * Interest on the treasury for one tick: each bank adds interestPerBankPerMinute of the cash on hand every minute,
+     * up to maxInterestPerMinute in all, paid a tick's share at a time.
+     */
+    public long interestPerTick(PlayerEconomyEntity e, long cash, long tickDurationMillis) {
+        if (e.getBanks() <= 0 || cash <= 0) {
+            return 0;
+        }
+        double perMinute = Math.min(cash * e.getBanks() * economyProperties.getInterestPerBankPerMinute(),
+                economyProperties.getMaxInterestPerMinute());
+        return Math.round(perMinute * tickDurationMillis / 60_000.0);
+    }
+
     /** Effective building count: fed buildings in full, the rest at the unfed factor. */
     private double fedOutput(int fed, int total) {
         return fed + (total - fed) * economyProperties.getUnfedIndustryFactor();

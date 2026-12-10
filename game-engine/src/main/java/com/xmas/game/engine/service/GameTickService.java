@@ -138,8 +138,10 @@ public class GameTickService {
             if (economy == null) {
                 continue;
             }
+            long interest = incomeService.interestPerTick(economy, player.getCash(), game.getTickDurationMillis());
             long income = incomeService.perTick(player.getId(), economy, player.getPopularity(),
                     worldEventService.yieldFactors(game, player.getId()));
+            player.setCash(player.getCash() + interest);
             player.setCash(player.getCash() + Math.round(income * unService.incomeFactor(game, player.getId()) * worldEventService.incomeFactor(game, player.getId())));
             payUpkeep(game, player);
             playerRepository.save(player);
