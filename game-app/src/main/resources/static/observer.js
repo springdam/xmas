@@ -547,7 +547,7 @@ function flashForNews(n) {
 //
 // The server has ElevenLabs speak "Give a hand to player NAME, who just joined the game!!!" (once per name); here the
 // clip is made bigger: five semitones deeper at nearly the same speed (time-squeezed, then played slower), bass up,
-// highs softened, PA echoes off the far stands, a long stadium reverb, an air horn first and a crowd roaring underneath. The jukebox ducks while the
+// highs softened, PA echoes off the far stands, a long stadium reverb, an electric teleport arrival first and a crowd roaring underneath. The jukebox ducks while the
 // announcer speaks. Sound follows "Play music on this screen"; the card shows either way.
 
 const ANN = {
@@ -556,7 +556,7 @@ const ANN = {
   reverbSeconds: 3.2,
   wet: 0.35,         // reverb level against the dry voice
   echoes: [[0.08, 0.45], [0.17, 0.35], [0.30, 0.25], [0.48, 0.15], [0.70, 0.08]],   // PA slaps: [seconds, level]
-  hornLead: 0.9,     // seconds of air horn before the voice
+  hornLead: 1.3,     // seconds of teleport arrival before the voice
   minCardMs: 5000,
 };
 const ann = { known: null, queue: [], busy: false, ctx: null, reverb: null, gameId: null };
@@ -676,7 +676,7 @@ async function playAnnouncement(mp3) {
     gain.connect(reverb);
   }
 
-  airHorn(ctx, t, out, reverb);
+  teleportArrival(ctx, t, out, reverb);
   let voiceSeconds = 0;
   if (mp3) {
     const decoded = await ctx.decodeAudioData(mp3);
@@ -765,29 +765,113 @@ function stadiumImpulse(ctx, seconds) {
   return impulse;
 }
 
-/** A stadium air horn: a fat, slightly out-of-tune chord blast. */
-function airHorn(ctx, t, out, reverb) {
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(0.16, t + 0.04);
-  gain.gain.setValueAtTime(0.16, t + 0.62);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
-  const tone = ctx.createBiquadFilter();
-  tone.type = "lowpass";
-  tone.frequency.value = 2600;
-  gain.connect(tone);
-  tone.connect(out);
-  tone.connect(reverb);
-  for (const [freq, detune] of [[233, -8], [233, 9], [294, 0], [349, -5], [466, 6]]) {
-    const o = ctx.createOscillator();
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(freq * 0.94, t);
-    o.frequency.exponentialRampToValueAtTime(freq, t + 0.08);   // the horn's little scoop up
-    o.detune.value = detune;
-    o.connect(gain);
-    o.start(t);
-    o.stop(t + 0.85);
+/** An electric teleport arrival: an arc that buzzes and crackles ever harder, then one big snapping crack on landing. */
+function teleportArrival(ctx, t, out, reverb) {
+  const land = t + 0.95;   // the moment the player materialises
+  const rate = ctx.sampleRate;
+  const bus = ctx.createGain();
+  bus.gain.value = 0.9;
+  bus.connect(out);
+  bus.connect(reverb);
+
+  // A random 0..1 flicker per few milliseconds, the way an arc sputters.
+  const flicker = (sec, stepMs, rise) => {
+    const n = Math.round(rate * sec);
+    const step = Math.round(rate * stepMs / 1000);
+    const env = new Float32Array(n);
+    let level = 0;
+    for (let i = 0; i < n; i++) {
+      if (i % step === 0) {
+        const p = rise(i / rate);
+        level = Math.random() < p ? 0.3 + Math.random() * 0.7 : Math.random() * 0.15;
+      }
+      env[i] = level;
+    }
+    return env;
+  };
+  const charge = (s) => (s < 0.95 ? 0.15 + 0.8 * (s / 0.95) ** 1.5 : Math.max(0, 0.9 * Math.exp(-(s - 0.95) * 5)));
+
+  // The hum: a distorted 100 Hz buzz with its harmonics, sputtering with the arc.
+  const humSeconds = 1.5;
+  const humEnv = flicker(humSeconds, 12, charge);
+  const hum = ctx.createBuffer(1, humEnv.length, rate);
+  const h = hum.getChannelData(0);
+  for (let i = 0; i < h.length; i++) {
+    const s = i / rate;
+    const raw = Math.sin(2 * Math.PI * 100 * s) + 0.6 * Math.sin(2 * Math.PI * 150 * s + 1) + 0.4 * Math.sin(2 * Math.PI * 300 * s);
+    h[i] = Math.tanh(raw * 3) * humEnv[i];
   }
+  const humSrc = ctx.createBufferSource();
+  humSrc.buffer = hum;
+  const humTone = ctx.createBiquadFilter();
+  humTone.type = "lowpass";
+  humTone.frequency.value = 2200;
+  const humGain = ctx.createGain();
+  humGain.gain.value = 0.28;
+  humSrc.connect(humTone).connect(humGain).connect(bus);
+  humSrc.start(t);
+
+  // The crackle: raw noise in short bursts of every length, denser as the charge builds; a storm right after landing.
+  const crackSeconds = 1.8;
+  const cracks = ctx.createBuffer(2, Math.round(rate * crackSeconds), rate);
+  for (let c = 0; c < 2; c++) {
+    const d = cracks.getChannelData(c);
+    let i = 0;
+    while (i < d.length) {
+      const s = i / rate;
+      const intensity = charge(s);
+      const gapMs = 4 + (1 - intensity) * 60 * Math.random();
+      i += Math.round(rate * gapMs / 1000);
+      const burst = Math.round(rate * (0.5 + Math.random() * (Math.random() < 0.2 ? 25 : 6)) / 1000);
+      const amp = (0.3 + Math.random() * 0.7) * Math.min(1, intensity + 0.1);
+      for (let k = 0; k < burst && i + k < d.length; k++) {
+        d[i + k] += (Math.random() * 2 - 1) * amp * (1 - k / burst) ** 0.5;
+      }
+      i += burst;
+    }
+  }
+  const crackSrc = ctx.createBufferSource();
+  crackSrc.buffer = cracks;
+  const crackLow = ctx.createBiquadFilter();
+  crackLow.type = "highpass";
+  crackLow.frequency.value = 350;
+  const crackBody = ctx.createBiquadFilter();
+  crackBody.type = "peaking";
+  crackBody.frequency.value = 1800;
+  crackBody.gain.value = 6;
+  const crackGain = ctx.createGain();
+  crackGain.gain.value = 0.55;
+  crackSrc.connect(crackLow).connect(crackBody).connect(crackGain).connect(bus);
+  crackSrc.start(t);
+
+  // The landing: one big snapping crack of noise that darkens as it dies, over a low thump.
+  const snapLength = Math.round(rate * 0.5);
+  const snap = ctx.createBuffer(2, snapLength, rate);
+  for (let c = 0; c < 2; c++) {
+    const d = snap.getChannelData(c);
+    for (let i = 0; i < snapLength; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (rate * 0.06));
+  }
+  const snapSrc = ctx.createBufferSource();
+  snapSrc.buffer = snap;
+  const snapTone = ctx.createBiquadFilter();
+  snapTone.type = "lowpass";
+  snapTone.frequency.setValueAtTime(9000, land);
+  snapTone.frequency.exponentialRampToValueAtTime(500, land + 0.4);
+  const snapGain = ctx.createGain();
+  snapGain.gain.value = 0.8;
+  snapSrc.connect(snapTone).connect(snapGain).connect(bus);
+  snapSrc.start(land);
+  const thump = ctx.createOscillator();
+  thump.type = "sine";
+  thump.frequency.setValueAtTime(100, land);
+  thump.frequency.exponentialRampToValueAtTime(38, land + 0.35);
+  const thumpGain = ctx.createGain();
+  thumpGain.gain.setValueAtTime(0.0001, land);
+  thumpGain.gain.exponentialRampToValueAtTime(0.8, land + 0.01);
+  thumpGain.gain.exponentialRampToValueAtTime(0.0001, land + 0.5);
+  thump.connect(thumpGain).connect(bus);
+  thump.start(land);
+  thump.stop(land + 0.55);
 }
 
 /** A crowd that roars up with the horn, cheers under the voice and dies away with the echo. */
@@ -814,7 +898,7 @@ function crowdRoar(ctx, t, seconds, out) {
   band.Q.value = 0.5;
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(0.5, t + 0.5);                      // the roar with the horn
+  gain.gain.exponentialRampToValueAtTime(0.5, t + 1.0);                      // the roar as the player lands
   gain.gain.exponentialRampToValueAtTime(0.16, t + ANN.hornLead + 0.6);      // hushed under the voice
   gain.gain.exponentialRampToValueAtTime(0.55, t + seconds - ANN.reverbSeconds * 0.6 + 0.2);   // the cheer at the name's end
   gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds + 0.4);
