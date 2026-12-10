@@ -264,6 +264,7 @@
           <div class="obs-jb-line"><span id="obsJbState" class="tag warn">UP NEXT</span><span id="obsJbSong" class="obs-jb-song">Tuning in…</span></div>
           <div class="obs-jb-bar" aria-hidden="true"><i id="obsJbProgress"></i></div>
           <div class="obs-jb-line"><span id="obsJbTime" class="obs-count"></span><span class="grow"></span>
+            <button id="obsAnnTest" class="btn obs-ann-test" type="button" title="Welcome the latest player again, to try the sound">TEST ANNOUNCER</button>
             <label class="obs-jb-here"><input id="obsJbHere" type="checkbox" checked> PLAY MUSIC ON THIS SCREEN</label></div>
         </div>
         <div class="obs-jb-vote">
@@ -273,6 +274,16 @@
       </div>
       <div id="obsJbPlayer" class="obs-jb-player" aria-hidden="true"></div>
     </section>
+    <!-- The stadium announcer: a player just joined the lobby -->
+    <div id="obsAnnounce" class="obs-announce" role="status" aria-live="assertive" hidden>
+      <div class="obs-ann-lights" aria-hidden="true"></div>
+      <div class="obs-ann-card">
+        <div id="obsAnnKicker" class="obs-ann-kicker">GIVE A HAND TO</div>
+        <img id="obsAnnAvatar" class="obs-ann-avatar" alt="" hidden>
+        <div id="obsAnnName" class="obs-ann-name"></div>
+        <div id="obsAnnSub" class="obs-ann-sub">WHO JUST JOINED THE GAME!</div>
+      </div>
+    </div>
   </main>
 
   <!-- GAME ------------------------------------------------------------ -->

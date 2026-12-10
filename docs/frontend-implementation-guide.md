@@ -69,6 +69,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 | Watch a game | `POST /games/{gameId}/observers` | yes | no body → 204; anyone not playing in it, in the lobby or mid-game; doing it twice is fine. See §4 Observer |
 | Stop watching | `DELETE /games/{gameId}/observers` | yes | → 204 |
 | Observer view | `GET /games/{gameId}/observer-view` | yes | → `ObserverView` (public information only); **observers only** (403 otherwise) |
+| Join announcement | `GET /games/{gameId}/players/{playerId}/join-announcement` | yes | → `audio/mpeg`, the stadium announcer's welcome for that player; **observers only**; 404 when the server has no voice. See §4 Observer |
 
 ### Response shapes
 
@@ -234,6 +235,17 @@ Poll `GET /games/{gameId}/observer-view` every few seconds. It carries **only wh
 | `alliances` | `Alliance[]` as in §9a, oldest first, with leader and members; `requests` is always empty here |
 
 `landsInMillis` stands still while the game is paused, like `incoming` on a nation's own state.
+
+**The stadium announcer.** When a player joins while the game is still in the lobby, the observer screen fills with
+the welcome and plays `GET /games/{gameId}/players/{playerId}/join-announcement`: one of 13 welcomes ("Give a hand to
+player NAME, who just joined the game!!!", "Make some noise for NAME!!!", ...), picked at random by the server and never
+the same twice running, its words in the `X-Announcement-Text` header (URL-encoded) for the card. An ElevenLabs voice
+speaks it ("Clyde"; `game.announcer.join-lines` in
+`application.yaml`, key from the `ELEVENLABS_API_KEY` environment variable). The server makes each clip once and keeps
+it in memory. The screen deepens it (five semitones down, bass up), adds a stadium reverb, an air horn and a cheering
+crowd, and turns the jukebox down meanwhile. Players already there when the screen opens are not announced; several
+joins queue up. Sound follows PLAY MUSIC ON THIS SCREEN; without a key, or before anyone has tapped a screen that
+blocks sound, only the card shows. TEST ANNOUNCER (next to the music checkbox) welcomes the last nation again.
 
 ### The score
 

@@ -47,6 +47,7 @@ function openObserver() {
     $("obsMapBase").innerHTML = worldMapSvg();
     obs.mapBuilt = true;
   }
+  ann.known = null;   // the players already in the lobby are not announced again
   $("obsMarkers").replaceChildren();
   $("obsWars").replaceChildren();
   $("obsMoveLines").replaceChildren();
@@ -141,6 +142,7 @@ function renderObserver() {
   $("obsStatus").className = `tag ${status === "RUNNING" ? "good" : status === "PAUSED" ? "warn" : "accent"}`;
   $("obsTick").textContent = `TICK ${v.game.currentTick}`;
   noteObserverRanks(v.nations);
+  noteLobbyJoins(v);
   if (obsChanged("banners", [v.un, v.worldEvents, status])) renderObsBanners();
   renderObsNews();
   if (obsChanged("board", [v.nations, obs.history.length && obs.history[0].at])) renderObsBoard();
@@ -541,8 +543,283 @@ function flashForNews(n) {
   setTimeout(() => g.remove(), nuke ? 4000 : 2500);
 }
 
+// ----- The stadium announcer: every player who joins the lobby gets a booming welcome -----
+//
+// The server has ElevenLabs speak "Give a hand to player NAME, who just joined the game!!!" (once per name); here the
+// clip is made bigger: five semitones deeper at nearly the same speed (time-squeezed, then played slower), bass up,
+// highs softened, a long stadium reverb, an air horn first and a crowd roaring underneath. The jukebox ducks while the
+// announcer speaks. Sound follows "Play music on this screen"; the card shows either way.
+
+const ANN = {
+  pitch: 0.75,       // the voice plays at 0.75x: five semitones down...
+  tempo: 0.93,       // ...and ends up at 93% of its speed (squeezed first, so it does not drag)
+  reverbSeconds: 3.2,
+  wet: 0.45,         // reverb level against the dry voice
+  hornLead: 0.9,     // seconds of air horn before the voice
+  minCardMs: 5000,
+};
+const ann = { known: null, queue: [], busy: false, ctx: null, reverb: null, gameId: null };
+
+function initAnnouncer() {
+  // Browsers only play sound after a tap (unless the kiosk browser was started to allow it): try again on each tap.
+  document.addEventListener("pointerdown", () => {
+    if (!$("observer").hidden) openAnnouncerAudio();
+  });
+  $("obsAnnTest").addEventListener("click", () => {
+    const nations = obs.view?.nations || [];
+    const latest = nations[nations.length - 1];
+    if (!latest) { toast("Nobody has joined yet: the announcer needs a player to welcome.", "info"); return; }
+    announceJoin(latest);
+  });
+}
+
+function openAnnouncerAudio() {
+  try {
+    ann.ctx = ann.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ann.ctx.state === "suspended") ann.ctx.resume();
+  } catch { /* no audio */ }
+}
+
+/** Players new since the last look: welcomed while the game is still in the lobby (never those already there). */
+function noteLobbyJoins(v) {
+  const ids = v.nations.map((n) => n.playerId);
+  if (ann.known === null || ann.gameId !== state.observeGameId) {
+    ann.known = new Set(ids);
+    ann.gameId = state.observeGameId;
+    return;
+  }
+  for (const n of v.nations) {
+    if (ann.known.has(n.playerId)) continue;
+    ann.known.add(n.playerId);
+    if (v.game.status === "LOBBY") announceJoin(n);
+  }
+}
+
+function announceJoin(n) {
+  ann.queue.push(n);
+  if (!ann.busy) nextAnnouncement();
+}
+
+async function nextAnnouncement() {
+  const n = ann.queue.shift();
+  if (!n) {
+    ann.busy = false;
+    $("obsAnnounce").hidden = true;
+    return;
+  }
+  ann.busy = true;
+  const name = n.username || "A NEW PLAYER";
+  // The clip first, so the card can show the words the announcer says.
+  const clip = await announcementClip(n);
+  const [kicker, sub] = announcementWords(clip?.text, name);
+  $("obsAnnKicker").textContent = kicker;
+  $("obsAnnSub").textContent = sub;
+  $("obsAnnName").textContent = name.toUpperCase();
+  $("obsAnnAvatar").hidden = !n.avatarUrl;
+  if (n.avatarUrl) $("obsAnnAvatar").src = state.baseUrl + n.avatarUrl;
+  const box = $("obsAnnounce");
+  box.hidden = false;
+  box.classList.remove("show");
+  void box.offsetWidth;   // restart the entrance
+  box.classList.add("show");
+  let seconds = 0;
+  try {
+    if (jukeboxHere()) openAnnouncerAudio();
+    if (jukeboxHere() && ann.ctx?.state === "running") seconds = await playAnnouncement(clip?.mp3);
+  } catch { /* the card still shows */ }
+  await new Promise((r) => setTimeout(r, Math.max(ANN.minCardMs, seconds * 1000)));
+  nextAnnouncement();
+}
+
+/** The spoken welcome ({text, mp3}), or null when the server has no voice. */
+async function announcementClip(n) {
+  try {
+    const res = await fetch(`${state.baseUrl}/games/${state.observeGameId}/players/${n.playerId}/join-announcement`,
+      { headers: { "X-Session-Token": state.sessionToken } });
+    if (!res.ok) return null;
+    const text = decodeURIComponent((res.headers.get("X-Announcement-Text") || "").replace(/\+/g, " "));
+    return { text, mp3: await res.arrayBuffer() };
+  } catch { return null; }
+}
+
+/** The words around the name on the card: "MAKE SOME NOISE FOR" / NAME / "!". */
+function announcementWords(text, name) {
+  const at = text ? text.indexOf(name) : -1;
+  if (at < 0) return ["GIVE A HAND TO", "WHO JUST JOINED THE GAME!"];
+  const tidy = (s) => s.replace(/\.\.\./g, "…").replace(/^[\s,…]+|[\s,]+$/g, "").replace(/!+/g, "!").toUpperCase();
+  return [tidy(text.slice(0, at)), tidy(text.slice(at + name.length)).replace(/^!$/, "")];
+}
+
+/** Plays horn, crowd and (if there is a clip) the deepened voice in the stadium; returns how long it all takes. */
+async function playAnnouncement(mp3) {
+  const ctx = ann.ctx;
+  const t = ctx.currentTime + 0.05;
+  const out = ctx.createDynamicsCompressor();
+  out.threshold.value = -14;
+  out.ratio.value = 4;
+  out.connect(ctx.destination);
+  const reverb = ctx.createConvolver();
+  reverb.buffer = ann.reverb || (ann.reverb = stadiumImpulse(ctx, ANN.reverbSeconds));
+  const wet = ctx.createGain();
+  wet.gain.value = ANN.wet;
+  reverb.connect(wet).connect(out);
+
+  airHorn(ctx, t, out, reverb);
+  let voiceSeconds = 0;
+  if (mp3) {
+    const decoded = await ctx.decodeAudioData(mp3);
+    const src = ctx.createBufferSource();
+    src.buffer = squeeze(ctx, decoded, ANN.tempo / ANN.pitch);
+    src.playbackRate.value = ANN.pitch;
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 7000;
+    const bass = ctx.createBiquadFilter();
+    bass.type = "lowshelf";
+    bass.frequency.value = 110;
+    bass.gain.value = 8;
+    const dry = ctx.createGain();
+    dry.gain.value = 1.1;
+    src.connect(lowpass).connect(bass);
+    bass.connect(dry).connect(out);
+    bass.connect(reverb);
+    src.start(t + ANN.hornLead);
+    voiceSeconds = src.buffer.duration / ANN.pitch;
+  }
+  const total = ANN.hornLead + voiceSeconds + ANN.reverbSeconds * 0.6;
+  crowdRoar(ctx, t, total, out);
+  duckJukebox(total);
+  return total;
+}
+
+/** Speeds a recording up without changing its pitch (overlap-add with a search for the best fit: WSOLA). */
+function squeeze(ctx, buffer, speed) {
+  const N = 2048;
+  const hop = N / 2;
+  const tolerance = 400;
+  const win = new Float32Array(N).map((_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1)));
+  const frames = Math.floor((buffer.length - N - tolerance) / (hop * speed));
+  const length = frames * hop + N;
+  const result = ctx.createBuffer(buffer.numberOfChannels, Math.max(1, length), buffer.sampleRate);
+  const guide = buffer.getChannelData(0);
+  const positions = [];
+  let previous = 0;
+  for (let k = 0; k < frames; k++) {
+    const nominal = Math.round(k * hop * speed);
+    let best = nominal;
+    if (k > 0) {
+      const natural = previous + hop;   // where the last frame would have carried on
+      let bestScore = -Infinity;
+      for (let d = -tolerance; d <= tolerance; d += 4) {
+        const p = nominal + d;
+        if (p < 0 || p + N > guide.length || natural + N > guide.length) continue;
+        let score = 0;
+        for (let i = 0; i < N / 2; i += 8) score += guide[natural + i] * guide[p + i];
+        if (score > bestScore) { bestScore = score; best = p; }
+      }
+    }
+    positions.push(best);
+    previous = best;
+  }
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const input = buffer.getChannelData(c);
+    const output = result.getChannelData(c);
+    const weight = new Float32Array(length);
+    positions.forEach((pos, k) => {
+      for (let i = 0; i < N; i++) {
+        output[k * hop + i] += input[pos + i] * win[i];
+        weight[k * hop + i] += win[i];
+      }
+    });
+    for (let i = 0; i < length; i++) if (weight[i] > 1e-3) output[i] /= weight[i];
+  }
+  return result;
+}
+
+/** A big hall's echo: stereo noise that dies away over the given seconds, after a short pre-delay. */
+function stadiumImpulse(ctx, seconds) {
+  const rate = ctx.sampleRate;
+  const preDelay = Math.round(rate * 0.04);
+  const length = Math.round(rate * seconds);
+  const impulse = ctx.createBuffer(2, length, rate);
+  for (let c = 0; c < 2; c++) {
+    const d = impulse.getChannelData(c);
+    for (let i = preDelay; i < length; i++) {
+      const x = (i - preDelay) / (length - preDelay);
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 3.5) * (0.6 + 0.4 * Math.exp(-x * 6));
+    }
+  }
+  return impulse;
+}
+
+/** A stadium air horn: a fat, slightly out-of-tune chord blast. */
+function airHorn(ctx, t, out, reverb) {
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.16, t + 0.04);
+  gain.gain.setValueAtTime(0.16, t + 0.62);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+  const tone = ctx.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.frequency.value = 2600;
+  gain.connect(tone);
+  tone.connect(out);
+  tone.connect(reverb);
+  for (const [freq, detune] of [[233, -8], [233, 9], [294, 0], [349, -5], [466, 6]]) {
+    const o = ctx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(freq * 0.94, t);
+    o.frequency.exponentialRampToValueAtTime(freq, t + 0.08);   // the horn's little scoop up
+    o.detune.value = detune;
+    o.connect(gain);
+    o.start(t);
+    o.stop(t + 0.85);
+  }
+}
+
+/** A crowd that roars up with the horn, cheers under the voice and dies away with the echo. */
+function crowdRoar(ctx, t, seconds, out) {
+  const rate = ctx.sampleRate;
+  const length = Math.round(rate * (seconds + 0.5));
+  const noise = ctx.createBuffer(2, length, rate);
+  for (let c = 0; c < 2; c++) {
+    const d = noise.getChannelData(c);
+    let a = 0;
+    let b = 0;
+    for (let i = 0; i < length; i++) {
+      // Rumbling, uneven noise: many voices, rising and falling.
+      a = 0.97 * a + 0.03 * (Math.random() * 2 - 1);
+      b = 0.6 * b + 0.4 * (Math.random() * 2 - 1);
+      d[i] = (a * 3 + b * 0.5) * (0.75 + 0.25 * Math.sin(i / rate * (5 + c)));
+    }
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = noise;
+  const band = ctx.createBiquadFilter();
+  band.type = "bandpass";
+  band.frequency.value = 900;
+  band.Q.value = 0.5;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.5, t + 0.5);                      // the roar with the horn
+  gain.gain.exponentialRampToValueAtTime(0.16, t + ANN.hornLead + 0.6);      // hushed under the voice
+  gain.gain.exponentialRampToValueAtTime(0.55, t + seconds - ANN.reverbSeconds * 0.6 + 0.2);   // the cheer at the name's end
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds + 0.4);
+  src.connect(band).connect(gain).connect(out);
+  src.start(t);
+}
+
+/** Turns the jukebox down while the announcer speaks. */
+function duckJukebox(seconds) {
+  try {
+    jb.player?.setVolume(20);
+    setTimeout(() => { try { jb.player?.setVolume(100); } catch { /* gone */ } }, seconds * 1000);
+  } catch { /* no player */ }
+}
+
 function initObserver() {
   initJukeboxScreen();
+  initAnnouncer();
   new ResizeObserver(() => layoutObsMarkers()).observe($("obsMap"));
   // Labels are measured: measure again once the pixel fonts have arrived and changed their widths.
   document.fonts?.addEventListener("loadingdone", () => layoutObsMarkers());

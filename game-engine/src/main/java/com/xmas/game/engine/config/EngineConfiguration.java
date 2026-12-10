@@ -24,7 +24,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         WorldEventProperties.class,
         AdminProperties.class,
         WarProperties.class,
-        ScoreProperties.class
+        ScoreProperties.class,
+        AnnouncerProperties.class
 })
 public class EngineConfiguration {
 }

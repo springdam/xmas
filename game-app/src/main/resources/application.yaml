@@ -76,6 +76,24 @@ game:
   palace:
     popularity-per-tier: [1, 2, 3, 4]   # popularity a palace upgrade brings at once: wood, stone, marble, gold
     score-weight: 2.5                   # the palace counts 2.5x its value in the leaderboard score
+  announcer:
+    # The observer screen's stadium announcer (ElevenLabs). No key, no voice: the screen still shows the card.
+    api-key: ${ELEVENLABS_API_KEY:}
+    voice-id: 2EiwWnXFnvU5JabPnv8n    # "Clyde"; the observer screen deepens it and adds the stadium
+    join-lines:   # one at random for each join, never the same twice running; %s is the player's name
+      - "Give a hand to player %s, who just joined the game!!!"
+      - "Ladies and gentlemen... please welcome... %s!!!"
+      - "Make some noise for %s!!!"
+      - "Here comes %s, entering the arena!!!"
+      - "All rise for %s!!!"
+      - "The crowd goes wild... %s has arrived!!!"
+      - "Brace yourselves... %s just joined the game!!!"
+      - "From parts unknown... it's %s!!!"
+      - "Put your hands together for %s!!!"
+      - "A new challenger approaches... %s!!!"
+      - "Lock the doors... %s is in the building!!!"
+      - "Hold on to your treasuries... %s has entered the game!!!"
+      - "The world will never be the same... welcome, %s!!!"
   score:
     mars-alliance-bonus: 1000000        # the Mars winner and every nation in its alliance get +$1M on the scoreboard
     alliance-member-bonus: 500000       # every nation in an alliance of two or more gets +$500k on the scoreboard

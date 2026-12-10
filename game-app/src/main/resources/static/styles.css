@@ -1424,6 +1424,38 @@ body.observer #app { max-width: none; }
 .obs-jb-title { grid-column: 1; font-size: 19px; line-height: 1.05; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .obs-jb-votes { grid-column: 2; grid-row: 1 / 3; align-self: center; font-family: 'Silkscreen', ui-monospace, monospace; font-size: 22px; }
 /* The YouTube player must exist and be at least 200x200 to play, but nobody needs to see it. */
+/* The stadium announcer's card: spotlights sweep while the name of a new player fills the screen */
+.obs-ann-test { padding: 4px 8px; font-size: 10px; margin-right: 10px; }
+.obs-announce {
+  position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: radial-gradient(ellipse at center, rgba(10, 20, 60, .88), rgba(0, 0, 10, .97));
+}
+.obs-announce[hidden] { display: none; }
+.obs-ann-lights {
+  position: absolute; inset: -50%;
+  background:
+    conic-gradient(from 200deg at 30% 110%, transparent 0 8deg, rgba(255, 240, 180, .16) 10deg 16deg, transparent 18deg),
+    conic-gradient(from 140deg at 70% 110%, transparent 0 8deg, rgba(180, 220, 255, .16) 10deg 16deg, transparent 18deg);
+  animation: ann-sweep 3s ease-in-out infinite alternate;
+}
+@keyframes ann-sweep { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+.obs-ann-card { position: relative; text-align: center; color: #fff; padding: 24px; }
+.obs-ann-kicker, .obs-ann-sub { font-family: 'Silkscreen', ui-monospace, monospace; font-size: 34px; letter-spacing: 4px; color: var(--warn); }
+.obs-ann-name {
+  margin: 18px 0; font-family: 'Silkscreen', ui-monospace, monospace; font-size: clamp(64px, 11vw, 160px); font-weight: 700;
+  line-height: 1; text-shadow: 6px 6px 0 #000, 0 0 40px rgba(255, 220, 120, .6); word-break: break-word;
+}
+.obs-ann-avatar { width: 160px; height: 160px; image-rendering: pixelated; border: 6px solid #fff; box-shadow: 8px 8px 0 #000; }
+.obs-announce.show .obs-ann-kicker { animation: ann-in .5s ease-out both; }
+.obs-announce.show .obs-ann-avatar { animation: ann-in .5s .5s ease-out both; }
+.obs-announce.show .obs-ann-name { animation: ann-slam .6s 1s cubic-bezier(.2, 1.6, .4, 1) both, ann-glow 1.2s 1.6s ease-in-out infinite alternate; }
+.obs-announce.show .obs-ann-sub { animation: ann-in .5s 2.2s ease-out both; }
+@keyframes ann-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes ann-slam { from { opacity: 0; transform: scale(2.6); } to { opacity: 1; transform: none; } }
+@keyframes ann-glow { to { text-shadow: 6px 6px 0 #000, 0 0 80px rgba(255, 220, 120, .95); } }
+@media (prefers-reduced-motion: reduce) {
+  .obs-ann-lights, .obs-announce.show * { animation: none !important; }
+}
 .obs-jb-player { position: fixed; right: 0; bottom: 0; width: 200px; height: 200px; opacity: 0; pointer-events: none; z-index: -1; }
 @media (max-width: 1100px) {
   .obs-jb-body { grid-template-columns: minmax(0, 1fr); }

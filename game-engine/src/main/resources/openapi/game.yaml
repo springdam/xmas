@@ -368,6 +368,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ObserverView'
+  /games/{gameId}/players/{playerId}/join-announcement:
+    get:
+      tags:
+        - observer
+      operationId: getJoinAnnouncement
+      summary: The stadium announcer's spoken welcome for a player who joined (observers of this game only)
+      description: >
+        One of the welcomes in game.announcer.join-lines ("Give a hand to player NAME, who just joined the
+        game!!!", "Make some noise for NAME!!!", ...), picked at random and never the same twice running, as an MP3
+        from ElevenLabs; each line is made once per name and cached. 404 when the server has no announcer voice (no
+        API key) or the voice failed.
+      parameters:
+        - $ref: '#/components/parameters/GameId'
+        - name: playerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/SessionToken'
+      responses:
+        '200':
+          description: The announcement
+          headers:
+            X-Announcement-Text:
+              description: What is said, URL-encoded (UTF-8), so the screen can show the same words
+              schema:
+                type: string
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: Not watching this game
+        '404':
+          description: No such player in the game, or no announcer voice
   /games/{gameId}/jukebox:
     get:
       tags:
