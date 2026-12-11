@@ -190,7 +190,8 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
     }
 
     /**
-     * Buildings roll against the blast by fragility; ground forces lose a straight fraction. Returns the buildings
+     * Buildings roll against the blast by fragility; ground forces and defensive drone units (missile batteries in the
+     * code) lose a straight fraction, bombers and special ops a hardened share of it. Returns the buildings
      * lost (null if nothing landed) and adds the units killed to {@code killed}.
      */
     private BuildingDamageService.Losses applyDestruction(PlayerEconomyEntity economy, PlayerMilitaryEntity military,
@@ -204,14 +205,17 @@ public class JpaSpecialWeaponResolver implements SpecialWeaponResolver {
         int tanks = military.getTanks();
         int bombers = military.getStealthBombers();
         int ops = military.getSpecialOps();
+        int drones = military.getMissileBatteries();
         military.setInfantry(reduce(infantry, fraction));
         military.setTanks(reduce(tanks, fraction));
         military.setStealthBombers(reduce(bombers, hardened));
         military.setSpecialOps(reduce(ops, hardened));
+        military.setMissileBatteries(reduce(drones, fraction));
         addKilled(killed, infantry - military.getInfantry(), "infantry", "infantry");
         addKilled(killed, tanks - military.getTanks(), "tank", "tanks");
         addKilled(killed, bombers - military.getStealthBombers(), "stealth bomber", "stealth bombers");
         addKilled(killed, ops - military.getSpecialOps(), "special ops unit", "special ops");
+        addKilled(killed, drones - military.getMissileBatteries(), "defensive drone unit", "defensive drone units");
         return buildings;
     }
 

@@ -300,7 +300,7 @@ game:
         duration-millis: 60000
         targeted: false
         public-visibility: false
-        description: "Defensive drone units guard your homeland: each adds 10 defensive power when you are attacked (about three tanks' worth). Never attacks, costs no upkeep and is never destroyed in battle."
+        description: "Defensive drone units guard your homeland: each adds 10 defensive power when you are attacked (about three tanks' worth). Never attacks and costs no upkeep, but falls in battle like the rest of your army: an attack destroys the same share of your drones as of your troops, and a nuke that gets through kills them like infantry."
       build-air-defense-battery:
         cost-cash: 35000
         duration-millis: 60000

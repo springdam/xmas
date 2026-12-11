@@ -61,7 +61,7 @@ class JpaSpecialWeaponResolverTest {
         PlayerSpecialWeaponsEntity arsenal = PlayerSpecialWeaponsEntity.builder()
                 .playerId(attackerId).nukes(3).espionageSatellites(0).build();
         PlayerMilitaryEntity defenderMil = PlayerMilitaryEntity.builder()
-                .playerId(defenderId).infantry(100).tanks(40).missileBatteries(0).airDefenseBatteries(0)
+                .playerId(defenderId).infantry(100).tanks(40).missileBatteries(50).airDefenseBatteries(0)
                 .stealthBombers(20).specialOps(10).nuclearSubs(1).build();
         PlayerEconomyEntity defenderEco = PlayerEconomyEntity.builder()
                 .playerId(defenderId).farms(10).factories(10).robotFactories(10).banks(10).build();
@@ -94,6 +94,8 @@ class JpaSpecialWeaponResolverTest {
         assertThat(defenderEco.getBanks()).isZero();
         assertThat(defenderEco.getRobotFactories()).isZero();
         assertThat(defenderMil.getInfantry()).isEqualTo(30);
+        // Defensive drone units die like the troops, so no wall of them survives a strike untouched.
+        assertThat(defenderMil.getMissileBatteries()).isEqualTo(15);
         // Stealth bombers and special ops lose half that: 35%.
         assertThat(defenderMil.getStealthBombers()).isEqualTo(13);
         assertThat(defenderMil.getSpecialOps()).isEqualTo(6);
@@ -103,7 +105,7 @@ class JpaSpecialWeaponResolverTest {
         assertThat(defenderAgents.getSpies()).isEqualTo(6);
         assertThat(defenderAgents.getCounterIntel()).isEqualTo(3);
         verify(newsService).record(eq(gameId), any(), eq(NewsVisibility.PUBLIC), eq(attackerId), eq(defenderId),
-                any(), any());
+                org.mockito.ArgumentMatchers.contains("35 defensive drone units"), any());
     }
 
     @Test

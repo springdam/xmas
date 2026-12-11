@@ -196,6 +196,40 @@ class JpaCombatResolverTest {
     }
 
     @Test
+    void aDefenderLosesTheSameShareOfItsDronesAsOfItsArmy() {
+        PlayerMilitaryEntity military = PlayerMilitaryEntity.builder().missileBatteries(10).build();
+
+        assertThat(JpaCombatResolver.loseDrones(military, 0.3)).isEqualTo(3);
+        assertThat(military.getMissileBatteries()).isEqualTo(7);
+        assertThat(JpaCombatResolver.loseDrones(military, 0.0)).isZero();
+        assertThat(JpaCombatResolver.loseDrones(military, 1.0)).isEqualTo(7);
+        assertThat(military.getMissileBatteries()).isZero();
+    }
+
+    @Test
+    void aWallOfDronesFallsWhenTheDefenderIsBeaten() {
+        JpaCombatResolver resolver = resolver(0.0, 500, 0, 0.99);
+        PlayerMilitaryEntity defenderArmy = militaryRepository.findById(defenderId).orElseThrow();
+        defenderArmy.setMissileBatteries(40);
+
+        resolver.resolveAttack(attackerId, defenderId, 100);
+
+        // 500 infantry against 40 drones (400 defence): the attacker wins and destroys some of them.
+        assertThat(defenderArmy.getMissileBatteries()).isBetween(1, 39);
+        int lost = 40 - defenderArmy.getMissileBatteries();
+        verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
+                org.mockito.ArgumentMatchers.contains("ops / %d drones; attacker lost".formatted(lost)), any());
+    }
+
+    @Test
+    void aBattleWithoutDronesSaysNothingOfThem() {
+        resolver(0.5, 50).resolveAttack(attackerId, defenderId, 100);
+
+        verify(newsService).record(any(), any(), any(), eq(attackerId), eq(defenderId),
+                org.mockito.ArgumentMatchers.argThat((String h) -> !h.contains("drones")), any());
+    }
+
+    @Test
     void onlyTheShareOfTheArmySentFightsAndCanBeLost() {
         // 100 infantry, half sent against 100 defenders: whatever happens, the 50 at home survive.
         JpaCombatResolver resolver = resolver(0.99, 100, 100, 0.99);

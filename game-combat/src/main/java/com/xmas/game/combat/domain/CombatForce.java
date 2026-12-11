@@ -11,7 +11,7 @@ public class CombatForce {
     private final int tanks;
     private final int stealthBombers;
     private final int specialOps;
-    /** Static defences: add to the side's power only when defending, never attack and are never lost. */
+    /** Static defences: add to the side's power only when defending and never attack (the game applies their losses). */
     private final int missileBatteries;
 
     public int count(UnitType type) {

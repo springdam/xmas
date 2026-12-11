@@ -166,6 +166,12 @@ The GM draws a random one, searches them or browses them by theme (CONTROL → W
   the loser has no farm, factory, robot factory or bank left to lose. `DEMOLISH_AIR_DEFENSE_BATTERY` (under Demolition)
   tears batteries down for free, at once and with no refund, freeing their land.
 
+- **Defensive drone units** (`BUILD_MISSILE_BATTERY`, missile batteries in the code): each adds
+  `game.combat.missile-battery-defense` (10) defensive power when the nation is attacked, never marches and costs no
+  upkeep. They fall like the rest of the army, so no wall of them makes a nation untouchable: a battle destroys the
+  same share of the defender's drones as of its troops (won or lost), and a warhead that lands kills them at the
+  troops' rate. Battle news and strike reports count the drones lost.
+
 - **Spy upkeep** (`game.upkeep.spy`, `game.upkeep.counter-intel`): each spy and each secret police officer costs $50
   every tick, paid with the army's upkeep. A nation that can't pay loses 10% of its spies and of its police (rounded
   up) with the deserting troops.

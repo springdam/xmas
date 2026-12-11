@@ -83,6 +83,7 @@ public class JpaCombatResolver implements CombatResolver {
 
         applyLosses(attackerMil, outcome, true);
         applyLosses(defenderMil, outcome, false);
+        int dronesLost = loseDrones(defenderMil, outcome.getDefenderLossFraction());
         militaryRepository.save(attackerMil);
         militaryRepository.save(defenderMil);
         BuildingDamageService.Losses buildingsLost = null;
@@ -114,7 +115,7 @@ public class JpaCombatResolver implements CombatResolver {
 
         newsService.record(attacker.getGameId(), NewsType.ATTACK, NewsVisibility.PUBLIC,
                 attackerPlayerId, defenderPlayerId,
-                headline(attacker, defender, outcome, buildingsLost, popularityLost, armyShare) + spoils,
+                headline(attacker, defender, outcome, dronesLost, buildingsLost, popularityLost, armyShare) + spoils,
                 gameTime(attacker));
         log.info("Attack {} -> {} resolved (attackerVictory={})",
                 attackerPlayerId, defenderPlayerId, outcome.isAttackerVictory());
@@ -196,23 +197,35 @@ public class JpaCombatResolver implements CombatResolver {
         mil.setSpecialOps(mil.getSpecialOps() - lost(outcome, attackerSide, UnitType.SPECIAL_OPS));
     }
 
+    /**
+     * The defender's drones (missile batteries in the code) fight at home, so they fall like the rest of its army: the
+     * same share, won or lost, so no stack of them makes a nation untouchable. Returns how many were lost.
+     */
+    static int loseDrones(PlayerMilitaryEntity mil, double lossFraction) {
+        int drones = mil.getMissileBatteries();
+        int lost = Math.min(drones, (int) Math.round(drones * Math.max(0, lossFraction)));
+        mil.setMissileBatteries(drones - lost);
+        return lost;
+    }
+
     private int lost(CombatOutcome outcome, boolean attackerSide, UnitType type) {
         return attackerSide ? outcome.attackerLost(type) : outcome.defenderLost(type);
     }
 
-    private String headline(PlayerEntity attacker, PlayerEntity defender, CombatOutcome outcome,
+    private String headline(PlayerEntity attacker, PlayerEntity defender, CombatOutcome outcome, int dronesLost,
                             BuildingDamageService.Losses buildingsLost, int popularityLost, int armyShare) {
         String ruins = buildingsLost == null || !buildingsLost.any() ? ""
                 : " Destroyed in %s: %s.".formatted(defender.getNation(), BuildingDamageService.describe(buildingsLost));
         String morale = popularityLost <= 0 ? ""
                 : " %s's people lose faith in their leader (-%d popularity).".formatted(defender.getNation(), popularityLost);
-        return "%s attacked %s%s%s. Defender lost %d inf / %d tanks / %d bombers / %d ops; attacker lost %d inf / %d tanks / %d bombers / %d ops."
+        return "%s attacked %s%s%s. Defender lost %d inf / %d tanks / %d bombers / %d ops%s; attacker lost %d inf / %d tanks / %d bombers / %d ops."
                 .formatted(
                         attacker.getNation(), defender.getNation(),
                         armyShare < 100 ? " with %d%% of its army".formatted(armyShare) : "",
                         outcome.isAttackerVictory() ? " and broke through" : " but was repelled",
                         outcome.defenderLost(UnitType.INFANTRY), outcome.defenderLost(UnitType.TANK),
                         outcome.defenderLost(UnitType.STEALTH_BOMBER), outcome.defenderLost(UnitType.SPECIAL_OPS),
+                        dronesLost > 0 ? " / %d drones".formatted(dronesLost) : "",
                         outcome.attackerLost(UnitType.INFANTRY), outcome.attackerLost(UnitType.TANK),
                         outcome.attackerLost(UnitType.STEALTH_BOMBER), outcome.attackerLost(UnitType.SPECIAL_OPS))
                 + ruins + morale;
