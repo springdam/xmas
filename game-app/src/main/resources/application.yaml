@@ -288,19 +288,19 @@ game:
         duration-millis: 10000
         targeted: false
         public-visibility: false
-        description: "Recruit an infantry unit."
+        description: "Beats special ops (x1.5), loses to tanks (x0.7), neutral against stealth bombers. Attack 1, defence 1.2: cheap foot soldiers to fill out an army. Counters follow the enemy's mix: the more special ops they field, the harder your infantry hits."
       recruit-tank:
         cost-cash: 8000
         duration-millis: 30000
         targeted: false
         public-visibility: false
-        description: "Recruit a tank unit."
+        description: "Beats infantry (x1.5), loses to stealth bombers (x0.7), neutral against special ops. Attack 4, defence 3: armour that rolls over foot soldiers, so bring tanks against an infantry-heavy army."
       build-missile-battery:
         cost-cash: 35000
         duration-millis: 60000
         targeted: false
         public-visibility: false
-        description: "Defensive drone units guard your homeland: each adds 10 defensive power when you are attacked (about three tanks' worth). Never attacks and costs no upkeep, but falls in battle like the rest of your army: an attack destroys the same share of your drones as of your troops, and a nuke that gets through kills them like infantry."
+        description: "No counters: nothing beats them and they beat nothing. Each adds 10 defensive power when you are attacked (about three tanks' worth), so only raw power breaks them (bombers and special ops, attack 9, do it best). Never attacks and costs no upkeep, but falls in battle like the rest of your army: an attack destroys the same share of your drones as of your troops, and a nuke that gets through kills them like infantry."
       build-air-defense-battery:
         cost-cash: 35000
         duration-millis: 60000
@@ -312,13 +312,13 @@ game:
         duration-millis: 150000
         targeted: false
         public-visibility: false
-        description: "Build a stealth bomber: a strong air unit."
+        description: "Beats tanks (x1.5), loses to special ops (x0.7), neutral against infantry. Attack 9, defence 2: the hardest-hitting attacker, but weak at home. Hardened: a nuke kills only half as many of them as of your troops."
       recruit-special-ops:
         cost-cash: 15000
         duration-millis: 150000
         targeted: false
         public-visibility: false
-        description: "Recruit a special ops unit: elite troops that hit harder per dollar than anything else. Attack 9, defence 5; they beat stealth bombers and lose to infantry."
+        description: "Beat stealth bombers (x1.5), lose to infantry (x0.7), neutral against tanks. Attack 9, defence 5: elite troops that hit harder per dollar than anything else, and the best all-round defenders. Hardened: a nuke kills only half as many of them as of your troops."
       build-nuclear-sub:
         cost-cash: 500000
         duration-millis: 600000
