@@ -48,38 +48,49 @@ class ObserverControllerTest {
 
     @Test
     void withoutAKeyThereIsNothingToPlayAndElevenLabsIsNeverAsked() {
-        when(announcer.enabled()).thenReturn(false);
+        when(announcer.enabled(null)).thenReturn(false);
 
-        var response = controller.getJoinAnnouncement(gameId, player.getId(), "token");
+        var response = controller.getJoinAnnouncement(gameId, player.getId(), "token", null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-        verify(announcer, never()).joinAnnouncement(any());
+        verify(announcer, never()).joinAnnouncement(any(), any());
     }
 
     @Test
     void aFailedVoiceIsNothingToPlayToo() {
-        when(announcer.enabled()).thenReturn(true);
-        when(announcer.joinAnnouncement("xell")).thenReturn(Optional.empty());
+        when(announcer.enabled(null)).thenReturn(true);
+        when(announcer.joinAnnouncement("xell", null)).thenReturn(Optional.empty());
 
-        assertThat(controller.getJoinAnnouncement(gameId, player.getId(), "token").getStatusCode())
+        assertThat(controller.getJoinAnnouncement(gameId, player.getId(), "token", null).getStatusCode())
                 .isEqualTo(HttpStatus.NO_CONTENT);
     }
 
     @Test
     void theClipComesWithItsWords() {
-        when(announcer.enabled()).thenReturn(true);
-        when(announcer.joinAnnouncement("xell")).thenReturn(Optional.of(
+        when(announcer.enabled(null)).thenReturn(true);
+        when(announcer.joinAnnouncement("xell", null)).thenReturn(Optional.of(
                 new AnnouncerService.Announcement("Make some noise for xell!!!", new byte[] {1, 2, 3})));
 
-        var response = controller.getJoinAnnouncement(gameId, player.getId(), "token");
+        var response = controller.getJoinAnnouncement(gameId, player.getId(), "token", null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getHeaders().getFirst("X-Announcement-Text")).isEqualTo("Make+some+noise+for+xell%21%21%21");
     }
 
     @Test
+    void theObserversKeyIsPassedOnToTheAnnouncer() {
+        when(announcer.enabled("sk_observer_0123456789abcdef")).thenReturn(true);
+        when(announcer.joinAnnouncement("xell", "sk_observer_0123456789abcdef")).thenReturn(Optional.of(
+                new AnnouncerService.Announcement("Here comes xell!!!", new byte[] {1})));
+
+        var response = controller.getJoinAnnouncement(gameId, player.getId(), "token", "sk_observer_0123456789abcdef");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
     void anUnknownPlayerIsNotFound() {
-        assertThatThrownBy(() -> controller.getJoinAnnouncement(gameId, UUID.randomUUID(), "token"))
+        assertThatThrownBy(() -> controller.getJoinAnnouncement(gameId, UUID.randomUUID(), "token", null))
                 .isInstanceOf(NotFoundException.class);
     }
 }

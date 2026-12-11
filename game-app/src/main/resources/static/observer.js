@@ -564,6 +564,41 @@ const ANN = {
   minCardMs: 5000,
 };
 const ann = { known: null, queue: [], busy: false, ctx: null, reverb: null, gameId: null };
+/** The observer's own ElevenLabs key, kept in this browser only and sent with each announcement request. */
+const ANN_KEY = "xmas.announcerKey";
+const ANN_KEY_PATTERN = /^[A-Za-z0-9_-]{16,200}$/;   // what the server accepts as a key
+
+function announcerKey() {
+  try { return localStorage.getItem(ANN_KEY) || ""; } catch { return ""; }
+}
+
+function setAnnouncerKey(key) {
+  try {
+    if (key) localStorage.setItem(ANN_KEY, key); else localStorage.removeItem(ANN_KEY);
+  } catch { /* private mode: the key lasts until the page closes */ }
+  renderAnnouncerKey();
+}
+
+function renderAnnouncerKey() {
+  const key = announcerKey();
+  $("obsAnnKey").textContent = key ? "VOICE KEY \u2713" : "VOICE KEY";
+  $("obsKeyState").textContent = key
+    ? `A key ending in ...${key.slice(-4)} is saved on this screen.`
+    : "No key saved here: the announcer speaks only if the server has a key of its own.";
+  $("obsKeyRemove").hidden = !key;
+}
+
+function openAnnouncerKey() {
+  renderAnnouncerKey();
+  $("obsKeyInput").value = "";
+  $("obsKey").hidden = false;
+  $("obsKeyInput").focus();
+}
+
+function closeAnnouncerKey() {
+  $("obsKeyInput").value = "";
+  $("obsKey").hidden = true;
+}
 
 function initAnnouncer() {
   // Browsers only play sound after a tap (unless the kiosk browser was started to allow it): try again on each tap.
@@ -574,8 +609,27 @@ function initAnnouncer() {
     const nations = obs.view?.nations || [];
     const latest = nations[nations.length - 1];
     if (!latest) { toast("Nobody has joined yet: the announcer needs a player to welcome.", "info"); return; }
-    announceJoin(latest);
+    announceJoin({ ...latest, test: true });
   });
+  $("obsAnnKey").addEventListener("click", openAnnouncerKey);
+  for (const node of document.querySelectorAll("[data-close-key]")) node.addEventListener("click", closeAnnouncerKey);
+  $("obsKeyForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const key = $("obsKeyInput").value.trim();
+    if (!ANN_KEY_PATTERN.test(key)) {
+      toast("That does not look like an ElevenLabs API key: paste the whole key.", "error");
+      return;
+    }
+    setAnnouncerKey(key);
+    closeAnnouncerKey();
+    toast("Voice key saved on this screen. Try TEST ANNOUNCER.", "info");
+  });
+  $("obsKeyRemove").addEventListener("click", () => {
+    setAnnouncerKey("");
+    closeAnnouncerKey();
+    toast("Voice key removed from this screen.", "info");
+  });
+  renderAnnouncerKey();
 }
 
 function openAnnouncerAudio() {
@@ -617,6 +671,11 @@ async function nextAnnouncement() {
   // The clip first, so the card can show the words the announcer says. No clip (no key, or the voice failed): skip.
   const clip = await announcementClip(n);
   if (!clip) {
+    if (n.test) {
+      toast(announcerKey()
+        ? "No voice: ElevenLabs did not accept the key saved here, or could not be reached."
+        : "No voice: set VOICE KEY with your ElevenLabs key (the server has none of its own).", "error");
+    }
     nextAnnouncement();
     return;
   }
@@ -643,8 +702,11 @@ async function nextAnnouncement() {
 /** The spoken welcome ({text, mp3}), or null when there is none to play (no voice, or it failed). */
 async function announcementClip(n) {
   try {
+    const headers = { "X-Session-Token": state.sessionToken };
+    const key = announcerKey();
+    if (key) headers["X-ElevenLabs-Key"] = key;
     const res = await fetch(`${state.baseUrl}/games/${state.observeGameId}/players/${n.playerId}/join-announcement`,
-      { headers: { "X-Session-Token": state.sessionToken } });
+      { headers });
     if (res.status !== 200) return null;   // 204: the server has no announcer voice
     const text = decodeURIComponent((res.headers.get("X-Announcement-Text") || "").replace(/\+/g, " "));
     return { text, mp3: await res.arrayBuffer() };

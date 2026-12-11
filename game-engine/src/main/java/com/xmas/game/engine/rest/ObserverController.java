@@ -69,17 +69,18 @@ public class ObserverController implements ObserverApi {
     }
 
     @Override
-    public ResponseEntity<Resource> getJoinAnnouncement(UUID gameId, UUID playerId, String xSessionToken) {
+    public ResponseEntity<Resource> getJoinAnnouncement(UUID gameId, UUID playerId, String xSessionToken,
+                                                        String xElevenLabsKey) {
         observerService.requireObserver(gameId, sessionIdentity.requireAccountId(xSessionToken));
         PlayerEntity player = gameService.getPlayers(gameId).stream()
                 .filter(p -> p.getId().equals(playerId) && !p.isAdmin())
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("No such player in this game"));
-        if (!announcerService.enabled()) {
+        if (!announcerService.enabled(xElevenLabsKey)) {
             return ResponseEntity.noContent().build();   // no key: the screen skips the announcement
         }
         return Optional.ofNullable(accountDirectory.usernames(List.of(player.getAccountId())).get(player.getAccountId()))
-                .flatMap(announcerService::joinAnnouncement)
+                .flatMap(name -> announcerService.joinAnnouncement(name, xElevenLabsKey))
                 .map(a -> ResponseEntity.ok()
                         .contentType(MediaType.parseMediaType("audio/mpeg"))
                         .cacheControl(CacheControl.noStore())   // a different welcome each time

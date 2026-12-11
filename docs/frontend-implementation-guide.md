@@ -69,7 +69,7 @@ Base URL + JSON everywhere. Auth endpoints need **no** token; everything else ne
 | Watch a game | `POST /games/{gameId}/observers` | yes | no body → 204; anyone not playing in it, in the lobby or mid-game; doing it twice is fine. See §4 Observer |
 | Stop watching | `DELETE /games/{gameId}/observers` | yes | → 204 |
 | Observer view | `GET /games/{gameId}/observer-view` | yes | → `ObserverView` (public information only); **observers only** (403 otherwise) |
-| Join announcement | `GET /games/{gameId}/players/{playerId}/join-announcement` | yes | → `audio/mpeg`, the stadium announcer's welcome for that player; **observers only**; 404 when the server has no voice. See §4 Observer |
+| Join announcement | `GET /games/{gameId}/players/{playerId}/join-announcement` | yes | → `audio/mpeg`, the stadium announcer's welcome for that player; **observers only**; optional `X-ElevenLabs-Key` header with the observer's own key; 204 when there is no voice. See §4 Observer |
 
 ### Response shapes
 
@@ -257,7 +257,16 @@ it in memory. The screen deepens it (five semitones down, bass up), adds PA echo
 crowd, and turns the jukebox down meanwhile. Players already there when the screen opens are not announced; several
 joins queue up. Sound follows PLAY MUSIC ON THIS SCREEN; before anyone has tapped a screen that blocks sound, only the
 card shows. Without a voice (no key, or ElevenLabs failed) the endpoint answers 204 and the screen skips the
-announcement altogether. TEST ANNOUNCER (next to the music checkbox) welcomes the last nation again.
+announcement altogether. TEST ANNOUNCER (next to the music checkbox) welcomes the last nation again, and says so when
+there is no voice.
+
+**The observer's own voice key.** VOICE KEY (next to TEST ANNOUNCER) lets an observer paste their own ElevenLabs API
+key. The screen keeps it in `localStorage` (`xmas.announcerKey`), never on the server, and sends it with each
+announcement request as the `X-ElevenLabs-Key` header. The server uses it for that one ElevenLabs request in place of
+its own key (never storing or logging it) and falls back to its own key when none is sent. Something that is not
+16-200 letters, digits, `_` or `-` is refused by the screen and ignored by the server. A key ElevenLabs rejects gives
+no voice (the server does not fall back to its own key then); TEST ANNOUNCER says so. The button shows
+VOICE KEY ✓ while a key is saved, and the dialog can remove it.
 
 ### The score
 

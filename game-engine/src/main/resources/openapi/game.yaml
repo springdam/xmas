@@ -377,8 +377,9 @@ paths:
       description: >
         One of the welcomes in game.announcer.join-lines ("Give a hand to player NAME, who just joined the
         game!!!", "Make some noise for NAME!!!", ...), picked at random and never the same twice running, as an MP3
-        from ElevenLabs; each line is made once per name and cached. 204 when there is nothing to play: the server
-        has no announcer voice (no API key) or the voice failed. The screen then skips the announcement.
+        from ElevenLabs; each line is made once per name and cached. The voice is paid for by the observer's own
+        ElevenLabs key when the screen sends one, otherwise by the server's. 204 when there is nothing to play: no
+        key at all, or the voice failed (a wrong key, say). The screen then skips the announcement.
       parameters:
         - $ref: '#/components/parameters/GameId'
         - name: playerId
@@ -388,6 +389,14 @@ paths:
             type: string
             format: uuid
         - $ref: '#/components/parameters/SessionToken'
+        - name: X-ElevenLabs-Key
+          in: header
+          required: false
+          description: >
+            The observer's own ElevenLabs API key, kept in their browser. Used for this request only, never stored
+            or logged; ignored unless it looks like a key (16-200 letters, digits, '_' or '-').
+          schema:
+            type: string
       responses:
         '200':
           description: The announcement
@@ -402,7 +411,7 @@ paths:
                 type: string
                 format: binary
         '204':
-          description: No announcer voice (no API key) or the voice failed; skip the announcement
+          description: No announcer voice (no key from the observer or the server) or the voice failed; skip the announcement
         '403':
           description: Not watching this game
         '404':

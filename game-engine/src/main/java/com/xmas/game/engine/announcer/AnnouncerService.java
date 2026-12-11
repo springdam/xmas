@@ -20,7 +20,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Speaks the stadium announcer's lines through ElevenLabs. Each line is fetched once and kept in memory, so a name
- * costs one request however often it is announced. Without an API key, or if ElevenLabs fails, there is no clip.
+ * costs one request however often it is announced. The key is the observer's own when their screen sends one (it is
+ * used for that request only, and never stored or logged), otherwise the server's. Without any key, or if ElevenLabs
+ * fails, there is no clip.
  */
 @Slf4j
 @Service
@@ -42,21 +44,37 @@ public class AnnouncerService {
 
     private int lastLine = -1;
 
-    public boolean enabled() {
-        return properties.getApiKey() != null && !properties.getApiKey().isBlank();
+    /** Whether there is a voice: the observer's key (if it looks like one) or the server's. */
+    public boolean enabled(String observerKey) {
+        return key(observerKey) != null;
+    }
+
+    /** The key to speak with: the observer's when it looks like an ElevenLabs key, otherwise the server's, or null. */
+    private String key(String observerKey) {
+        if (looksLikeKey(observerKey)) {
+            return observerKey.strip();
+        }
+        String own = properties.getApiKey();
+        return own == null || own.isBlank() ? null : own;
+    }
+
+    /** A plausible API key: letters, digits, '_' and '-' only, so it is safe to put in a request header. */
+    static boolean looksLikeKey(String key) {
+        return key != null && key.strip().matches("[A-Za-z0-9_-]{16,200}");
     }
 
     /** One of the welcomes ("Make some noise for ALICE!!!") with its clip, if there is a voice. */
-    public Optional<Announcement> joinAnnouncement(String name) {
+    public Optional<Announcement> joinAnnouncement(String name, String observerKey) {
         List<String> lines = properties.getJoinLines();
-        if (!enabled() || name == null || name.isBlank() || lines == null || lines.isEmpty()) {
+        String key = key(observerKey);
+        if (key == null || name == null || name.isBlank() || lines == null || lines.isEmpty()) {
             return Optional.empty();
         }
         String text = lines.get(pickLine(lines.size())).formatted(name.strip());
         byte[] clip = cache.get(text);
         if (clip == null) {
             try {
-                clip = speak(text);
+                clip = speak(text, key);
             } catch (IOException e) {
                 log.warn("The announcer could not get a clip from ElevenLabs: {}", e.getMessage());
                 return Optional.empty();
@@ -79,8 +97,8 @@ public class AnnouncerService {
         return pick;
     }
 
-    /** One text-to-speech request: the line in the configured voice, as an MP3. */
-    protected byte[] speak(String text) throws IOException, InterruptedException {
+    /** One text-to-speech request: the line in the configured voice, as an MP3, paid for by this key. */
+    protected byte[] speak(String text, String key) throws IOException, InterruptedException {
         String body = String.format(Locale.ROOT,
                 "{\"text\":%s,\"model_id\":%s,\"voice_settings\":{\"stability\":%.2f,\"similarity_boost\":%.2f,"
                         + "\"style\":%.2f,\"use_speaker_boost\":true}}",
@@ -89,7 +107,7 @@ public class AnnouncerService {
         HttpRequest request = HttpRequest.newBuilder(URI.create("%s/v1/text-to-speech/%s?output_format=mp3_44100_128"
                         .formatted(properties.getBaseUrl(), properties.getVoiceId())))
                 .timeout(Duration.ofSeconds(30))
-                .header("xi-api-key", properties.getApiKey())
+                .header("xi-api-key", key)
                 .header("Content-Type", "application/json")
                 .header("Accept", "audio/mpeg")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
