@@ -3717,7 +3717,7 @@ function renderTargets() {
     return;
   }
   $("targetList").replaceChildren(...targets.map((p) => {
-    const row = el("label", "target");
+    const row = el("label", `target${stanceClass(p.id)}`);
     const radio = el("input");
     radio.type = "radio";
     radio.name = "target";
@@ -4420,7 +4420,7 @@ function renderUnForm() {
     details.append(el("p", "un-step hd", "WHICH NATION?"));
     const list = el("div", "targets");
     for (const p of targets) {
-      const row = el("label", "target");
+      const row = el("label", `target${stanceClass(p.id)}`);
       const radio = el("input");
       radio.type = "radio";
       radio.name = "unTarget";
@@ -4686,6 +4686,12 @@ const world = {
 };
 
 const relationWith = (id) => (game.me?.relations || []).find((r) => r.otherPlayerId === id)?.status || null;
+/** Colour code for another nation's row: red when at war with me, green when in my alliance. */
+function stanceClass(id) {
+  if (relationWith(id) === "WAR") return " at-war";
+  const mine = alliances.overview?.myAllianceId;
+  return mine && allianceOf(id)?.id === mine ? " allied" : "";
+}
 const rosterEntry = (id) => world.roster.find((p) => p.id === id);
 const latestIntel = (id) => news.events.find((ev) =>
   ev.targetPlayerId === id && ev.actorPlayerId === state.playerId && INTEL_RE.test(ev.headline));
@@ -4742,7 +4748,8 @@ function nationHead(p) {
   const mine = p.id === state.playerId;
   const open = world.openId === p.id;
   const interactive = !mine && !p.eliminated;
-  const head = el(interactive ? "button" : "div", `nation-head${mine ? " me" : ""}${p.eliminated ? " out" : ""}`);
+  const head = el(interactive ? "button" : "div",
+    `nation-head${mine ? " me" : ""}${p.eliminated ? " out" : ""}${interactive ? stanceClass(p.id) : ""}`);
   head.dataset.nationId = p.id;
   if (interactive) {
     head.type = "button";
