@@ -66,6 +66,8 @@ class JpaCombatResolverTest {
 
     private final PlayerEconomyEntity attackerEco = PlayerEconomyEntity.builder().playerId(attackerId).build();
     private final IncomeService income = mock(IncomeService.class);
+    private PopularityProperties popularityProperties = new PopularityProperties();
+    private double propagandaMultiplier = 1.0;
 
     private final PlayerEntity attacker = PlayerEntity.builder()
             .id(attackerId).gameId(gameId).nation(Nation.USA).popularity(50).build();
@@ -95,11 +97,11 @@ class JpaCombatResolverTest {
         ResearchModifierService modifiers = mock(ResearchModifierService.class);
         when(modifiers.combatMultiplier(any())).thenReturn(1.0);
         when(modifiers.combatDefenseMultiplier(any())).thenReturn(1.0);
-        when(modifiers.popularityDamageMultiplier(any())).thenReturn(1.0);
+        when(modifiers.popularityDamageMultiplier(any())).thenReturn(propagandaMultiplier);
 
         return new JpaCombatResolver(playerRepository, militaryRepository, gameRepository,
                 new CombatCalculator(new CombatProperties(), random), modifiers,
-                new PopularityProperties(),
+                popularityProperties,
                 newsService, economyRepository,
                 new BuildingDamageService(new EconomyProperties(), () -> buildingRoll), new EconomyProperties(),
                 mock(PalaceService.class), income, new NationProperties(), new WarProperties(), mock(com.xmas.game.engine.repository.PlayerRelationRepository.class));
@@ -136,20 +138,36 @@ class JpaCombatResolverTest {
     }
 
     @Test
-    void repeatedDefeats_costLessPopularityEachTimeButNeverUnderTheMinimum() {
+    void everyLostBattleCostsAtLeastFivePopularity_howeverOftenTheDefenderHasLost() {
+        JpaCombatResolver resolver = resolver(0.5, 50);
+
+        for (int battle = 1; battle <= 5; battle++) {
+            resolver.resolveAttack(attackerId, defenderId, 100);
+            assertThat(defender.getPopularity()).isEqualTo(50 - 5 * battle);   // war strain no longer softens it
+        }
+        assertThat(defender.getWarStrain()).isEqualTo(5);
+    }
+
+    @Test
+    void propagandaMinistryCannotPushALostBattleUnderFivePopularity() {
+        propagandaMultiplier = 0.4;   // level 3
         JpaCombatResolver resolver = resolver(0.5, 50);
 
         resolver.resolveAttack(attackerId, defenderId, 100);
-        assertThat(defender.getPopularity()).isEqualTo(45);   // -5
+
+        assertThat(defender.getPopularity()).isEqualTo(45);
+    }
+
+    @Test
+    void aLargerPenaltyThanTheMinimumIsKept() {
+        PopularityProperties popularity = new PopularityProperties();
+        popularity.setAttackVictimPenalty(9);
+        popularityProperties = popularity;
+        JpaCombatResolver resolver = resolver(0.5, 50);
+
         resolver.resolveAttack(attackerId, defenderId, 100);
-        assertThat(defender.getPopularity()).isEqualTo(41);   // -5*0.7 = -3.5 -> -4
-        resolver.resolveAttack(attackerId, defenderId, 100);
-        assertThat(defender.getPopularity()).isEqualTo(39);   // -5*0.49 = -2.45 -> -2
-        resolver.resolveAttack(attackerId, defenderId, 100);
-        assertThat(defender.getPopularity()).isEqualTo(37);   // -5*0.343 = -1.7, raised to the minimum -2
-        resolver.resolveAttack(attackerId, defenderId, 100);
-        assertThat(defender.getPopularity()).isEqualTo(35);   // still -2
-        assertThat(defender.getWarStrain()).isEqualTo(5);
+
+        assertThat(defender.getPopularity()).isEqualTo(41);
     }
 
     @Test
