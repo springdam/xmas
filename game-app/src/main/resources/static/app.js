@@ -964,8 +964,12 @@ function strikeSelfDestructs(me, type) {
 
 // ---------- Start countdown: the screen goes black and counts down to the music ----------
 
-/** The song under the countdown: this stretch of a YouTube video, fading out at the end. */
-const START_SONG = { videoId: "nendMLrpI-s", from: 3, to: 17, fadeSeconds: 2 };
+/**
+ * The song under the countdown: this stretch of a YouTube video, fading out at the end. Uploads come and go (the first
+ * one, nendMLrpI-s, was taken down): a replacement must be the same recording (same length, 3:30) or the steps below
+ * fall off the beat.
+ */
+const START_SONG = { videoId: "8zZD3bQ5PEs", from: 3, to: 17, fadeSeconds: 2 };
 /** What the screen shows from each second of the song (0 = the "from" mark) on. */
 const START_STEPS = [
   { at: 0, text: "GET READY", kind: "ready" },
@@ -992,6 +996,11 @@ async function prepareStartSong(stillWaiting = () => !$("lobby").hidden) {
       onReady: (e) => {
         startSong.ready = true;
         e.target.cueVideoById({ videoId: START_SONG.videoId, startSeconds: START_SONG.from, endSeconds: START_SONG.to });
+      },
+      // Taken down, or not allowed here (YouTube refuses embeds on a bare IP address): count down in silence at once.
+      onError: (e) => {
+        startSong.ready = false;
+        console.warn(`The countdown song (YouTube ${START_SONG.videoId}) cannot play here: YouTube error ${e.data}.`);
       },
     },
   });
