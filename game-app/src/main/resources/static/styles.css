@@ -642,6 +642,9 @@ body.sheet-open { overflow: hidden; }
   background: var(--btn); color: var(--btnInk); cursor: pointer;
   border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi);
 }
+/* Colour code: a stripe on the left, red for a nation at war with you, green for an ally. */
+.target.at-war, .nation-head.at-war { box-shadow: inset 8px 0 0 var(--bad); padding-left: 16px; }
+.target.allied, .nation-head.allied { box-shadow: inset 8px 0 0 var(--good); padding-left: 16px; }
 .target:has(input:checked) { background: var(--field); border-color: var(--lo) var(--hi) var(--hi) var(--lo); outline: 2px solid var(--accent); outline-offset: -4px; }
 .target:has(input:focus-visible) { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .target input { position: absolute; opacity: 0; pointer-events: none; }
