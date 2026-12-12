@@ -673,7 +673,7 @@ game:
         duration-millis: 300000
         targeted: false
         public-visibility: false
-        description: "Raise a launch tower: everything else is assembled against it."
+        description: "Raise a launch tower: everything else is assembled against it. Every factory you own builds each Mars part 1% faster (up to 50%)."
       space-engines:
         cost-cash: 300000
         duration-millis: 600000

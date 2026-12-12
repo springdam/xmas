@@ -1,5 +1,6 @@
 package com.xmas.game.actions.handler.space;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -31,7 +32,7 @@ class SpaceProjectHandlerTest {
             .quantity(1)
             .definition(ActionDefinition.builder()
                     .actionType(ActionType.SPACE_SECOND_STAGE).category(ActionCategory.SPACE)
-                    .costCash(300_000).requiresBuilt(ActionType.SPACE_FIRST_STAGE).build())
+                    .costCash(300_000).durationMillis(600_000).requiresBuilt(ActionType.SPACE_FIRST_STAGE).build())
             .build();
 
     @BeforeEach
@@ -56,6 +57,22 @@ class SpaceProjectHandlerTest {
 
         assertThatThrownBy(() -> handler.validate(ctx))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("still building SPACE_PRIMARY_BOOSTERS");
+    }
+
+    @Test
+    void everyFactoryCutsOnePercentOffTheBuildTime() {
+        assertThat(handler.durationMillis(ctx)).isEqualTo(600_000);
+
+        when(state.getAssetCount(player, ActionType.BUILD_FACTORY)).thenReturn(7);
+        when(state.getAssetCount(player, ActionType.BUILD_ROBOT_FACTORY)).thenReturn(2);
+        assertThat(handler.durationMillis(ctx)).isEqualTo(546_000);   // 9 factories: 9% faster
+    }
+
+    @Test
+    void theFactoryCutStopsAtHalfTheBuildTime() {
+        when(state.getAssetCount(player, ActionType.BUILD_FACTORY)).thenReturn(80);
+
+        assertThat(handler.durationMillis(ctx)).isEqualTo(300_000);
     }
 
     @Test

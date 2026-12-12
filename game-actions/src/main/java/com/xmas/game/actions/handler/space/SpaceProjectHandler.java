@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 /**
  * Builds one part of the Mars spaceship. Each part is built once, may need another part first
  * (requires-built), and only one part is under construction at a time (in parallel with research).
+ * Industry speeds it up: every factory and robot factory the nation has cuts 1% off the build time, up to
+ * {@link #MAX_FACTORY_CUT}.
  */
 @RequiredArgsConstructor
 public class SpaceProjectHandler implements ActionHandler {
@@ -19,6 +21,11 @@ public class SpaceProjectHandler implements ActionHandler {
     private final ActionType part;
     private final PlayerStateGateway state;
     private final SpaceGateway space;
+
+    /** Each factory (or robot factory) cuts this share off a part's build time... */
+    static final double CUT_PER_FACTORY = 0.01;
+    /** ...but never more than this in all, so a sprawling industry still has to wait for its ship. */
+    static final double MAX_FACTORY_CUT = 0.5;
 
     @Override
     public ActionType type() {
@@ -40,6 +47,14 @@ public class SpaceProjectHandler implements ActionHandler {
         if (state.getCash(ctx.getActorPlayerId()) < ctx.getDefinition().getCostCash()) {
             throw new BadRequestException("Insufficient funds for " + part);
         }
+    }
+
+    @Override
+    public long durationMillis(ActionContext ctx) {
+        int factories = state.getAssetCount(ctx.getActorPlayerId(), ActionType.BUILD_FACTORY)
+                + state.getAssetCount(ctx.getActorPlayerId(), ActionType.BUILD_ROBOT_FACTORY);
+        double cut = Math.min(MAX_FACTORY_CUT, Math.max(0, factories) * CUT_PER_FACTORY);
+        return Math.round(ctx.getDefinition().getDurationMillis() * (1 - cut));
     }
 
     @Override
