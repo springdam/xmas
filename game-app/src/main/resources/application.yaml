@@ -124,7 +124,7 @@ game:
     fusion-attacker-penalty: 15
     attack-victim-penalty: 5
     attack-penalty-decay: 0.7
-    attack-victim-min-penalty: 2    # repeated defeats never cost less than this
+    attack-victim-min-penalty: 5    # a lost battle always costs at least this, after war strain and Propaganda Ministry
     war-strain-recovery-ticks: 60
     sabotage-victim-penalty: 6
     cyber-victim-penalty: 6
