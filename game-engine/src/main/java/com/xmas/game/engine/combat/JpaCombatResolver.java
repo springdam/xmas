@@ -96,13 +96,14 @@ public class JpaCombatResolver implements CombatResolver {
                     outcome.getDefenderLossFraction() * economyProperties.getBattleDamageScale());
             economyRepository.save(economy);
             militaryRepository.save(defenderMil);
-            // Repeated defeats hurt less (the public is braced for bad news), but never below the minimum.
-            double decayed = Math.max(popularityProperties.getAttackVictimMinPenalty(),
-                    popularityProperties.getAttackVictimPenalty()
-                            * Math.pow(popularityProperties.getAttackPenaltyDecay(), defender.getWarStrain()));
+            // Repeated defeats hurt less (the public is braced for bad news) and Propaganda Ministry softens
+            // the blow, but a lost battle always costs at least the minimum.
+            double decayed = popularityProperties.getAttackVictimPenalty()
+                    * Math.pow(popularityProperties.getAttackPenaltyDecay(), defender.getWarStrain());
+            int loss = Math.max(popularityProperties.getAttackVictimMinPenalty(), (int) Math.round(
+                    decayed * researchModifierService.popularityDamageMultiplier(defenderPlayerId)));
             int before = defender.getPopularity();
-            defender.setPopularity(Popularity.lose(before, defender.popularityLoss((int) Math.round(
-                    decayed * researchModifierService.popularityDamageMultiplier(defenderPlayerId)))));
+            defender.setPopularity(Popularity.lose(before, defender.popularityLoss(loss)));
             popularityLost = before - defender.getPopularity();
             defender.setWarStrain(defender.getWarStrain() + 1);
             defender.markAttackedBy(attackerPlayerId, currentTick(defender));

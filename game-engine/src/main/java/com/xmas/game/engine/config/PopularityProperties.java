@@ -46,8 +46,8 @@ public class PopularityProperties {
     private int attackVictimPenalty = 5;
     /** Each lost battle is multiplied by decay^warStrain; strain drops by one every recovery-ticks ticks. */
     private double attackPenaltyDecay = 0.7;
-    /** However strained, a lost battle costs at least this much (before Propaganda Ministry). */
-    private int attackVictimMinPenalty = 2;
+    /** A lost battle always costs the defender at least this much, after war strain and Propaganda Ministry. */
+    private int attackVictimMinPenalty = 5;
     private long warStrainRecoveryTicks = 60;
     private int sabotageVictimPenalty = 6;
     private int cyberVictimPenalty = 6;
